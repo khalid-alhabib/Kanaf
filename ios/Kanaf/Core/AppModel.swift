@@ -41,6 +41,7 @@ final class AppModel {
         #if DEBUG
         // Testing only: KANAF_DEBUG_TOKEN skips sign-in in the Simulator. Never in release builds.
         leavingHabit = ProcessInfo.processInfo.environment["KANAF_LEAVING"]   // preview the quit moment
+        if let name = ProcessInfo.processInfo.environment["KANAF_LIGHT"] { celebration = Sayings.memorisation(name) }
         if let debugToken = ProcessInfo.processInfo.environment["KANAF_DEBUG_TOKEN"] { token = debugToken; return }
         #endif
         token = Keychain.load()
@@ -157,6 +158,7 @@ final class AppModel {
             try await api.changeHabit(action, name: name, emoji: emoji, isPrivate: isPrivate)
             await reload()
             if action == "add" && isPrivate { leavingHabit = name }
+            if action == "add" && !isPrivate, let words = Sayings.memorisation(name) { celebration = words }
         } catch APIError.server(let key) {
             message = t(key)
         } catch {

@@ -35,12 +35,16 @@ struct MainTabs: View {
         #if DEBUG
         .overlay {   // every palm stage at once, for checking the drawing
             if ProcessInfo.processInfo.environment["KANAF_PALMS"] != nil {
+                if let s = ProcessInfo.processInfo.environment["KANAF_TIMELINE"].flatMap(Int.init) {
+                    PalmTimeline(streak: s).padding().frame(maxHeight: .infinity).background(Palette.paper.ignoresSafeArea())
+                } else {
                 LazyVGrid(columns: [GridItem(), GridItem()]) {
                     ForEach(DateKind.all) { k in
                         VStack { DatePile(kind: k).frame(height: 90); Text(k.ar) }
                     }
                 }
                 .padding().background(Color.white.ignoresSafeArea())
+                }
             }
         }
         #endif

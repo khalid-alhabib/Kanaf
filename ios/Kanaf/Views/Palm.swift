@@ -3,14 +3,47 @@ import UserNotifications
 
 // MARK: - The palm: every streak day grows it, from a date seed to a palm heavy with dates.
 
+/// The palm's ages, in the names the Arabs gave them (لسان العرب: نوي، جثث، فسل، أشي، جبر، رقل، سحق).
 enum PalmStage {
     /// (from day, Arabic, English)
     static let all: [(from: Int, ar: String, en: String)] = [
-        (0, "بذرة", "Seed"), (1, "نبتة", "Sprout"), (3, "فسيلة", "Offshoot"),
-        (7, "نخلة صغيرة", "Young palm"), (14, "نخلة شابة", "Growing palm"), (30, "نخلة مثمرة", "Palm in fruit"),
+        (0, "نواة", "Date pit"), (1, "جثيثة", "Sprout from the pit"), (3, "فسيلة", "Offshoot"),
+        (7, "أشاءة", "Young palm"), (14, "جبّارة", "Beyond a hand's reach"), (21, "رقلة", "Taller still"),
+        (30, "سحوق", "Tall, in fruit"),
     ]
     static let full = 30
+    static let source = (text: "«أول ما يُقلع من صغار النخل للغرس فهو الفسيل والوديّ… إذا فاتت النخلة يد المتناول فهي جبّارة، فإذا ارتفعت عن ذلك فهي الرقلة»",
+                         by: "الأصمعي، في لسان العرب")
+}
 
+/// Once the palm bears fruit: Ibn al-Athir's order, «طلع ثم خلال ثم بلح ثم بسر ثم رطب ثم تمر».
+enum FruitStage {
+    static let all: [(from: Int, ar: String, en: String)] = [
+        (30, "طلع", "Blossom"), (33, "خلال", "Khalal, green"), (36, "بلح", "Balah"),
+        (40, "بسر", "Busr, colouring"), (45, "رطب", "Rutab, fresh"), (50, "تمر", "Tamr, ripe"),
+    ]
+    static let source = (text: "«أول التمر طلع ثم خلال ثم بلح ثم بسر ثم رطب ثم تمر»", by: "ابن الأثير، في لسان العرب")
+    static func of(_ streak: Int) -> (from: Int, ar: String, en: String)? { all.last { streak >= $0.from } }
+
+    /// What the fruit looks like at this stage; ripe dates take the newest kind you've unlocked.
+    static func look(streak: Int, best: Int) -> DateKind {
+        func k(_ id: String, _ top: UInt32, _ bottom: UInt32, _ aspect: CGFloat, _ size: CGFloat) -> DateKind {
+            func c(_ h: UInt32) -> Color { Color(red: Double(h >> 16 & 0xFF) / 255, green: Double(h >> 8 & 0xFF) / 255, blue: Double(h & 0xFF) / 255) }
+            return DateKind(id: id, ar: "", en: "", day: 0, top: c(top), bottom: c(bottom), split: false,
+                            aspect: aspect, size: size, wrinkled: false, noteAr: "", noteEn: "")
+        }
+        switch of(streak)?.ar {
+        case "طلع": return k("tal", 0xF5EED6, 0xE3D3A6, 0.38, 1.3)
+        case "خلال": return k("khalal", 0xA9CF62, 0x76A33C, 0.72, 0.8)
+        case "بلح": return k("balah", 0x8DBB4E, 0x5E8E34, 0.66, 0.95)
+        case "بسر": return k("busr", 0xF5CF3A, 0xE59A1E, 0.62, 1)
+        case "رطب": return .rutab
+        default: return DateKind.latest(best: max(best, streak)) ?? .rutab
+        }
+    }
+}
+
+extension PalmStage {
     static func of(_ streak: Int) -> (from: Int, ar: String, en: String) { all.last { streak >= $0.from }! }
     static func next(_ streak: Int) -> (from: Int, ar: String, en: String)? { all.first { $0.from > streak } }
 }
@@ -30,7 +63,7 @@ struct PalmTree: View, Animatable {
     init(streak: Int, best: Int? = nil) {
         growth = min(Double(streak), Double(PalmStage.full)) / Double(PalmStage.full)
         fruit = streak >= PalmStage.full
-        kind = DateKind.latest(best: max(best ?? streak, streak)) ?? .rutab
+        kind = FruitStage.look(streak: streak, best: best ?? streak)
     }
 
     var body: some View {
@@ -169,11 +202,16 @@ struct PalmPage: View {
                     Label("\(streak)", systemImage: "flame.fill")
                         .font(.title2.bold())
                         .foregroundStyle(.orange)
-                    if let next = PalmStage.next(streak) {
-                        Text(model.lang.isArabic ? "\(next.from - streak) أيام حتى «\(next.ar)»"
-                                                 : "\(next.from - streak) days to \(next.en)")
+                    // The next step: the palm's next age, then the fruit's next stage.
+                    if let next = PalmStage.next(streak) ?? FruitStage.all.first(where: { $0.from > streak }) {
+                        let left = next.from - streak
+                        Text(model.lang.isArabic ? "\(left) \(left <= 10 ? "أيام" : "يومًا") حتى «\(next.ar)»"
+                                                 : "\(left) days to \(next.en)")
                             .font(KFont.text(16, model.lang))
                             .foregroundStyle(.secondary)
+                    } else if let fruit = FruitStage.of(streak) {
+                        Text(model.lang.isArabic ? "أثمرت: \(fruit.ar)" : "In fruit: \(fruit.en)")
+                            .font(KFont.text(16, model.lang)).foregroundStyle(.secondary)
                     }
 
                     let others = (home?.players ?? []).filter { $0.name != home?.me }
@@ -185,7 +223,7 @@ struct PalmPage: View {
                             PalmTree(streak: other.streak).frame(width: 90, height: 110)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(Strings.player(other.name, model.lang)).font(KFont.title(22, model.lang))
-                                Text("\(model.lang.isArabic ? PalmStage.of(other.streak).ar : PalmStage.of(other.streak).en) · \(other.streak)")
+                                Text("\(model.lang.isArabic ? PalmStage.of(other.streak).ar : PalmStage.of(other.streak).en) (\(other.streak))")
                                     .font(KFont.text(15, model.lang)).foregroundStyle(.secondary)
                             }
                             Spacer()
@@ -194,6 +232,7 @@ struct PalmPage: View {
                         .kanafGlass(in: RoundedRectangle(cornerRadius: 22))
                     }
 
+                    PalmTimeline(streak: streak)
                     DatesList(best: best)
 
                     VStack(spacing: 4) {
@@ -222,6 +261,61 @@ struct PalmPage: View {
         .task {
             try? await Task.sleep(for: .seconds(0.35))
             withAnimation(.easeOut(duration: 2.2)) { shown = streak }
+        }
+    }
+}
+
+/// The palm's ages, then its fruit's stages, with where you are now.
+struct PalmTimeline: View {
+    @Environment(AppModel.self) private var model
+    let streak: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            row(title: model.lang.isArabic ? "أعمار النخلة" : "The palm's ages", stages: PalmStage.all,
+                current: PalmStage.of(streak).from, source: PalmStage.source)
+            row(title: model.lang.isArabic ? "أطوار الثمر" : "The fruit's stages", stages: FruitStage.all,
+                current: FruitStage.of(streak)?.from, source: FruitStage.source)
+        }
+        .padding(16)
+        .kanafGlass(in: RoundedRectangle(cornerRadius: 22))
+    }
+
+    private func row(title: String, stages: [(from: Int, ar: String, en: String)], current: Int?,
+                     source: (text: String, by: String)) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(KFont.title(22, model.lang))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    ForEach(Array(stages.enumerated()), id: \.offset) { i, s in
+                        let reached = streak >= s.from, now = s.from == current
+                        HStack(spacing: 0) {
+                            if i > 0 {
+                                Rectangle().fill(reached ? AyahGreen.green : Color.secondary.opacity(0.25))
+                                    .frame(width: 14, height: 2)
+                            }
+                            VStack(spacing: 3) {
+                                Circle()
+                                    .fill(reached ? AyahGreen.green : Color.secondary.opacity(0.25))
+                                    .frame(width: now ? 16 : 10, height: now ? 16 : 10)
+                                    .overlay(Circle().stroke(AyahGreen.green.opacity(now ? 0.35 : 0), lineWidth: 6))
+                                Text(s.ar).font(.custom("ArefRuqaa-Bold", size: now ? 19 : 16, relativeTo: .body))
+                                    .foregroundStyle(reached ? Palette.ink : .secondary)
+                                Text(model.lang.isArabic ? "\(s.from)" : s.en)
+                                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            .frame(minWidth: 52)
+                        }
+                    }
+                }
+                .environment(\.layoutDirection, .rightToLeft)
+            }
+            .defaultScrollAnchor(.trailing)
+            Text(source.text + " — " + source.by)
+                .font(.custom("IBMPlexSansArabic-Medium", size: 12, relativeTo: .caption))
+                .foregroundStyle(.secondary)
+                .environment(\.layoutDirection, .rightToLeft)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -255,7 +349,11 @@ struct Garden: View {
 /// The card on Today that opens the palm page.
 struct PalmCard: View {
     @Environment(AppModel.self) private var model
+    #if DEBUG
+    @State private var open = ProcessInfo.processInfo.environment["KANAF_PALMPAGE"] != nil
+    #else
     @State private var open = false
+    #endif
 
     var body: some View {
         let home = model.home

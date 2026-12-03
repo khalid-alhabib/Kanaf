@@ -51,6 +51,29 @@ final class Lisan {
         query("SELECT text FROM roots WHERE day = ?", [String(day)]) { Self.string($0, 0) }.first ?? ""
     }
 
+    /// A sentence from Ibn Manzur's entry that uses this word, to show it in use. Prefers «يقال …» lines.
+    func example(for word: String, day: Int) -> String? {
+        let first = word.split(separator: " ").first.map(String.init) ?? word
+        let needle = Self.key(first).replacingOccurrences(of: "^ال", with: "", options: .regularExpression)
+        guard needle.count >= 2 else { return nil }
+        // The word itself, allowing و ف ب ل ك and ال before it and ـه ـها ـهم ـون ـين ـة ـات after it.
+        let pattern = "(^|[^\\p{Arabic}])(و|ف|ب|ل|ك)?(ال)?" + NSRegularExpression.escapedPattern(for: needle)
+            + "(ه|ها|هم|هما|ا|ون|ين|ه|ات|ان)?([^\\p{Arabic}]|$)"
+        guard let wordRegex = try? NSRegularExpression(pattern: pattern) else { return nil }
+        var best: (score: Int, text: String)?
+        for raw in fullText(day: day).components(separatedBy: CharacterSet(charactersIn: ".؛|")) {
+            let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard (16...150).contains(s.count) else { continue }
+            let plain = Self.key(s)
+            guard wordRegex.firstMatch(in: plain, range: NSRange(plain.startIndex..., in: plain)) != nil else { continue }
+            var score = -s.count / 50
+            if plain.contains("يقال") || plain.contains("تقول") { score += 3 }
+            if plain.hasPrefix("قال") || plain.contains("حكاه") || plain.contains("عن ابن") { score -= 2 }
+            if best == nil || score > best!.score { best = (score, s) }
+        }
+        return best?.text
+    }
+
     /// Roots that start with what was typed, ignoring harakat and the kind of alef.
     func search(_ typed: String) -> [(day: Int, root: String)] {
         let key = Self.key(typed)

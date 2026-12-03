@@ -72,7 +72,8 @@ struct WordTree: View {
                         .frame(width: leafSize.width, height: leafSize.height)
                         .onTapGesture { picked = leaf }
                         .popover(isPresented: Binding(get: { picked == leaf }, set: { if !$0 { picked = nil } })) {
-                            UsagePopover(leaf: leaf).presentationCompactAdaptation(.popover)
+                            UsagePopover(leaf: leaf, example: Lisan.shared.example(for: leaf.w, day: entry.day))
+                                .presentationCompactAdaptation(.popover)
                         }
                         .scaleEffect(grown ? 1 : 0.1, anchor: .top)
                         .opacity(grown ? 1 : 0)
@@ -90,7 +91,7 @@ struct WordTree: View {
                                 .background(Color.brown.opacity(0.85), in: Circle())
                         }
                     }
-                    Text("الجذر · \(entry.type)")
+                    Text("الجذر (\(entry.type))")
                         .font(.custom("IBMPlexSansArabic-SemiBold", size: 13, relativeTo: .caption))
                         .foregroundStyle(.secondary)
                 }
@@ -134,7 +135,7 @@ struct LeafView: View {
                 .font(.custom("ArefRuqaa-Bold", size: 21, relativeTo: .title3))
                 .foregroundStyle(AyahGreen.green)
                 .lineLimit(1).minimumScaleFactor(0.6)
-            Text(mainType + " · " + detail)
+            Text(leaf.t)      // as written: «فعل مضارع»، «اسم فاعل»، «مصدر»
                 .font(.custom("IBMPlexSansArabic-Medium", size: 11, relativeTo: .caption2))
                 .foregroundStyle(AyahGreen.grey)
                 .lineLimit(1).minimumScaleFactor(0.7)
@@ -342,6 +343,7 @@ struct AllRootsView: View {
 /// Tap a leaf: the word, its form, and when to use that form.
 struct UsagePopover: View {
     let leaf: Leaf
+    var example: String? = nil      // a sentence from Ibn Manzur's entry that uses the word
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -354,6 +356,13 @@ struct UsagePopover: View {
             if let note = Usage.note(leaf.t) {
                 Text("متى تستعمله؟ " + note)
                     .font(.custom("IBMPlexSansArabic-Medium", size: 16, relativeTo: .body))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let example {
+                Divider()
+                Text("مثال").font(.custom("IBMPlexSansArabic-SemiBold", size: 13, relativeTo: .caption)).foregroundStyle(AyahGreen.grey)
+                Text("«\(example)»")
+                    .font(.custom("ArefRuqaa-Bold", size: 18, relativeTo: .body))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

@@ -346,10 +346,10 @@ struct AddHabitSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button(model.t("cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(model.lang.isArabic ? "إضافة" : "Add") {
-                        Task {
-                            await model.changeHabit("add", name: name, emoji: emoji, isPrivate: isPrivate)
-                            dismiss()
-                        }
+                        // Close straight away; the habit saves in the background (no waiting on the network).
+                        let (n, e, p) = (name, emoji, isPrivate)
+                        dismiss()
+                        Task { await model.changeHabit("add", name: n, emoji: e, isPrivate: p) }
                     }
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
@@ -359,46 +359,53 @@ struct AddHabitSheet: View {
     }
 }
 
-/// After logging Quran or hadith memorisation: a soft light, a verse and a hadith.
+/// After adding or logging Quran or hadith: a light moment. A soft glow rises, the verse and hadith
+/// fade in, and it all fades away by itself. No dark screen, no button; a tap closes it sooner.
 struct CelebrationView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let words: (verse: Saying, hadith: Saying)
-    @State private var glow = false
+    @State private var shown = false
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.35).ignoresSafeArea()
-                .onTapGesture { model.celebration = nil }
-            // Light rising from the centre.
-            RadialGradient(colors: [.yellow.opacity(glow ? 0.55 : 0.1), .clear], center: .center,
-                           startRadius: 10, endRadius: glow ? 420 : 120)
+        ZStack(alignment: .top) {
+            // Warm light from above, breathing softly.
+            RadialGradient(colors: [Color.yellow.opacity(shown ? 0.32 : 0), .clear], center: .top,
+                           startRadius: 0, endRadius: shown ? 520 : 80)
                 .ignoresSafeArea()
-                .allowsHitTesting(false)
-            VStack(spacing: 18) {
+            VStack(spacing: 14) {
                 Image(systemName: "sun.max.fill")
-                    .font(.system(size: 44))
-                    .foregroundStyle(.yellow)
-                    .symbolEffect(.pulse, options: .repeating)
-                ForEach([words.hadith, words.verse], id: \.self) { s in
-                    VStack(spacing: 4) {
+                    .font(.system(size: 34))
+                    .foregroundStyle(.yellow.gradient)
+                    .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+                ForEach(Array([words.verse, words.hadith].enumerated()), id: \.offset) { i, s in
+                    VStack(spacing: 3) {
                         Text(s.text)
-                            .font(.custom("ArefRuqaa-Bold", size: 24, relativeTo: .title2))
+                            .font(.custom("ArefRuqaa-Bold", size: 21, relativeTo: .title3))
                             .multilineTextAlignment(.center)
-                        Text(s.source).font(.caption).foregroundStyle(.secondary)
+                        Text(s.source).font(.caption2).foregroundStyle(.secondary)
                     }
+                    .opacity(shown ? 1 : 0)
+                    .offset(y: shown ? 0 : 12)
+                    .animation(.easeOut(duration: 0.9).delay(0.3 + Double(i) * 0.5), value: shown)
                 }
-                Button(model.lang.isArabic ? "الحمد لله" : "Alhamdulillah") { model.celebration = nil }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.yellow.opacity(0.9))
-                    .foregroundStyle(.black)
             }
-            .padding(24)
-            .frame(maxWidth: 420)
-            .kanafGlass(in: RoundedRectangle(cornerRadius: 28))
-            .padding(24)
+            .padding(22)
+            .frame(maxWidth: 400)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26))
+            .shadow(color: .yellow.opacity(0.25), radius: 20)
+            .padding(.horizontal, 20)
+            .padding(.top, 70)
             .environment(\.layoutDirection, .rightToLeft)
         }
-        .onAppear { withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { glow = true } }
+        .contentShape(Rectangle())
+        .onTapGesture { model.celebration = nil }
+        .accessibilityAddTraits(.isButton)
+        .task {
+            withAnimation(.easeOut(duration: 1.2)) { shown = true }
+            try? await Task.sleep(for: .seconds(6))
+            model.celebration = nil                       // fades away by itself
+        }
         .transition(.opacity)
     }
 }

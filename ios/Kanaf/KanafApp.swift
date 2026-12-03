@@ -40,7 +40,7 @@ struct RootView: View {
             if model.leavingHabit != nil { LeavingView() }
         }
         .animation(.easeInOut, value: model.leavingHabit)
-        .animation(.easeInOut, value: model.celebration?.hadith)
+        .animation(.easeInOut(duration: 0.8), value: model.celebration?.hadith)
         .animation(.easeInOut(duration: 0.25), value: model.isSignedIn)
     }
 }
