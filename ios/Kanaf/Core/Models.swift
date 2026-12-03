@@ -87,3 +87,16 @@ struct FeedItem: Decodable, Identifiable {
         case id, player, habit, createdAt, mine, note, hasPhoto, isPrivate = "private"
     }
 }
+
+/// What /api/stats returns. Keys are player and habit names, so they are not converted from snake_case.
+struct Stats: Decodable {
+    let players: [String]
+    let labels: [String]
+    let race: [String: [Int]]
+    let habits: HabitCounts
+
+    struct HabitCounts: Decodable {
+        let names: [String]
+        let counts: [String: [Int]]
+    }
+}

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Four pages, each doing one thing. On iOS 26 and later the tab bar is Liquid Glass
+/// Five pages, each doing one thing. On iOS 26 and later the tab bar is Liquid Glass
 /// and shrinks out of the way while you scroll.
 struct MainTabs: View {
     @Environment(AppModel.self) private var model
@@ -18,8 +18,10 @@ struct MainTabs: View {
                 .tabItem { Label(model.lang.isArabic ? "الإثبات" : "Proof", systemImage: "checkmark.seal") }.tag(1)
             WordsPage()
                 .tabItem { Label(model.lang.isArabic ? "كلمات" : "Words", systemImage: "text.quote") }.tag(2)
+            NumbersPage()
+                .tabItem { Label(model.lang.isArabic ? "الأرقام" : "Numbers", systemImage: "chart.xyaxis.line") }.tag(3)
             SettingsPage()
-                .tabItem { Label(model.lang.isArabic ? "الإعدادات" : "Settings", systemImage: "gearshape") }.tag(3)
+                .tabItem { Label(model.lang.isArabic ? "الإعدادات" : "Settings", systemImage: "gearshape") }.tag(4)
         }
         .modifier(AdaptiveTabs())
         .task {

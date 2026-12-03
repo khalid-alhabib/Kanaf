@@ -73,6 +73,10 @@ struct API {
         try Self.decoder.decode(HomeState.self, from: try await send("api/app/state"))
     }
 
+    func stats() async throws -> Stats {
+        try JSONDecoder().decode(Stats.self, from: try await send("api/stats"))
+    }
+
     func nudge() async throws {
         _ = try await send("api/app/nudge", method: "POST")
     }

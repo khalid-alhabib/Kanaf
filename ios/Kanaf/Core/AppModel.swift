@@ -8,6 +8,7 @@ import UIKit
 final class AppModel {
     var token: String?
     var home: HomeState?
+    var stats: Stats?
     var nudge: Nudge?             // shown once as a card, then marked seen
     var isLoading = false
     var isSigningIn = false
@@ -143,6 +144,10 @@ final class AppModel {
         let image = try? await api.photo(id: id)
         photos[id] = image
         return image
+    }
+
+    func loadStats() async {
+        do { stats = try await api.stats() } catch { handle(error) }
     }
 
     func sendNudge() async {
