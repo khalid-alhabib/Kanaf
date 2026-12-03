@@ -97,9 +97,11 @@ struct ProofRow: View {
         }
         .padding(12)
         .background(Palette.surface, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(alignment: .leading) {
-            UnevenRoundedRectangle(topLeadingRadius: 14, bottomLeadingRadius: 14)
-                .fill(colorway.base).frame(width: 5)
+        // The colour strip is the card's own rounded shape, cut to its leading edge: it bends with the corners.
+        .overlay {
+            RoundedRectangle(cornerRadius: 14)
+                .fill(colorway.base)
+                .mask(alignment: .leading) { Rectangle().frame(width: 6) }
         }
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.rule, lineWidth: 1))
         .contextMenu {
