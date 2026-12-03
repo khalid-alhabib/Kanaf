@@ -9,6 +9,7 @@ import requests
 import clock
 import config
 import database
+import i18n
 import poetry
 import stats
 
@@ -51,7 +52,7 @@ def check_for_slackers(ignore_hour=False):
         summary = stats.player_summary(player, logs)
         if summary["done_today"]:
             continue
-        message = f"{player} hasn't logged anything today."
+        message = f"{i18n.display_name(player)} hasn't logged anything today."
         if summary["streak"]:
             message += f" Their {summary['streak']}-day streak ends at midnight."
         message += "\n\n" + poetry.as_text(poetry.pick("effort"))

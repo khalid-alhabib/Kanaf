@@ -122,7 +122,9 @@ enum Strings {
     ]
 
     static let habitsAr = ["Gym": "النادي", "Reading": "القراءة", "Coding": "البرمجة", "Run": "الجري", "Stayed clean": "صمود"]
-    static let playersAr = ["Khalid": "خالد", "Bader": "بدر"]
+    static let playersAr = ["Khalid": "خالد"]
+    /// Names people chose for themselves (the guest types theirs at sign-up). Filled from the server.
+    nonisolated(unsafe) static var displayNames: [String: String] = [:]
 
     static func t(_ key: String, _ lang: Lang, _ args: CVarArg...) -> String {
         t(key, lang, args: args)
@@ -134,6 +136,9 @@ enum Strings {
         return args.isEmpty ? format : String(format: format, locale: lang.locale, arguments: args)
     }
 
-    static func player(_ name: String, _ lang: Lang) -> String { lang.isArabic ? playersAr[name] ?? name : name }
+    static func player(_ name: String, _ lang: Lang) -> String {
+        let shown = displayNames[name] ?? name
+        return lang.isArabic ? playersAr[shown] ?? shown : shown
+    }
     static func habit(_ name: String, _ lang: Lang) -> String { lang.isArabic ? habitsAr[name] ?? name : name }
 }

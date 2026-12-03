@@ -7,8 +7,10 @@ Locally, the defaults below are used.
 """
 import os
 
-# The two players. The first is the left (mint) side, the second the right (peach) side.
+# The two players, by internal id. The first is you (mint). The second is your guest (peach):
+# whoever sets up the second passkey types their own name, which is shown everywhere instead of this id.
 PLAYERS = ["Khalid", "Bader"]
+GUEST = PLAYERS[1]
 
 # The habits you can log. Add, remove or rename freely.
 HABITS = [

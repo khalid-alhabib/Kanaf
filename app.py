@@ -8,6 +8,7 @@ import base64
 import hashlib
 import hmac
 import os
+import re
 import secrets
 from datetime import datetime, timezone
 from datetime import timedelta
@@ -187,7 +188,7 @@ def login():
         return redirect(url_for("home"))
     # Only offer set-up to players who don't have their passkey yet. Once both do, it's gone.
     taken = database.players_with_passkeys()
-    return render_template("login.html", players=[p for p in config.PLAYERS if p not in taken],
+    return render_template("login.html", players=[p for p in config.PLAYERS if p not in taken], guest=config.GUEST,
                            next_page=safe_next(request.args.get("next")) or "/")
 
 
@@ -209,6 +210,12 @@ def passkey_register_options():
         return jsonify(error=i18n.t("bad_code")), 403
     if player in database.players_with_passkeys():
         return jsonify(error=i18n.t("already_set_up", name=i18n.player_label(player))), 403
+    guest_name = None
+    if player == config.GUEST:
+        # The guest names themselves: letters, spaces and . ' - only, up to 24.
+        guest_name = " ".join((data.get("guest_name") or "").split())
+        if not re.fullmatch(r"[^\W\d_][\w .'-]{0,23}", guest_name or "", re.UNICODE):
+            return jsonify(error=i18n.t("bad_guest_name")), 400
 
     rp_id, _ = relying_party()
     options = webauthn.generate_registration_options(
@@ -221,7 +228,8 @@ def passkey_register_options():
             user_verification=UserVerificationRequirement.PREFERRED,
         ),
     )
-    session["register"] = {"player": player, "challenge": bytes_to_base64url(options.challenge)}
+    session["register"] = {"player": player, "challenge": bytes_to_base64url(options.challenge),
+                           "guest_name": guest_name}
     return Response(webauthn.options_to_json(options), mimetype="application/json")
 
 
@@ -247,6 +255,8 @@ def passkey_register_verify():
                                  verified.credential_public_key, verified.sign_count)
     if not saved:
         return jsonify(error=i18n.t("already_set_up", name=i18n.player_label(pending["player"]))), 403
+    if pending.get("guest_name"):
+        database.set_meta("guest_name", pending["guest_name"])
     sign_in_as(pending["player"])
     return jsonify(ok=True)
 
@@ -332,10 +342,10 @@ def save_log(player, habit, note, photo_file):
     days = f"Streak: {streak} day{'s' if streak != 1 else ''}"
     if private:
         # The notification goes to both phones, so it never includes the note.
-        notify.send(f"{player} stayed clean today {emoji}",
+        notify.send(f"{i18n.display_name(player)} stayed clean today {emoji}",
                     f"{days}\n\n{poetry.as_text(poetry.pick('clean'))}", ["shield"])
     else:
-        notify.send(f"{player} did {habit} {emoji}",
+        notify.send(f"{i18n.display_name(player)} did {habit} {emoji}",
                     f"“{note}”\n{days}\n\n{poetry.as_text(poetry.pick('pride'))}", ["white_check_mark"])
     return 200, "logged", streak
 
@@ -454,6 +464,7 @@ def app_state():
         feed=feed,
         nudges=nudges_for(me),
         review=stats.two_week_review(logs),
+        names={p: i18n.display_name(p) for p in config.PLAYERS},
     )
 
 
@@ -492,7 +503,7 @@ def send_nudge(sender):
         return "wait"
     index = poetry.VERSES.index(poetry.pick("effort"))
     database.add_nudge(sender, target, index)
-    notify.send(f"{sender} nudged {target} 👋", poetry.as_text(poetry.VERSES[index]), ["wave"])
+    notify.send(f"{i18n.display_name(sender)} nudged {i18n.display_name(target)} 👋", poetry.as_text(poetry.VERSES[index]), ["wave"])
     return "sent"
 
 

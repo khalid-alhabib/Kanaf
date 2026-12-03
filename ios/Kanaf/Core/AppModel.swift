@@ -82,6 +82,7 @@ final class AppModel {
         defer { isLoading = false }
         do {
             let state = try await api.state()
+            Strings.displayNames = state.names
             home = state
             if let latest = state.nudges.first {
                 nudge = latest

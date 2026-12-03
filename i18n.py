@@ -18,6 +18,8 @@ STRINGS = {
         "habit_name": "Give the category a name.",
         "habit_limit": "That's the most categories Kanaf keeps (12).",
         "habit_last": "Keep at least one category.",
+        "guest_name": "Your name",
+        "bad_guest_name": "Type your name (up to 24 letters).",
         "nudge": "Nudge {name} 👋",
         "nudged": "{name} has been nudged.",
         "nudge_wait": "You nudged a moment ago. Give it half an hour.",
@@ -89,6 +91,8 @@ STRINGS = {
         "habit_name": "اكتب اسمًا للفئة.",
         "habit_limit": "هذا أقصى عدد للفئات في كنف (12).",
         "habit_last": "أبقِ فئة واحدة على الأقل.",
+        "guest_name": "اسمك",
+        "bad_guest_name": "اكتب اسمك (حتى 24 حرفًا).",
         "nudge": "نبّه {name} 👋",
         "nudged": "تم تنبيه {name}.",
         "nudge_wait": "نبّهت قبل قليل. انتظر نصف ساعة.",
@@ -157,7 +161,7 @@ STRINGS = {
 
 # Names shown in Arabic. The English names stay the "real" ones in the database.
 HABITS_AR = {"Gym": "النادي", "Reading": "القراءة", "Coding": "البرمجة", "Run": "الجري", "Stayed clean": "صمود"}
-PLAYERS_AR = {"Khalid": "خالد", "Bader": "بدر"}
+PLAYERS_AR = {"Khalid": "خالد"}
 
 WEEKDAYS_AR = ["الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
 MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
@@ -179,8 +183,19 @@ def habit_label(name):
     return HABITS_AR.get(name, name) if lang() == "ar" else name
 
 
+def display_name(name):
+    """The name people see: the guest's own chosen name, or "Guest" until they set up."""
+    import config, database
+    from flask import has_request_context
+    if name == config.GUEST:
+        arabic = has_request_context() and lang() == "ar"   # nightly reminders run outside a request
+        return database.get_meta("guest_name") or ("ضيف" if arabic else "Guest")
+    return name
+
+
 def player_label(name):
-    return PLAYERS_AR.get(name, name) if lang() == "ar" else name
+    shown = display_name(name)
+    return PLAYERS_AR.get(shown, shown) if lang() == "ar" else shown
 
 
 def long_date(day):
@@ -208,5 +223,5 @@ def js_strings():
         "locale": "ar-u-nu-latn" if ar else "en",  # Arabic month names, Western digits
         "text": {k: STRINGS[lang()][k] for k in keys},
         "habits": HABITS_AR if ar else {},
-        "players": PLAYERS_AR if ar else {},
+        "players": {p: player_label(p) for p in __import__("config").PLAYERS},
     }

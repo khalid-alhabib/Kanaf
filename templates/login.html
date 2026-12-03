@@ -45,6 +45,12 @@
           </label>
           {% endfor %}
         </fieldset>
+        {% if guest in players %}
+        <label class="field">
+          <span class="field-label">{{ t('guest_name') }}</span>
+          <input type="text" name="guest_name" maxlength="24" autocomplete="given-name">
+        </label>
+        {% endif %}
         <label class="field">
           <span class="field-label">{{ t('setup_code') }}</span>
           <input type="password" name="setup_code" autocomplete="off" required>

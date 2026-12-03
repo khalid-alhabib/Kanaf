@@ -9,8 +9,9 @@ struct HomeState: Decodable {
     let feed: [FeedItem]
     let nudges: [Nudge]
     let review: Review?
+    let names: [String: String]
 
-    enum CodingKeys: String, CodingKey { case me, players, score, habits, feed, nudges, review }
+    enum CodingKeys: String, CodingKey { case me, players, score, habits, feed, nudges, review, names }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -21,6 +22,7 @@ struct HomeState: Decodable {
         feed = try c.decode([FeedItem].self, forKey: .feed)
         nudges = try c.decodeIfPresent([Nudge].self, forKey: .nudges) ?? []
         review = try c.decodeIfPresent(Review.self, forKey: .review)
+        names = try c.decodeIfPresent([String: String].self, forKey: .names) ?? [:]
     }
 }
 
