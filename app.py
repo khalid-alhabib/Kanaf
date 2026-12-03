@@ -994,10 +994,13 @@ def app_habits(action):
 def api_stats():
     people = circle()
     me = current_player()
-    # Habits that exist now: all of yours, and your جار's except the ones they're leaving (those stay private).
+    # Habits that exist now. Your جار's habits they're leaving stay private.
     hidden = {(p, h["name"]) for p in people if p != me for h in database.get_habits(p) if h["private"]}
-    names = [h["name"] for p in people for h in database.get_habits(p) if (p, h["name"]) not in hidden]
     logs = database.get_logs(people)
+    logged = {(l["player"], l["habit"]) for l in logs}
+    # Yours always; your جار's only once they've logged them, so their unused habits don't fill your chart.
+    names = [h["name"] for p in people for h in database.get_habits(p)
+             if (p, h["name"]) not in hidden and (p == me or (p, h["name"]) in logged)]
     habit_logs = [l for l in logs if (l["player"], l["habit"]) not in hidden]
     data = stats.chart_data(logs, people, list(dict.fromkeys(names)))
     data["habits"] = stats.chart_data(habit_logs, people, list(dict.fromkeys(names)))["habits"]

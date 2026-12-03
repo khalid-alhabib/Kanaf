@@ -55,7 +55,7 @@ struct NumbersPage: View {
         }
         .chartForegroundStyleScale(domain: s.players.map(name), range: s.players.indices.map { Colorway.of(index: $0).base })
         .chartLegend(position: .top, alignment: .leading)
-        // Dates: every 7 days back from the last day, each centred under its own line, all in one format.
+        // Dates: every 10 days back from the last day, each centred under its own line, all in one format.
         .chartXAxis {
             AxisMarks(values: weekTicks(s)) { _ in
                 AxisGridLine()
@@ -89,11 +89,11 @@ struct NumbersPage: View {
         .frame(height: 200)
     }
 
-    /// The last day and every 7 days before it (positions in the list of days).
+    /// The last day and every 10 days before it (positions in the list of days).
     private func weekTicks(_ s: Stats) -> [Int] {
         let last = s.labels.count - 1
         guard last >= 0 else { return [] }
-        return Array(stride(from: last, through: 0, by: -7).reversed())
+        return Array(stride(from: last, through: 0, by: -10).reversed())   // 3 dates: room for large text
     }
 
     private func habits(_ s: Stats) -> some View {
