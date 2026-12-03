@@ -47,10 +47,7 @@ struct ProofRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Text(String(Strings.player(item.player, model.lang).prefix(1)))
-                .font(model.lang.isArabic ? KFont.title(20, model.lang) : KFont.number(20))
-                .foregroundStyle(.white)
-                .frame(width: 40, height: 40)
+            Initial(name: Strings.player(item.player, model.lang), size: 20, circle: 40)
                 .background(colorway.deep, in: Circle())
                 .overlay(Circle().stroke(colorway.lid, lineWidth: 3))
 

@@ -19,10 +19,7 @@ struct JiranBar: View {
                             }
                         } label: {
                             HStack(spacing: 8) {
-                                Text(String(friend.name.prefix(1)))
-                                    .font(KFont.title(15, model.lang))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 28, height: 28)
+                                Initial(name: friend.name, size: 15, circle: 28)
                                     .background(Colorway.of(index: 1).deep, in: Circle())
                                 Text(friend.name)
                                     .font(KFont.text(15, model.lang, bold: on))

@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>To add proof photos. Choose all photos or only the ones you select. Photos are end to end encrypted. / لإضافة صور الإثبات. اختر كل الصور أو ما تحدده فقط. الصور مشفّرة من طرف إلى طرف.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>To take proof photos, and to scan your جار's safety code. Photos are end to end encrypted. / لالتقاط صور الإثبات، ولمسح رمز الأمان من جارك. الصور مشفّرة من طرف إلى طرف.</string>
 	<key>CFBundleDevelopmentRegion</key>

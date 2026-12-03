@@ -14,6 +14,7 @@ struct LogSheet: View {
     @State private var showCamera = false
     @State private var showLibrary = false
     @State private var cameraDenied = false
+    @State private var photosDenied = false
     @State private var saving = false
 
     private var colorway: Colorway {
@@ -86,12 +87,23 @@ struct LogSheet: View {
             },
         ] : []) + [
             AskAction(title: model.t("photo_library")) {
-                Task { try? await Task.sleep(for: .milliseconds(450)); showLibrary = true }
+                Task {
+                    try? await Task.sleep(for: .milliseconds(450))
+                    if await PhotoAccess.permission() { showLibrary = true } else { photosDenied = true; model.buzz(.warning) }
+                }
             },
         ])
         .photosPicker(isPresented: $showLibrary, selection: $pickedItem, matching: .images)
         .fullScreenCover(isPresented: $showCamera) {
             CameraPicker(image: $photo).ignoresSafeArea()
+        }
+        .alert(model.t("photos_off"), isPresented: $photosDenied) {
+            Button(model.t("open_settings")) {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+            Button(model.lang.isArabic ? "إلغاء" : "Cancel", role: .cancel) {}
+        } message: {
+            Text(model.t("photos_off_body"))
         }
         .alert(model.t("camera_off"), isPresented: $cameraDenied) {
             Button(model.t("open_settings")) {

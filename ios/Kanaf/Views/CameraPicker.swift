@@ -1,6 +1,21 @@
 import AVFoundation
 import SwiftUI
+import Photos
 import UIKit
+
+/// Photos: Apple's own question, with its choice of all photos or only selected ones.
+enum PhotoAccess {
+    /// Asks the first time; true if Kanaf may open Photos (all, or the ones chosen).
+    static func permission() async -> Bool {
+        switch PHPhotoLibrary.authorizationStatus(for: .readWrite) {
+        case .authorized, .limited: return true
+        case .notDetermined:
+            let answer = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+            return answer == .authorized || answer == .limited
+        default: return false
+        }
+    }
+}
 
 /// The iPhone's own camera screen, for a proof photo taken now.
 struct CameraPicker: UIViewControllerRepresentable {

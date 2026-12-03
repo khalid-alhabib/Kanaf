@@ -19,10 +19,7 @@ struct NeighbourhoodSection: View {
                         Task { await model.switchGroup(to: friend.id) }
                     } label: {
                         HStack(spacing: 14) {
-                            Text(String(friend.name.prefix(1)))
-                                .font(KFont.title(20, model.lang))
-                                .foregroundStyle(.white)
-                                .frame(width: 40, height: 40)
+                            Initial(name: friend.name, size: 20, circle: 40)
                                 .background(Colorway.of(index: 1).deep, in: Circle())
                             Text(friend.name).font(KFont.text(17, model.lang, bold: true)).foregroundStyle(.primary)
                             Spacer()
