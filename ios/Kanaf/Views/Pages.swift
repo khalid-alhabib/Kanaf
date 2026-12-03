@@ -239,7 +239,7 @@ struct SettingsPage: View {
                     .tint(AyahGreen.green)
                     Button(model.t("reminders_on")) {
                         Task {
-                            if await Reminders.requestPermission() { await model.reload() }
+                            if await Reminders.requestPermission() { await model.reload(); model.message = model.t("reminders_set") }
                             else if let url = URL(string: UIApplication.openSettingsURLString) {
                                 await UIApplication.shared.open(url)
                             }
@@ -320,7 +320,7 @@ struct AddHabitSheet: View {
     @State private var emoji = "⭐️"
     @State private var isPrivate = false   // a habit to quit is private: the other person sees only "stayed clean"
     private let emojis = ["⭐️", "📖", "🕌", "🏋️", "🏃", "💻", "🥗", "💧", "😴", "✍️", "🧠", "🛡️"]
-    private var sacredQuit: Bool { isPrivate && Sayings.memorisation(name) != nil }
+    private var sacredQuit: Bool { Sayings.leavesFaith(name, leaving: isPrivate) }
     /// For a habit you're leaving: what you gain, never a ✗ or 🚫.
     private let quitEmojis = ["🌱", "🕊️", "🛡️", "💪", "🌿", "☀️", "🏔️", "🔓", "✨", "🧘"]
 

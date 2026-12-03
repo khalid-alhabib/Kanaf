@@ -63,7 +63,7 @@ enum Strings {
         "link_where": "Get a code on a device where you're signed in: Settings → Link a device, or on the website.",
         "signin_passkey_instead": "Passkey",
         "habit_name": "Give the category a name.",
-        "habit_sacred": "The Quran and hadith are habits to keep, not to leave.",
+        "habit_sacred": "Islam and its practices, the Quran and hadith, are to keep, never to leave.",
         "habit_limit": "That's the most categories Kanaf keeps (12).",
         "habit_last": "Keep at least one category.",
         "nudge": "Nudge %@ 👋",
@@ -72,6 +72,7 @@ enum Strings {
         "nudge_from": "%@ nudged you 👋",
         "todays_words": "Today's words",
         "reminders_on": "Remind me at 9 pm",
+        "reminders_set": "Done. Kanaf will remind you at 9 pm.",
     ]
 
     private static let ar: [String: String] = [
@@ -128,7 +129,7 @@ enum Strings {
         "link_where": "خذ رمزًا من جهاز دخلت منه: الإعدادات ← ربط جهاز، أو من الموقع.",
         "signin_passkey_instead": "مفتاح المرور",
         "habit_name": "اكتب اسمًا للفئة.",
-        "habit_sacred": "القرآن والحديث عادة تُبنى، لا تُترك.",
+        "habit_sacred": "الإسلام وشعائره والقرآن والحديث تُبنى، ولا تُترك.",
         "habit_limit": "هذا أقصى عدد للفئات في كنف (12).",
         "habit_last": "أبقِ فئة واحدة على الأقل.",
         "nudge": "نبّه %@ 👋",
@@ -137,6 +138,7 @@ enum Strings {
         "nudge_from": "%@ ينبّهك 👋",
         "todays_words": "كلمات اليوم",
         "reminders_on": "ذكّرني الساعة 9 مساءً",
+        "reminders_set": "تم، سيذكّرك كنف الساعة 9 مساءً.",
     ]
 
     static let habitsAr = ["Gym": "النادي", "Reading": "القراءة", "Coding": "البرمجة", "Run": "الجري", "Stayed clean": "صمود", "Quran": "القرآن", "Hadith": "الحديث"]

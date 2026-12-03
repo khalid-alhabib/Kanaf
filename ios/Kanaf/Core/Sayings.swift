@@ -46,10 +46,22 @@ enum Sayings {
     private static let quranWords: Set<String> = ["قران", "قرءان", "تلاوه", "تلاوت", "quran", "quraan", "koran", "tilawa", "tilawah"]
     private static let hadithWords: Set<String> = ["حديث", "احاديث", "hadith", "hadiths", "ahadith", "hadeeth"]
 
+    /// Same rule as the server (habit_names.leaves_faith): Islam, its practices, the Quran and hadith
+    /// are never a habit to leave, and no habit may mean leaving them.
+    static func leavesFaith(_ habit: String, leaving: Bool) -> Bool {
+        let words = Set(normalisedWords(habit))
+        let sacred = !words.isDisjoint(with: faithWords) || memorisation(habit) != nil
+        return !words.isDisjoint(with: apostasyWords) || (sacred && (leaving || !words.isDisjoint(with: leaveWords)))
+    }
+    private static let faithWords: Set<String> = ["اسلام", "مسلم", "دين", "ديني", "صلاه", "صلوات", "صوم", "صيام", "زكاه", "حج", "عمره", "ايمان", "الله", "رسول", "نبي", "islam", "muslim", "religion", "deen", "prayer", "prayers", "salah", "salat", "fasting", "zakat", "hajj", "umrah", "allah", "faith", "iman"]
+    private static let leaveWords: Set<String> = ["ترك", "اترك", "تركت", "يترك", "هجر", "leave", "leaving", "quit", "quitting", "stop", "stopping", "abandon", "abandoning"]
+    private static let apostasyWords: Set<String> = ["رده", "ارتداد", "مرتد", "الحاد", "apostasy", "apostate"]
+
     static func normalisedWords(_ text: String) -> [String] {
         let plain = Lisan.key(text).lowercased()
             .replacingOccurrences(of: "ٱ", with: "ا")
             .replacingOccurrences(of: "ة", with: "ه")
+            .replacingOccurrences(of: "ى", with: "ي")
             .replacingOccurrences(of: "ؤ", with: "و")
             .replacingOccurrences(of: "ئ", with: "ي")
             .replacingOccurrences(of: "['’`ʼ]", with: "", options: .regularExpression)

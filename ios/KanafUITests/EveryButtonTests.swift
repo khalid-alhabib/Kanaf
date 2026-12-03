@@ -34,8 +34,8 @@ final class EveryButtonTests: XCTestCase {
 
     /// A short fingerprint of what's on screen, to tell whether a tap changed anything.
     func screen(_ app: XCUIApplication) -> String {
-        let texts = app.staticTexts.allElementsBoundByIndex.prefix(40).map(\.label)
-        return "\(app.sheets.count)|\(app.alerts.count)|\(app.navigationBars.allElementsBoundByIndex.map(\.identifier))|\(texts)"
+        func texts(_ s: XCUIElementSnapshot) -> [String] { (s.elementType == .staticText ? [s.label] : []) + s.children.flatMap(texts) }
+        return ((try? app.snapshot()).map(texts) ?? []).prefix(60).joined(separator: "|")
     }
 
     func tabBarShown(_ app: XCUIApplication) -> Bool {
@@ -78,9 +78,13 @@ final class EveryButtonTests: XCTestCase {
         let tabNames = Set(tabs.flatMap { [$0.0, $0.1] })
         var done = Set<String>()
         for _ in 0..<4 {
-            let labels = app.buttons.allElementsBoundByIndex
-                .filter { $0.exists && $0.isHittable }
-                .map { $0.label.isEmpty ? $0.identifier : $0.label }
+            let screenFrame = app.frame
+            func buttons(_ s: XCUIElementSnapshot) -> [String] {
+                let mine = s.elementType == .button && s.isEnabled && screenFrame.intersects(s.frame) && s.frame.width > 1
+                    ? [s.label.isEmpty ? s.identifier : s.label] : []
+                return mine + s.children.flatMap(buttons)
+            }
+            let labels = ((try? app.snapshot()).map(buttons) ?? [])
                 .filter { !$0.isEmpty && !tabNames.contains($0) && !done.contains($0) && !skip.contains($0) }
             for label in labels {
                 done.insert(label)
@@ -145,7 +149,7 @@ final class EveryButtonTests: XCTestCase {
             let settings = lang == "ar" ? "الإعدادات" : "Settings"
             XCTAssertTrue(app.buttons[settings].waitForExistence(timeout: 20)); app.buttons[settings].tap(); sleep(2)
             let add = lang == "ar" ? "إضافة فئة" : "Add a category"
-            for _ in 0..<3 where !app.buttons[add].isHittable { app.swipeUp() }
+            for _ in 0..<6 where !(app.buttons[add].exists && app.buttons[add].isHittable) { app.swipeUp(); sleep(1) }
             app.buttons[add].tap()
             let field = app.textFields.firstMatch
             XCTAssertTrue(field.waitForExistence(timeout: 5)); field.tap()

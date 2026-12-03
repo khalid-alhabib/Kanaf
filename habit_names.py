@@ -23,6 +23,19 @@ def _words(name):
     return [w[2:] if w.startswith("ال") and len(w) > 4 else w for w in words]
 
 
+# Islam and its practices: never a habit to leave, and no habit that means leaving them.
+FAITH = {"اسلام", "مسلم", "دين", "ديني", "صلاه", "صلوات", "صوم", "صيام", "زكاه", "حج", "عمره", "ايمان", "الله", "رسول", "نبي", "islam", "muslim", "religion", "deen", "prayer", "prayers", "salah", "salat", "fasting", "zakat", "hajj", "umrah", "allah", "faith", "iman"}
+LEAVE = {"ترك", "اترك", "تركت", "يترك", "هجر", "leave", "leaving", "quit", "quitting", "stop", "stopping", "abandon", "abandoning"}
+APOSTASY = {"رده", "ارتداد", "مرتد", "الحاد", "apostasy", "apostate"}
+
+
+def leaves_faith(name, leaving):
+    """True for a habit that would mean leaving Islam, its practices, the Quran or hadith."""
+    words = set(_words(name))
+    sacred = bool(words & FAITH) or canonical(name) in ("Quran", "Hadith")
+    return bool(words & APOSTASY) or (sacred and (leaving or bool(words & LEAVE)))
+
+
 def canonical(name):
     """The shared name for this habit, or the name as typed if it's not one of the groups."""
     words = set(_words(name))
