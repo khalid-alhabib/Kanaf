@@ -184,7 +184,7 @@ STRINGS = {
 }
 
 # Names shown in Arabic. The English names stay the "real" ones in the database.
-HABITS_AR = {"Gym": "النادي", "Reading": "القراءة", "Coding": "البرمجة", "Run": "الجري", "Stayed clean": "صمود"}
+HABITS_AR = {"Gym": "النادي", "Reading": "القراءة", "Coding": "البرمجة", "Run": "الجري", "Stayed clean": "صمود", "Quran": "القرآن", "Hadith": "الحديث"}
 PLAYERS_AR = {"Khalid": "خالد"}
 
 WEEKDAYS_AR = ["الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]

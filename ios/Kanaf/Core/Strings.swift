@@ -137,7 +137,7 @@ enum Strings {
         "reminders_on": "ذكّرني الساعة 9 مساءً",
     ]
 
-    static let habitsAr = ["Gym": "النادي", "Reading": "القراءة", "Coding": "البرمجة", "Run": "الجري", "Stayed clean": "صمود"]
+    static let habitsAr = ["Gym": "النادي", "Reading": "القراءة", "Coding": "البرمجة", "Run": "الجري", "Stayed clean": "صمود", "Quran": "القرآن", "Hadith": "الحديث"]
     static let playersAr = ["Khalid": "خالد", "Guest": "ضيف"]   // a guest who typed a name keeps it
     /// Names people chose for themselves (the guest types theirs at sign-up). Filled from the server.
     nonisolated(unsafe) static var displayNames: [String: String] = [:]

@@ -8,6 +8,7 @@ import base64
 import hashlib
 import hmac
 import json
+import habit_names
 import os
 import re
 import secrets
@@ -108,6 +109,7 @@ def public_habits():
 PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 
 database.init_db()
+database.merge_habit_spellings()
 
 
 # ---------- Sign-in with passkeys ----------
@@ -627,6 +629,7 @@ def change_habits(action, name, emoji="", private=False):
     if not name:
         return "habit_name"
     if action == "add":
+        name = habit_names.canonical(name)      # حفظ قرآن، تلاوة، Quran ... are one habit
         if len(database.get_habits()) >= MAX_HABITS and name not in {h["name"] for h in database.get_habits()}:
             return "habit_limit"
         database.add_habit(name, emoji, private)

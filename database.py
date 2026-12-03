@@ -159,6 +159,27 @@ def add_habit(name, emoji, private):
                 (name, emoji, int(private), position))
 
 
+def merge_habit_spellings():
+    """Habits saved under another spelling of a shared name (قران، تلاوة ...) are merged into it,
+    logs included. Safe to run every start: once merged, there is nothing left to do."""
+    import habit_names
+    with connect() as conn:
+        rows = run(conn, "SELECT name, active FROM habits").fetchall()
+        names = {r["name"] for r in rows}
+        for r in rows:
+            shared = habit_names.canonical(r["name"])
+            if shared == r["name"]:
+                continue
+            run(conn, "UPDATE logs SET habit = ? WHERE habit = ?", (shared, r["name"]))
+            if shared in names:
+                if r["active"]:
+                    run(conn, "UPDATE habits SET active = 1 WHERE name = ?", (shared,))
+                run(conn, "DELETE FROM habits WHERE name = ?", (r["name"],))
+            else:
+                run(conn, "UPDATE habits SET name = ? WHERE name = ?", (shared, r["name"]))
+                names.add(shared)
+
+
 def remove_habit(name):
     with connect() as conn:
         run(conn, "UPDATE habits SET active = 0 WHERE name = ?", (name,))
