@@ -12,13 +12,13 @@ struct MainTabs: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            TodayView()
+            TodayView().touchesSpot(0)
                 .tabItem { Label(model.lang.isArabic ? "اليوم" : "Today", systemImage: "flame") }.tag(0)
-            ProofPage()
+            ProofPage().touchesSpot(1)
                 .tabItem { Label(model.lang.isArabic ? "الإثبات" : "Proof", systemImage: "checkmark.seal") }.tag(1)
-            WordsPage()
+            WordsPage().touchesSpot(2)
                 .tabItem { Label(model.lang.isArabic ? "كلمات" : "Words", systemImage: "text.quote") }.tag(2)
-            NumbersPage()
+            NumbersPage().touchesSpot(3)
                 .tabItem { Label(model.lang.isArabic ? "الأرقام" : "Numbers", systemImage: "chart.xyaxis.line") }.tag(3)
             SettingsPage()
                 .tabItem { Label(model.lang.isArabic ? "الإعدادات" : "Settings", systemImage: "gearshape") }.tag(4)

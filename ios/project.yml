@@ -24,6 +24,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Kanaf/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Kanaf/Kanaf.entitlements
         CODE_SIGN_STYLE: Automatic
         SWIFT_STRICT_CONCURRENCY: minimal
   KanafWidget:
@@ -31,6 +32,7 @@ targets:
     platform: iOS
     sources:
       - path: KanafWidget
+      - path: Kanaf/Core/WidgetShare.swift
       - path: Kanaf/Fonts/ArefRuqaa-Bold.ttf
         buildPhase: resources
     settings:
@@ -39,5 +41,6 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: KanafWidget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: KanafWidget/KanafWidget.entitlements
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES

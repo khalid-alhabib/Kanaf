@@ -120,6 +120,7 @@ final class AppModel {
             }
             if let me = state.players.first(where: { $0.name == state.me }) {
                 await Reminders.reschedule(loggedToday: me.doneToday, streak: me.streak, lang: lang)
+                WidgetShare.save(streak: me.streak, doneToday: me.doneToday)
             }
         } catch {
             handle(error)

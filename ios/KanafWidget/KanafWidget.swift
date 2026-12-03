@@ -1,35 +1,62 @@
 import SwiftUI
 import WidgetKit
 
-/// Lock Screen and Home Screen widget: just «دوّن» in Ruqaa, a nudge to write today's habit. Tapping it opens the app.
-/// It shows nothing personal, so it is safe on a locked phone.
-struct KanafEntry: TimelineEntry { let date: Date }
+/// Lock Screen and Home Screen widget: «دوّن» in Ruqaa and your streak. Tapping it opens the app.
+/// It shows only a number, nothing about your habits, so it is safe on a locked phone.
+struct KanafEntry: TimelineEntry {
+    let date: Date
+    let streak: Int
+    let doneToday: Bool
+}
 
 struct KanafProvider: TimelineProvider {
-    func placeholder(in context: Context) -> KanafEntry { KanafEntry(date: .now) }
-    func getSnapshot(in context: Context, completion: @escaping (KanafEntry) -> Void) { completion(KanafEntry(date: .now)) }
+    func placeholder(in context: Context) -> KanafEntry { KanafEntry(date: .now, streak: 7, doneToday: false) }
+    func getSnapshot(in context: Context, completion: @escaping (KanafEntry) -> Void) { completion(current()) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<KanafEntry>) -> Void) {
-        completion(Timeline(entries: [KanafEntry(date: .now)], policy: .never))   // never changes
+        // The app refreshes it whenever the streak changes; also look again just after midnight.
+        let midnight = Calendar.current.startOfDay(for: .now.addingTimeInterval(86_400)).addingTimeInterval(60)
+        completion(Timeline(entries: [current()], policy: .after(midnight)))
+    }
+    private func current() -> KanafEntry {
+        KanafEntry(date: .now, streak: WidgetShare.streak, doneToday: WidgetShare.doneToday)
     }
 }
 
 struct KanafWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    let entry: KanafEntry
+
+    private var word: some View { Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 22)) }
+    private var flame: String { entry.doneToday ? "checkmark.circle.fill" : "flame.fill" }
 
     var body: some View {
         switch family {
         case .accessoryInline:
-            Text("دوّن")
+            Label("دوّن · \(entry.streak)", systemImage: flame)
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
-                Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 22)).minimumScaleFactor(0.5)
+                VStack(spacing: -2) {
+                    Text("\(entry.streak)").font(.system(size: 22, weight: .bold, design: .rounded))
+                        .contentTransition(.numericText())
+                    Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 13))
+                }
             }
         case .accessoryRectangular:
-            Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 34)).minimumScaleFactor(0.5)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            HStack(spacing: 10) {
+                Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 30)).minimumScaleFactor(0.5)
+                Spacer(minLength: 0)
+                Label("\(entry.streak)", systemImage: flame)
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+            }
+            .environment(\.layoutDirection, .rightToLeft)
         default:
-            Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 56)).minimumScaleFactor(0.5)
+            VStack(spacing: 6) {
+                Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 44)).minimumScaleFactor(0.5)
+                Label("\(entry.streak)", systemImage: flame)
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .foregroundStyle(entry.doneToday ? .green : .orange)
+            }
         }
     }
 }
@@ -37,12 +64,12 @@ struct KanafWidgetView: View {
 @main
 struct KanafWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "KanafWidget", provider: KanafProvider()) { _ in
-            KanafWidgetView()
+        StaticConfiguration(kind: "KanafWidget", provider: KanafProvider()) { entry in
+            KanafWidgetView(entry: entry)
                 .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("دوّن")
-        .description("Kanaf")
+        .description("Your streak · سلسلتك")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .systemSmall])
     }
 }

@@ -40,7 +40,6 @@ struct TodayView: View {
                 } else if model.isLoading {
                     ProgressView().padding(.top, 80)
                 }
-                TouchesSpot(page: 0)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 30)
@@ -66,7 +65,6 @@ struct ProofPage: View {
                 if let home = model.home {
                     ProofWall(items: home.feed, habits: home.habits, showTitle: false)
                 }
-                TouchesSpot(page: 1)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 30)
@@ -103,7 +101,6 @@ struct WordsPage: View {
                     }
                     ChallengeCard()
                     SayingCard(saying: Sayings.ofToday)
-                    TouchesSpot(page: 2)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 30)
@@ -162,9 +159,16 @@ struct SayingCard: View {
     @Environment(AppModel.self) private var model
     let saying: Saying
 
+    /// Name it for what it is: a hadith is called a hadith, a proverb a proverb.
+    private var title: String {
+        if saying.text.hasPrefix("قال رسول الله") { return model.lang.isArabic ? "حديث" : "Hadith" }
+        if saying.source.hasPrefix("مثل") { return model.lang.isArabic ? "مثل" : "Proverb" }
+        return model.lang.isArabic ? "لمسة بيانية" : "On eloquence"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(model.lang.isArabic ? "لمسة بيانية" : "On eloquence").font(KFont.title(20, model.lang)).foregroundStyle(.secondary)
+            Text(title).font(KFont.title(20, model.lang)).foregroundStyle(.secondary)
             Text(saying.text).font(.custom("IBMPlexSansArabic-Medium", size: 17, relativeTo: .body)).arabicBlock()
             Text("— " + saying.source).font(.caption).foregroundStyle(.secondary).arabicBlock()
         }

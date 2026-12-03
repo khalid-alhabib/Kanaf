@@ -18,10 +18,12 @@
 		2871BCE268C40D4DC70FC347 /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9470DCB06C479A29FAF7979F /* Config.swift */; };
 		308889746264A3F4C4905982 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6224D5416069D05BC5C02389 /* Theme.swift */; };
 		3FF541F43B0565C2B17479AF /* KanafWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E7F42C38FAC555001312F84 /* KanafWidget.swift */; };
+		49BDBFFA8B70E37C0C3C0D66 /* WidgetShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF87AF5CC108678066FEEE96 /* WidgetShare.swift */; };
 		544CEB802D24FC7257AEBF1E /* KanafWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FB62339A1C5569DFD9E43635 /* KanafWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		590DFA700BC81391963E1E3B /* ArefRuqaa-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CE24A652E8609C7A14CEB0D6 /* ArefRuqaa-Bold.ttf */; };
 		698F3F49415EBE6697DCE363 /* LanguageTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C73742219C68C270ECCEDB4 /* LanguageTextField.swift */; };
 		7E53DFAEAC15940D5B33F223 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 566F230F486A3C6E439C75C0 /* Review.swift */; };
+		808265764663D3B5617971F5 /* WidgetShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF87AF5CC108678066FEEE96 /* WidgetShare.swift */; };
 		80B5AD2E6DA880006B871ED0 /* IBMPlexSansArabic-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 11A5B19C74D2F7B940713FAC /* IBMPlexSansArabic-SemiBold.ttf */; };
 		8E09F187DE30C6518453D469 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DF0146C9A7B2191A8E02629 /* SignInView.swift */; };
 		90E2B613B3F5D6F06F018C54 /* Poetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C77C01D3E13551086F2AC6B1 /* Poetry.swift */; };
@@ -97,6 +99,7 @@
 		9470DCB06C479A29FAF7979F /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
 		949E255DC84B8D22A3CAEF22 /* WordsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordsCard.swift; sourceTree = "<group>"; };
 		954A770B03E1EED8CE7BF27D /* Touches.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Touches.swift; sourceTree = "<group>"; };
+		97DAF7C047CFF1E6790BA6FD /* Kanaf.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Kanaf.entitlements; sourceTree = "<group>"; };
 		9C52C47ED7F88D3C2E239AFB /* IBMPlexSansArabic-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-Medium.ttf"; sourceTree = "<group>"; };
 		9E7F42C38FAC555001312F84 /* KanafWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanafWidget.swift; sourceTree = "<group>"; };
 		A19BF03DB3755311283749A0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -105,6 +108,7 @@
 		BD283C3C1BC43E3C60EB1439 /* Pages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pages.swift; sourceTree = "<group>"; };
 		C0A14F66FC2779A3F5B43CE1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C172EAAEE5ADEEABA406C64E /* Learned.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Learned.swift; sourceTree = "<group>"; };
+		C6E9E7A2084288CBB39F76F6 /* KanafWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = KanafWidget.entitlements; sourceTree = "<group>"; };
 		C77C01D3E13551086F2AC6B1 /* Poetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Poetry.swift; sourceTree = "<group>"; };
 		CE24A652E8609C7A14CEB0D6 /* ArefRuqaa-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ArefRuqaa-Bold.ttf"; sourceTree = "<group>"; };
 		CE2C271A863FB74099E2B479 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
@@ -114,6 +118,7 @@
 		F3C8F5C00CD462645332D5F7 /* Sayings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sayings.swift; sourceTree = "<group>"; };
 		F5E0426057C54BF54BFE6713 /* lisan.sqlite */ = {isa = PBXFileReference; lastKnownFileType = file; path = lisan.sqlite; sourceTree = "<group>"; };
 		FB62339A1C5569DFD9E43635 /* KanafWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KanafWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FF87AF5CC108678066FEEE96 /* WidgetShare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetShare.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -134,6 +139,7 @@
 			children = (
 				A19BF03DB3755311283749A0 /* Assets.xcassets */,
 				EA164272217F8D249D65B2D0 /* Info.plist */,
+				97DAF7C047CFF1E6790BA6FD /* Kanaf.entitlements */,
 				7E51E2663DE37CE7483885D5 /* KanafApp.swift */,
 				744FB0085DC4248D7A19AE5C /* Core */,
 				14E6CFDBDAB2A708431FAC26 /* Fonts */,
@@ -181,6 +187,7 @@
 				E2F48A0EF36A2CAEBD1E6802 /* SignIn.swift */,
 				8A1661FBF32761EEBD2FA83C /* Strings.swift */,
 				6224D5416069D05BC5C02389 /* Theme.swift */,
+				FF87AF5CC108678066FEEE96 /* WidgetShare.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -215,6 +222,7 @@
 			isa = PBXGroup;
 			children = (
 				C0A14F66FC2779A3F5B43CE1 /* Info.plist */,
+				C6E9E7A2084288CBB39F76F6 /* KanafWidget.entitlements */,
 				9E7F42C38FAC555001312F84 /* KanafWidget.swift */,
 			);
 			path = KanafWidget;
@@ -329,6 +337,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3FF541F43B0565C2B17479AF /* KanafWidget.swift in Sources */,
+				49BDBFFA8B70E37C0C3C0D66 /* WidgetShare.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -363,6 +372,7 @@
 				0D93F8348B6B0E1B3BFE3FD9 /* Strings.swift in Sources */,
 				308889746264A3F4C4905982 /* Theme.swift in Sources */,
 				D330698191AAFC26C385DBB9 /* Touches.swift in Sources */,
+				808265764663D3B5617971F5 /* WidgetShare.swift in Sources */,
 				DC90759434867ECCAF294E11 /* WordCard.swift in Sources */,
 				D806E33392D05A2AD6A34424 /* WordsCard.swift in Sources */,
 			);
@@ -505,6 +515,7 @@
 		67E1E159798FD8025D00752F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KanafWidget/KanafWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = KanafWidget/Info.plist;
@@ -524,6 +535,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Kanaf/Kanaf.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -542,6 +554,7 @@
 		713EDE0DD3926F0C37E90F38 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = KanafWidget/KanafWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = KanafWidget/Info.plist;
@@ -561,6 +574,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Kanaf/Kanaf.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = NO;
