@@ -142,6 +142,8 @@ struct AskSheet: View {
                 .font(KFont.title(26, model.lang))
                 .multilineTextAlignment(.center)
                 .lineSpacing(6)
+                .lineLimit(3)
+                .minimumScaleFactor(0.5)            // shrinks rather than cut off, however big the text
                 .fixedSize(horizontal: false, vertical: true)
             if let detail = parts.detail {
                 Text(detail).font(KFont.text(16, model.lang)).foregroundStyle(.secondary)
@@ -150,11 +152,14 @@ struct AskSheet: View {
             }
             ForEach(actions) { action in
                 Button {
+                    action.run()        // first: closing the sheet clears what it was asked about
                     dismiss()
-                    action.run()
                 } label: {
                     Text(action.title)
                         .font(KFont.title(20, model.lang))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.4)    // fits the button at any text size
+                        .padding(.horizontal, 12)
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .foregroundStyle(.white)
                         .background(action.destructive ? Color.red : AyahGreen.green, in: RoundedRectangle(cornerRadius: 16))
@@ -166,13 +171,14 @@ struct AskSheet: View {
             }
             Button(model.t("cancel")) { dismiss() }
                 .font(KFont.text(17, model.lang, bold: true))
+                .lineLimit(1).minimumScaleFactor(0.5)
                 .foregroundStyle(.secondary)
                 .padding(.top, 2)
         }
         .padding(.horizontal, 22).padding(.top, 30).padding(.bottom, 8)
         // The sheet is exactly as tall as what's in it, so nothing is ever cut off.
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 + 20 }
-        .presentationDetents([.height(height)])
+        .presentationDetents([.height(min(height, UIScreen.main.bounds.height * 0.8))])
         .presentationDragIndicator(.visible)
         .sensoryFeedback(.impact(weight: .light), trigger: true)
     }
