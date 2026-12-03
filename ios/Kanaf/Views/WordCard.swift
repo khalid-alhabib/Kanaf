@@ -299,8 +299,9 @@ struct FullEntryView: View {
         ScrollView {
             let text = Lisan.shared.fullText(day: entry.day)
             VStack(alignment: .leading, spacing: 10) {
-                ForEach(Array(text.components(separatedBy: "|").enumerated()), id: \.offset) { i, part in
-                    // Odd parts are lines of poetry.
+                ForEach(Array(text.components(separatedBy: "|").enumerated())
+                            .filter { !$0.element.trimmingCharacters(in: .whitespaces).isEmpty }, id: \.offset) { i, part in
+                    // Odd parts are lines of poetry. A line cut by clean_lisan.py is empty and skipped.
                     Text(part.trimmingCharacters(in: .whitespaces))
                         .font(i % 2 == 1 ? .custom("ArefRuqaa-Bold", size: 20, relativeTo: .body)
                                          : .custom("IBMPlexSansArabic-Medium", size: 17, relativeTo: .body))
