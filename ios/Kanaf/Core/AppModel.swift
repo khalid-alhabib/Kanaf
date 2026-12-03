@@ -14,6 +14,23 @@ final class AppModel {
     var isSigningIn = false
     var message: String?          // a short toast after an action
     var celebration: (verse: Saying, hadith: Saying)?
+    /// Kept here, not in a view: switching language rebuilds every view, and a view's own state would
+    /// start over (showing the tour again, and jumping back to Today).
+    var showTour: Bool = {
+        #if DEBUG
+        let env = ProcessInfo.processInfo.environment
+        if env["KANAF_NOTOUR"] != nil { return false }
+        if env["KANAF_TOUR"] != nil { return true }
+        #endif
+        return !Intro.toured
+    }()
+    var tab: Int = {
+        #if DEBUG
+        return Int(ProcessInfo.processInfo.environment["KANAF_TAB"] ?? "") ?? 0
+        #else
+        return 0
+        #endif
+    }()
     var leavingHabit: String?
     /// «لمسات» hide on one page, picked at random each time the app opens (Today, Proof, Words or Numbers).
     let touchesPage: Int = {

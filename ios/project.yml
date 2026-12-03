@@ -9,6 +9,14 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
+schemes:
+  Kanaf:
+    build:
+      targets:
+        Kanaf: all
+    test:
+      targets:
+        - KanafUITests
 targets:
   Kanaf:
     type: application
@@ -27,6 +35,19 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Kanaf/Kanaf.entitlements
         CODE_SIGN_STYLE: Automatic
         SWIFT_STRICT_CONCURRENCY: minimal
+  KanafUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: KanafUITests
+    dependencies:
+      - target: Kanaf
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.khalid-alhabib.kanaf.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Kanaf
+        CODE_SIGN_STYLE: Automatic
   KanafWidget:
     type: app-extension
     platform: iOS

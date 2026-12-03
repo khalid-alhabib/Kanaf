@@ -101,7 +101,7 @@ struct TourView: View {
     private func finish() {
         Intro.toured = true
         Intro.markSeen(0)          // the tour already covered Today
-        dismiss()
+        model.showTour = false
     }
 }
 

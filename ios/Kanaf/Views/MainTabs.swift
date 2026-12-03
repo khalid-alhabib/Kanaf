@@ -4,21 +4,10 @@ import SwiftUI
 /// and shrinks out of the way while you scroll.
 struct MainTabs: View {
     @Environment(AppModel.self) private var model
-    #if DEBUG
-    @State private var tab = Int(ProcessInfo.processInfo.environment["KANAF_TAB"] ?? "") ?? 0
-    #else
-    @State private var tab = 0
-    #endif
-
-    #if DEBUG
-    @State private var showTour = (!Intro.toured || ProcessInfo.processInfo.environment["KANAF_TOUR"] != nil)
-        && ProcessInfo.processInfo.environment["KANAF_NOTOUR"] == nil
-    #else
-    @State private var showTour = !Intro.toured
-    #endif
 
     var body: some View {
-        TabView(selection: $tab) {
+        @Bindable var model = model
+        TabView(selection: $model.tab) {
             TodayView().touchesSpot(0).pageIntro(0).dateUnlocks()
                 .tabItem { Label(model.lang.isArabic ? "اليوم" : "Today", systemImage: "flame") }.tag(0)
             ProofPage().touchesSpot(1).pageIntro(1)
@@ -31,7 +20,7 @@ struct MainTabs: View {
                 .tabItem { Label(model.lang.isArabic ? "الإعدادات" : "Settings", systemImage: "gearshape") }.tag(4)
         }
         .modifier(AdaptiveTabs())
-        .fullScreenCover(isPresented: $showTour) { TourView() }
+        .fullScreenCover(isPresented: $model.showTour) { TourView() }
         #if DEBUG
         .overlay {   // every palm stage at once, for checking the drawing
             if ProcessInfo.processInfo.environment["KANAF_PALMS"] != nil {

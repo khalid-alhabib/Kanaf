@@ -209,7 +209,7 @@ struct SettingsPage: View {
             List {
                 Section {
                     Button(model.t("language")) { model.lang = model.lang.isArabic ? .en : .ar }
-                    Button(model.lang.isArabic ? "عرض الجولة مرة أخرى" : "Show the tour again") { Intro.reset() }
+                    Button(model.lang.isArabic ? "عرض الجولة مرة أخرى" : "Show the tour again") { Intro.reset(); model.showTour = true }
                     NavigationLink { SourcesView() } label: {
                         Label(model.lang.isArabic ? "المصادر" : "Sources", systemImage: "books.vertical")
                     }
