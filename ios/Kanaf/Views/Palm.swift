@@ -19,6 +19,7 @@ enum PalmStage {
 struct PalmTree: View, Animatable {
     var growth: Double              // 0 = a seed, 1 = a full palm (30 days)
     var fruit: Bool
+    var kind: DateKind = .rutab     // which dates hang from it
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var animatableData: Double {
@@ -26,9 +27,10 @@ struct PalmTree: View, Animatable {
         set { growth = newValue }
     }
 
-    init(streak: Int) {
+    init(streak: Int, best: Int? = nil) {
         growth = min(Double(streak), Double(PalmStage.full)) / Double(PalmStage.full)
         fruit = streak >= PalmStage.full
+        kind = DateKind.latest(best: max(best ?? streak, streak)) ?? .rutab
     }
 
     var body: some View {
@@ -119,12 +121,13 @@ struct PalmTree: View, Animatable {
 
         // Dates: amber clusters under the crown once it's a full palm.
         if fruit {
-            let amber = Color(red: 0.85, green: 0.52, blue: 0.16), deep = Color(red: 0.62, green: 0.30, blue: 0.10)
-            for (k, dx) in [-16.0, 14.0, -2.0].enumerated() {
+            // Clusters of the newest kind of date you've unlocked.
+            let unit = max(6, H * 0.028)
+            for (k, dx) in [-18.0, 16.0, -1.0].enumerated() {
                 for j in 0..<7 {
-                    let x = crown.x + dx + CGFloat((j % 3) - 1) * 5
-                    let y = crown.y + 10 + CGFloat(j / 3) * 6 + CGFloat(k) * 2
-                    ctx.fill(Path(ellipseIn: CGRect(x: x - 3, y: y - 4, width: 6, height: 8)), with: .color(j % 2 == 0 ? amber : deep))
+                    let x = crown.x + dx + CGFloat((j % 3) - 1) * unit * 0.75
+                    let y = crown.y + unit * 1.4 + CGFloat(j / 3) * unit * 0.95 + CGFloat(k) * 2
+                    drawDate(&ctx, kind, centre: CGPoint(x: x, y: y), height: unit * 1.25)
                 }
             }
         }
@@ -149,14 +152,14 @@ struct PalmPage: View {
 
     var body: some View {
         let home = model.home
-        let me = home?.players.first { $0.name == home?.me }
         let other = home?.players.first { $0.name != home?.me }
-        let streak = me?.streak ?? 0
+        let streak = Palm.streak(model)
+        let best = Palm.best(model)
         let stage = PalmStage.of(streak)
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
-                    PalmTree(streak: shown)
+                    PalmTree(streak: shown, best: best)
                         .frame(height: 380)
                         .background(LinearGradient(colors: [Color(red: 0.99, green: 0.93, blue: 0.80).opacity(0.7), .clear],
                                                    startPoint: .bottom, endPoint: .top),
@@ -190,6 +193,8 @@ struct PalmPage: View {
                         .padding(14)
                         .kanafGlass(in: RoundedRectangle(cornerRadius: 22))
                     }
+
+                    DatesList(best: best)
 
                     VStack(spacing: 4) {
                         Text("قال رسول الله ﷺ: «إن قامت الساعة وفي يد أحدكم فسيلة، فإن استطاع ألّا تقوم حتى يغرسها فليغرسها»")
@@ -254,10 +259,10 @@ struct PalmCard: View {
 
     var body: some View {
         let home = model.home
-        let streak = home?.players.first { $0.name == home?.me }?.streak ?? 0
+        let streak = Palm.streak(model)
         Button { open = true } label: {
             HStack(spacing: 14) {
-                PalmTree(streak: streak).frame(width: 64, height: 76)
+                PalmTree(streak: streak, best: Palm.best(model)).frame(width: 64, height: 76)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(model.lang.isArabic ? "النخلة" : "The palm").font(KFont.title(22, model.lang))
                     Text(model.lang.isArabic ? PalmStage.of(streak).ar : PalmStage.of(streak).en)

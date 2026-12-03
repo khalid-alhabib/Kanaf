@@ -19,7 +19,7 @@ struct MainTabs: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            TodayView().touchesSpot(0).pageIntro(0)
+            TodayView().touchesSpot(0).pageIntro(0).dateUnlocks()
                 .tabItem { Label(model.lang.isArabic ? "اليوم" : "Today", systemImage: "flame") }.tag(0)
             ProofPage().touchesSpot(1).pageIntro(1)
                 .tabItem { Label(model.lang.isArabic ? "الإثبات" : "Proof", systemImage: "checkmark.seal") }.tag(1)
@@ -36,8 +36,8 @@ struct MainTabs: View {
         .overlay {   // every palm stage at once, for checking the drawing
             if ProcessInfo.processInfo.environment["KANAF_PALMS"] != nil {
                 LazyVGrid(columns: [GridItem(), GridItem()]) {
-                    ForEach([0, 1, 3, 7, 14, 30], id: \.self) { d in
-                        VStack { PalmTree(streak: d).frame(height: 200); Text("\(d)") }
+                    ForEach(DateKind.all) { k in
+                        VStack { DatePile(kind: k).frame(height: 90); Text(k.ar) }
                     }
                 }
                 .padding().background(Color.white.ignoresSafeArea())
