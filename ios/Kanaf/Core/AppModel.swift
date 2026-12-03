@@ -14,6 +14,7 @@ final class AppModel {
     var isSigningIn = false
     var message: String?          // a short toast after an action
     var celebration: (verse: Saying, hadith: Saying)?
+    var leavingHabit: String?     // shows the "leaving a habit" moment after you add one to quit
     var confetti = 0              // bump to fire a burst   // after logging Quran or hadith memorisation
     var signInError: String?
     var photos: [Int: UIImage] = [:]
@@ -29,6 +30,7 @@ final class AppModel {
         lang = Lang(rawValue: UserDefaults.standard.string(forKey: "lang") ?? "") ?? .en
         #if DEBUG
         // Testing only: KANAF_DEBUG_TOKEN skips sign-in in the Simulator. Never in release builds.
+        leavingHabit = ProcessInfo.processInfo.environment["KANAF_LEAVING"]   // preview the quit moment
         if let debugToken = ProcessInfo.processInfo.environment["KANAF_DEBUG_TOKEN"] { token = debugToken; return }
         #endif
         token = Keychain.load()
@@ -143,6 +145,7 @@ final class AppModel {
         do {
             try await api.changeHabit(action, name: name, emoji: emoji, isPrivate: isPrivate)
             await reload()
+            if action == "add" && isPrivate { leavingHabit = name }
         } catch APIError.server(let key) {
             message = t(key)
         } catch {

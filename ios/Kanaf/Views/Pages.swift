@@ -283,7 +283,7 @@ struct AddHabitSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var emoji = "⭐️"
-    @State private var isPrivate = false
+    @State private var isPrivate = false   // a habit to quit is private: the other person sees only "stayed clean"
     private let emojis = ["⭐️", "📖", "🕌", "🏋️", "🏃", "💻", "🥗", "💧", "😴", "✍️", "🧠", "🛡️"]
 
     var body: some View {
@@ -293,7 +293,12 @@ struct AddHabitSheet: View {
                 Picker(model.lang.isArabic ? "الرمز" : "Symbol", selection: $emoji) {
                     ForEach(emojis, id: \.self) { Text($0).tag($0) }
                 }
-                Toggle(model.lang.isArabic ? "خاصة (مثل «صمود»)" : "Private (like Stayed clean)", isOn: $isPrivate)
+                Picker("", selection: $isPrivate) {
+                    Text(model.lang.isArabic ? "عادة أبنيها" : "Build").tag(false)
+                    Text(model.lang.isArabic ? "عادة أتركها" : "Quit").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: isPrivate) { _, quit in if quit && emoji == "⭐️" { emoji = "🛡️" } }
             }
             .navigationTitle(model.lang.isArabic ? "فئة جديدة" : "New category")
             .navigationBarTitleDisplayMode(.inline)

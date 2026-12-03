@@ -15,6 +15,8 @@ targets:
     platform: iOS
     sources:
       - path: Kanaf
+    dependencies:
+      - target: KanafWidget
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.khalid-alhabib.kanaf
@@ -24,3 +26,18 @@ targets:
         INFOPLIST_FILE: Kanaf/Info.plist
         CODE_SIGN_STYLE: Automatic
         SWIFT_STRICT_CONCURRENCY: minimal
+  KanafWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: KanafWidget
+      - path: Kanaf/Fonts/ArefRuqaa-Bold.ttf
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.khalid-alhabib.kanaf.widget
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: KanafWidget/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES

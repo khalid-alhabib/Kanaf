@@ -55,6 +55,41 @@ enum Sayings {
         return nil
     }
 
+    // MARK: Leaving a bad habit
+
+    /// The well-known wording «من ترك شيئًا لله عوّضه الله خيرًا منه» is not proven as the Prophet's words;
+    /// this is the authentic one, with the same meaning.
+    static let leaving = Saying(
+        text: "قال رسول الله ﷺ: «إنك لن تدع شيئًا لله عز وجل إلا بدّلك الله به ما هو خير لك منه»",
+        source: "رواه أحمد، وإسناده صحيح")
+
+    /// Ideas from well-known habit books, in our own words (ideas can be shared; their wording is the authors').
+    static let quitTips: [(ar: String, en: String, book: String)] = [
+        ("أبعد المحفّز عن عينك. ما لا تراه يقلّ أن يغريك.",
+         "Hide the trigger. What you can't see tempts you less.", "Atomic Habits · James Clear"),
+        ("صعّب الطريق إليها: كل خطوة إضافية بينك وبينها تُضعفها.",
+         "Add steps between you and the habit. Every extra step weakens it.", "Atomic Habits · James Clear"),
+        ("اكتب ما تخسره بسببها، واقرأه حين تشتاق إليها.",
+         "Write down what it costs you, and read it when the urge comes.", "Atomic Habits · James Clear"),
+        ("قل «لست ممن يفعل هذا» بدل «أحاول أن أترك».",
+         "Say \"I'm not someone who does this\", not \"I'm trying to quit\".", "Atomic Habits · James Clear"),
+        ("زلّة واحدة لا تهدم شيئًا. المهم ألا تتكرّر في اليوم التالي.",
+         "One slip changes nothing. Just don't let it happen twice in a row.", "Atomic Habits · James Clear"),
+        ("اعرف ما يسبقها: المكان والوقت والشعور. ثم غيّر الفعل وأبقِ المكافأة.",
+         "Notice what comes before it: place, time, feeling. Keep the reward, change the routine.", "The Power of Habit · Charles Duhigg"),
+        ("اسأل نفسك: ما الذي أشتاق إليه حقًّا؟ راحة؟ صحبة؟ ملل؟ ثم أعطِ نفسك ذلك بطريق آخر.",
+         "Ask what you really crave: rest, company, relief from boredom. Then get it another way.", "The Power of Habit · Charles Duhigg"),
+        ("ابدأ صغيرًا جدًّا، وافرح بكل يوم تنجح فيه ولو قليلًا.",
+         "Start very small, and celebrate every day you manage it.", "Tiny Habits · BJ Fogg"),
+        ("لا تعتمد على قوة الإرادة؛ غيّر البيئة من حولك.",
+         "Don't lean on willpower. Change what's around you.", "Tiny Habits · BJ Fogg"),
+    ]
+
+    /// Today's tip: the same all day, a new one tomorrow.
+    static var todayTip: (ar: String, en: String, book: String) {
+        quitTips[(Calendar.current.ordinality(of: .day, in: .era, for: Date()) ?? 0) % quitTips.count]
+    }
+
     // MARK: Today's challenge: one thing to do or to stop, turn by turn
 
     static let challenges: [(doIt: Bool, ar: String, en: String)] = [

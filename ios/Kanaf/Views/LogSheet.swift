@@ -41,6 +41,7 @@ struct LogSheet: View {
                         Text(model.t("private_hint", otherName))
                             .font(KFont.text(14, model.lang))
                             .foregroundStyle(Palette.muted)
+                        TipView()
                     } else {
                         photoPicker
                     }
