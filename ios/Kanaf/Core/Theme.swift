@@ -61,6 +61,14 @@ extension Color {
 /// Arabic: Ruqaa for titles and short labels, Plex for sentences and data.
 /// English: Barlow Condensed for titles, the iPhone's own font for text.
 /// Numbers always use Barlow Condensed; the logo is always Ruqaa.
+/// Greens for words and the Quran: green with white, and green with grey text.
+/// Inspired by the colours of Ayah, the Quran app (credited in Settings → لمسات).
+enum AyahGreen {
+    static let green = Color(light: 0x1F7A55, dark: 0x4CC38A)
+    static let leaf = Color(light: 0xE7F4EC, dark: 0x16352A)
+    static let grey = Color(light: 0x6B7570, dark: 0xA3ADA8)
+}
+
 enum KFont {
     static func logo(_ size: CGFloat) -> Font { .custom("ArefRuqaa-Bold", fixedSize: size) }
 

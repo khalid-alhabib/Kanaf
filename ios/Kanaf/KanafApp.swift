@@ -29,6 +29,10 @@ struct RootView: View {
         }
         .background(Palette.paper.ignoresSafeArea())
         .overlay(alignment: .bottom) { Toast() }
+        .overlay {
+            if let words = model.celebration { CelebrationView(words: words) }
+        }
+        .animation(.easeInOut, value: model.celebration?.hadith)
         .animation(.easeInOut(duration: 0.25), value: model.isSignedIn)
     }
 }

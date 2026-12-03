@@ -15,6 +15,7 @@ struct Verse: Decodable, Hashable {
 
     var notificationText: String {
         if isHadith { return "قال رسول الله ﷺ: «\(first)»\n— \(poet)" }
+        if poet.hasPrefix("قال") { return "\(poet): «\(first)»" }
         if !isVerse { return "«\(first)»\n— \(poet)" }
         return "\(first)\n\(second)\n— \(poet)"
     }
@@ -33,16 +34,16 @@ enum Poetry {
         Verse(first: "سيذكرني قومي إذا جدّ جدّهم", second: "وفي الليلة الظلماء يُفتقد البدرُ", poet: "أبو فراس الحمداني", theme: "pride"),
         Verse(first: "تهون علينا في المعالي نفوسنا", second: "ومن خطب الحسناء لم يُغلها المهرُ", poet: "أبو فراس الحمداني", theme: "effort"),
         Verse(first: "ونحن أناسٌ لا توسّط عندنا", second: "لنا الصدر دون العالمين أو القبرُ", poet: "أبو فراس الحمداني", theme: "pride"),
-        // الإمام الشافعي
-        Verse(first: "بقدر الكدّ تُكتسب المعالي", second: "ومن طلب العلا سهر الليالي", poet: "الإمام الشافعي", theme: "effort"),
-        Verse(first: "ومن رام العلا من غير كدٍّ", second: "أضاع العمر في طلب المحالِ", poet: "الإمام الشافعي", theme: "effort"),
-        Verse(first: "شكوت إلى وكيعٍ سوء حفظي", second: "فأرشدني إلى ترك المعاصي", poet: "الإمام الشافعي", theme: "clean"),
-        Verse(first: "ما حكّ جلدك مثلُ ظفرك", second: "فتولَّ أنت جميع أمرك", poet: "الإمام الشافعي", theme: "effort"),
-        Verse(first: "دع الأيام تفعل ما تشاء", second: "وطب نفسًا إذا حكم القضاءُ", poet: "الإمام الشافعي", theme: "clean"),
+        // يُنسب إلى الإمام الشافعي (ديوانه جُمع بعده)
+        Verse(first: "بقدر الكدّ تُكتسب المعالي", second: "ومن طلب العلا سهر الليالي", poet: "يُنسب إلى الإمام الشافعي", theme: "effort"),
+        Verse(first: "ومن رام العلا من غير كدٍّ", second: "أضاع العمر في طلب المحالِ", poet: "يُنسب إلى الإمام الشافعي", theme: "effort"),
+        Verse(first: "شكوت إلى وكيعٍ سوء حفظي", second: "فأرشدني إلى ترك المعاصي", poet: "يُنسب إلى الإمام الشافعي", theme: "clean"),
+        Verse(first: "ما حكّ جلدك مثلُ ظفرك", second: "فتولَّ أنت جميع أمرك", poet: "يُنسب إلى الإمام الشافعي", theme: "effort"),
+        Verse(first: "دع الأيام تفعل ما تشاء", second: "وطب نفسًا إذا حكم القضاءُ", poet: "يُنسب إلى الإمام الشافعي", theme: "clean"),
         // أبو القاسم الشابي
         Verse(first: "ومن لا يحب صعود الجبال", second: "يعش أبد الدهر بين الحفرْ", poet: "أبو القاسم الشابي", theme: "effort"),
-        // بيت مأثور
-        Verse(first: "لا تحسبنّ المجد تمرًا أنت آكله", second: "لن تبلغ المجد حتى تلعق الصبرا", poet: "بيت مأثور", theme: "effort"),
+        // قائله مجهول
+        Verse(first: "لا تحسبنّ المجد تمرًا أنت آكله", second: "لن تبلغ المجد حتى تلعق الصبرا", poet: "قائله مجهول", theme: "effort"),
         // أحاديث من صحيحي البخاري ومسلم
         Verse(first: "أحبّ الأعمال إلى الله أدومها وإن قلّ", second: "", poet: "متفق عليه", theme: "effort"),
         Verse(first: "إنما الأعمال بالنيات", second: "", poet: "متفق عليه", theme: "pride"),
@@ -52,7 +53,7 @@ enum Poetry {
         Verse(first: "لا يؤمن أحدكم حتى يحبّ لأخيه ما يحبّ لنفسه", second: "", poet: "متفق عليه", theme: "friend"),
         Verse(first: "يسّروا ولا تعسّروا، وبشّروا ولا تنفّروا", second: "", poet: "متفق عليه", theme: "friend"),
         // أقوال
-        Verse(first: "عاتِبْ من ترجو رجوعه", second: "", poet: "الأصمعي", theme: "nudge"),
+        Verse(first: "عاتِبْ من ترجو رجوعه", second: "", poet: "قال الأصمعي: قال أعرابي", theme: "nudge"),
     ]
 
     /// The same words all day, a new one each day.

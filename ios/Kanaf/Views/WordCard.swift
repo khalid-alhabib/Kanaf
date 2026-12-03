@@ -1,98 +1,265 @@
 import SwiftUI
 
-/// The word of the day: the root at the top, the words that grow from it below, then the challenge.
+/// Today's word from لسان العرب: a tree, its meanings, an example, maybe its story, and one challenge.
 struct WordOfDayCard: View {
     @Environment(AppModel.self) private var model
-    let word: Word
-    @State private var done = Words.doneToday
+    let entry: RootEntry
 
     var body: some View {
-        VStack(spacing: 14) {
-            Text(model.lang.isArabic ? "كلمة اليوم" : "Word of the day")
-                .font(KFont.title(22, model.lang)).foregroundStyle(Palette.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            tree.environment(\.layoutDirection, .rightToLeft)
-
-            VStack(spacing: 4) {
-                Text(word.meaning)
-                    .font(.custom("IBMPlexSansArabic-Medium", size: 16))
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Palette.ink)
-                    .environment(\.layoutDirection, .rightToLeft)
-                if !model.lang.isArabic {
-                    Text(word.english).font(.system(size: 14)).italic().foregroundStyle(Palette.muted)
-                }
-                Text("لسان العرب لابن منظور، بتصرّف")
-                    .font(.custom("IBMPlexSansArabic-Medium", size: 12)).foregroundStyle(Palette.muted)
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(model.lang.isArabic ? "كلمة اليوم" : "Word of the day")
+                    .font(KFont.title(22, model.lang)).foregroundStyle(.secondary)
+                Spacer()
+                Text(entry.familiar ? (model.lang.isArabic ? "مألوفة" : "Familiar")
+                                    : (model.lang.isArabic ? "نادرة" : "Rare"))
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(.quaternary, in: Capsule())
             }
-
-            challenge
-        }
-        .padding(16)
-        .kanafGlass(in: RoundedRectangle(cornerRadius: 22))
-    }
-
-    private var tree: some View {
-        VStack(spacing: 0) {
-            // The word, its root letters and its pattern.
-            Text(word.word).font(.custom("ArefRuqaa-Bold", size: 46)).foregroundStyle(Palette.ink)
-            HStack(spacing: 6) {
-                ForEach(word.root, id: \.self) { letter in
-                    Text(letter)
-                        .font(.custom("ArefRuqaa-Bold", size: 22))
-                        .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background(Colorway.of(index: 0).deep, in: Circle())
-                }
-            }
-            Text((model.lang.isArabic ? "الجذر · الوزن " : "root · pattern ") + word.pattern)
-                .font(.custom("IBMPlexSansArabic-Medium", size: 13)).foregroundStyle(Palette.muted)
-                .padding(.top, 6)
-            // The trunk, then the branches.
-            Rectangle().fill(Palette.rule).frame(width: 2, height: 16).padding(.top, 6)
-            Rectangle().fill(Palette.rule).frame(height: 2).padding(.horizontal, 40)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], spacing: 8) {
-                ForEach(word.branches, id: \.word) { branch in
-                    VStack(spacing: 2) {
-                        Text(branch.word).font(.custom("ArefRuqaa-Bold", size: 22)).foregroundStyle(Palette.ink)
-                        Text(branch.gloss).font(.custom("IBMPlexSansArabic-Medium", size: 12)).foregroundStyle(Palette.muted)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 64)
-                    .background(Colorway.of(index: 0).tint, in: RoundedRectangle(cornerRadius: 12))
-                }
-            }
-            .padding(.top, 10)
-        }
-    }
-
-    private var challenge: some View {
-        let peach = Colorway.of(index: 1)
-        return VStack(spacing: 10) {
-            Text(word.doIt ? (model.lang.isArabic ? "افعلها اليوم" : "Do it today")
-                           : (model.lang.isArabic ? "اتركها اليوم" : "Stop it today"))
-                .font(KFont.title(20, model.lang)).foregroundStyle(peach.text)
-            Text(model.lang.isArabic ? word.challengeAr : word.challengeEn)
-                .font(KFont.text(17, model.lang, bold: true)).foregroundStyle(Palette.ink)
-                .multilineTextAlignment(.center)
-            Button {
-                done.toggle(); Words.doneToday = done
-                if done { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+            WordTree(entry: entry)
+            MeaningsList(entry: entry)
+            if let example = entry.example { ExampleView(example: example) }
+            if let story = entry.story { StoryView(story: story) }
+            NavigationLink {
+                FullEntryView(entry: entry)
             } label: {
-                Label(done ? (model.lang.isArabic ? "تمّ" : "Done")
-                           : (model.lang.isArabic ? "فعلتها" : "I did it"),
-                      systemImage: done ? "checkmark.circle.fill" : "circle")
+                Label(model.lang.isArabic ? "المادة كاملة في لسان العرب" : "The full entry in Lisan al-Arab",
+                      systemImage: "book")
                     .font(KFont.text(16, model.lang, bold: true))
-                    .foregroundStyle(done ? .white : peach.text)
-                    .padding(.horizontal, 18).frame(minHeight: 44)
-                    .background(done ? peach.deep : Palette.surface, in: Capsule())
-                    .overlay(Capsule().stroke(peach.base, lineWidth: 1.5))
             }
-            .buttonStyle(PressDown())
-            .sensoryFeedback(.selection, trigger: done)
         }
-        .frame(maxWidth: .infinity)
-        .padding(14)
-        .background(peach.tint, in: RoundedRectangle(cornerRadius: 16))
+        .padding(18)
+        .kanafGlass(in: RoundedRectangle(cornerRadius: 24))
+    }
+}
+
+// MARK: - The tree: root letters as the trunk, words as leaves
+
+struct WordTree: View {
+    let entry: RootEntry
+
+    var body: some View {
+        let leaves = Array(entry.leaves.prefix(8))
+        GeometryReader { geo in
+            let spots = positions(count: leaves.count, in: geo.size)
+            let perRow = CGFloat(leaves.count > 4 ? Int(ceil(Double(leaves.count) / 2)) : max(leaves.count, 1))
+            let leafSize = CGSize(width: min(112, geo.size.width / perRow - 6), height: 66)
+            let trunkTop = CGPoint(x: geo.size.width / 2, y: geo.size.height - 112)
+            ZStack {
+                // Branches
+                Canvas { context, _ in
+                    var trunk = Path()
+                    trunk.move(to: CGPoint(x: geo.size.width / 2, y: geo.size.height - 56))
+                    trunk.addLine(to: trunkTop)
+                    context.stroke(trunk, with: .color(Color.brown.opacity(0.6)), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                    for spot in spots {
+                        var branch = Path()
+                        branch.move(to: trunkTop)
+                        branch.addQuadCurve(to: CGPoint(x: spot.x, y: spot.y + 20),
+                                            control: CGPoint(x: (trunkTop.x + spot.x) / 2, y: trunkTop.y - 10))
+                        context.stroke(branch, with: .color(.brown.opacity(0.4)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    }
+                }
+                // Leaves: the word, and its type underneath
+                ForEach(Array(leaves.enumerated()), id: \.offset) { index, leaf in
+                    LeafView(leaf: leaf)
+                        .frame(width: leafSize.width, height: leafSize.height)
+                        .position(spots[index])
+                }
+                // The root at the base of the trunk
+                VStack(spacing: 4) {
+                    HStack(spacing: 6) {
+                        ForEach(Array(entry.letters.enumerated()), id: \.offset) { _, letter in
+                            Text(letter)
+                                .font(.custom("ArefRuqaa-Bold", size: 22, relativeTo: .title2))
+                                .foregroundStyle(.white)
+                                .frame(width: 40, height: 40)
+                                .background(Color.brown.opacity(0.85), in: Circle())
+                        }
+                    }
+                    Text("الجذر · \(entry.type)")
+                        .font(.custom("IBMPlexSansArabic-SemiBold", size: 13, relativeTo: .caption))
+                        .foregroundStyle(.secondary)
+                }
+                .position(x: geo.size.width / 2, y: geo.size.height - 30)
+            }
+        }
+        .frame(height: leaves.count > 4 ? 380 : 290)
+        .environment(\.layoutDirection, .rightToLeft)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("الجذر \(entry.root): " + entry.leaves.map { "\($0.w)، \($0.t)" }.joined(separator: "؛ "))
+    }
+
+    /// Leaves in a crown: up to 4 on the top row, the rest below, a little arched.
+    private func positions(count: Int, in size: CGSize) -> [CGPoint] {
+        let rows: [Int] = count > 4 ? [Int(ceil(Double(count) / 2)), count / 2] : [count]
+        var spots: [CGPoint] = []
+        for (r, n) in rows.enumerated() {
+            let y = 44 + CGFloat(r) * 90
+            for i in 0..<n {
+                let step = size.width / CGFloat(n)
+                let x = step * (CGFloat(i) + 0.5)
+                let lift = abs(x - size.width / 2) / size.width * 30   // the outer leaves droop a little
+                spots.append(CGPoint(x: x, y: y + lift))
+            }
+        }
+        return spots
+    }
+}
+
+struct LeafView: View {
+    let leaf: Leaf
+
+    var body: some View {
+        VStack(spacing: 1) {
+            Text(leaf.w)
+                .font(.custom("ArefRuqaa-Bold", size: 21, relativeTo: .title3))
+                .foregroundStyle(AyahGreen.green)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            Text(mainType + " · " + detail)
+                .font(.custom("IBMPlexSansArabic-Medium", size: 11, relativeTo: .caption2))
+                .foregroundStyle(AyahGreen.grey)
+                .lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LeafShape().fill(AyahGreen.leaf))
+        .overlay(LeafShape().stroke(AyahGreen.green.opacity(0.6), lineWidth: 1.2))
+    }
+
+    /// فعل or اسم first, then the detail: «فعل · ماضٍ»، «اسم · فاعل».
+    private var mainType: String { leaf.t.hasPrefix("فعل") ? "فعل" : leaf.t.hasPrefix("حرف") ? "حرف" : "اسم" }
+    private var detail: String {
+        var d = leaf.t
+        for prefix in ["فعل ", "اسم "] where d.hasPrefix(prefix) { d.removeFirst(prefix.count) }
+        return d
+    }
+}
+
+/// A leaf: pointed at both ends, wider in the middle.
+struct LeafShape: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.midY))
+        p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.midY), control: CGPoint(x: r.midX, y: r.minY - r.height * 0.35))
+        p.addQuadCurve(to: CGPoint(x: r.minX, y: r.midY), control: CGPoint(x: r.midX, y: r.maxY + r.height * 0.35))
+        return p
+    }
+}
+
+// MARK: - Meanings, example, story
+
+struct MeaningsList: View {
+    @Environment(AppModel.self) private var model
+    let entry: RootEntry
+
+    var body: some View {
+        if !entry.meanings.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(model.lang.isArabic ? "معانيها" : "Its meanings")
+                    .font(KFont.title(20, model.lang))
+                ForEach(Array(entry.meanings.prefix(6).enumerated()), id: \.offset) { i, m in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("\(i + 1)").font(.caption.bold()).foregroundStyle(.secondary).monospacedDigit()
+                        (Text(m.w).font(.custom("ArefRuqaa-Bold", size: 19, relativeTo: .body)).foregroundColor(AyahGreen.green)
+                         + Text(": ") + Text(m.m))
+                            .font(.custom("IBMPlexSansArabic-Medium", size: 16, relativeTo: .body))
+                    }
+                }
+                Text("من لسان العرب لابن منظور")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .environment(\.layoutDirection, .rightToLeft)
+        }
+    }
+}
+
+struct ExampleView: View {
+    @Environment(AppModel.self) private var model
+    let example: Example
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(model.lang.isArabic ? "مثال" : "Example").font(KFont.title(20, model.lang))
+            Text(example.kind == "شعر" ? example.text : "يُقال: \(example.text)")
+                .font(.custom(example.kind == "شعر" ? "ArefRuqaa-Bold" : "IBMPlexSansArabic-Medium",
+                              size: example.kind == "شعر" ? 20 : 16, relativeTo: .body))
+            if example.kind == "شعر" {
+                Text("— " + (example.by ?? "مجهول")).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+}
+
+struct StoryView: View {
+    @Environment(AppModel.self) private var model
+    let story: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(model.lang.isArabic ? "قصتها" : "How it came to be").font(KFont.title(20, model.lang))
+            Text("وأصلُ ذلك " + story + ".")
+                .font(.custom("IBMPlexSansArabic-Medium", size: 16, relativeTo: .body))
+            // The user asked that any story without a sound chain says so plainly.
+            Label("رواية لغوية يذكرها ابن منظور، ولم يثبت لها سند صحيح", systemImage: "exclamationmark.triangle")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.orange)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+}
+
+// MARK: - Full entry and every root
+
+struct FullEntryView: View {
+    let entry: RootEntry
+
+    var body: some View {
+        ScrollView {
+            let text = Lisan.shared.fullText(day: entry.day)
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(Array(text.components(separatedBy: "|").enumerated()), id: \.offset) { i, part in
+                    // Odd parts are lines of poetry.
+                    Text(part.trimmingCharacters(in: .whitespaces))
+                        .font(i % 2 == 1 ? .custom("ArefRuqaa-Bold", size: 20, relativeTo: .body)
+                                         : .custom("IBMPlexSansArabic-Medium", size: 17, relativeTo: .body))
+                        .frame(maxWidth: .infinity, alignment: i % 2 == 1 ? .center : .leading)
+                        .textSelection(.enabled)
+                }
+            }
+            .padding()
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .navigationTitle(entry.root)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct AllRootsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var typed = ""
+
+    var body: some View {
+        let results = Lisan.shared.search(typed)
+        List(results, id: \.day) { item in
+            NavigationLink {
+                if let entry = Lisan.shared.entry(day: item.day) {
+                    ScrollView { WordOfDayCard(entry: entry).padding() }
+                        .navigationTitle(item.root).navigationBarTitleDisplayMode(.inline)
+                }
+            } label: {
+                Text(item.root).font(.custom("ArefRuqaa-Bold", size: 22, relativeTo: .title3))
+            }
+        }
+        .searchable(text: $typed, prompt: model.lang.isArabic ? "ابحث عن جذر" : "Search a root")
+        .navigationTitle(model.lang.isArabic ? "كل الجذور (\(Lisan.shared.count))" : "Every root (\(Lisan.shared.count))")
+        .environment(\.layoutDirection, .rightToLeft)
     }
 }

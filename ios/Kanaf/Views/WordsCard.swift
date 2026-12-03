@@ -6,6 +6,11 @@ struct WordsView: View {
 
     var body: some View {
         VStack(spacing: 6) {
+            if words.poet.hasPrefix("قال") {
+                Text(words.poet + ":")
+                    .font(.custom("IBMPlexSansArabic-SemiBold", size: 14))
+                    .foregroundStyle(Palette.muted)
+            }
             if words.isHadith {
                 Text("قال رسول الله ﷺ")
                     .font(.custom("IBMPlexSansArabic-SemiBold", size: 14))
@@ -20,9 +25,11 @@ struct WordsView: View {
             } else {
                 half(words.isHadith ? "«\(words.first)»" : words.first)
             }
-            Text(words.poet)
-                .font(.custom("IBMPlexSansArabic-Medium", size: 14))
-                .foregroundStyle(Palette.muted)
+            if !words.poet.hasPrefix("قال") {
+                Text(words.poet)
+                    .font(.custom("IBMPlexSansArabic-Medium", size: 14))
+                    .foregroundStyle(Palette.muted)
+            }
         }
         .frame(maxWidth: .infinity)
         .environment(\.layoutDirection, .rightToLeft)

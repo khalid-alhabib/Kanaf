@@ -78,6 +78,20 @@ def init_db():
         """)
         # A tiny key/value table, used to remember when the last reminder went out.
         run(conn, "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
+        # Habit categories both players share. Removing one hides it but keeps its old logs.
+        run(conn, """
+            CREATE TABLE IF NOT EXISTS habits (
+                name     TEXT PRIMARY KEY,
+                emoji    TEXT NOT NULL,
+                private  INTEGER NOT NULL DEFAULT 0,
+                active   INTEGER NOT NULL DEFAULT 1,
+                position INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+        if not run(conn, "SELECT 1 FROM habits LIMIT 1").fetchone():
+            for i, h in enumerate(config.HABITS):
+                run(conn, "INSERT INTO habits (name, emoji, private, position) VALUES (?, ?, ?, ?)",
+                    (h["name"], h["emoji"], int(bool(h.get("private"))), i))
         # One row per passkey: which player it belongs to and the public half of the key.
         run(conn, f"""
             CREATE TABLE IF NOT EXISTS passkeys (
@@ -120,6 +134,34 @@ def init_db():
         # One passkey per player, ever. The database itself refuses a second one,
         # so even two sign-ups at the same moment can't sneak past the check in app.py.
         run(conn, "CREATE UNIQUE INDEX IF NOT EXISTS passkeys_one_per_player ON passkeys (player)")
+
+
+# ---------- Habit categories ----------
+
+def get_habits(include_removed=False):
+    sql = "SELECT name, emoji, private, active FROM habits"
+    if not include_removed:
+        sql += " WHERE active = 1"
+    with connect() as conn:
+        rows = run(conn, sql + " ORDER BY position, name").fetchall()
+    return [{"name": r["name"], "emoji": r["emoji"], "private": bool(r["private"]), "active": bool(r["active"])}
+            for r in rows]
+
+
+def add_habit(name, emoji, private):
+    """Adds a category, or brings back a removed one with the same name."""
+    with connect() as conn:
+        position = run(conn, "SELECT COALESCE(MAX(position), 0) + 1 AS p FROM habits").fetchone()["p"]
+        if run(conn, "SELECT 1 FROM habits WHERE name = ?", (name,)).fetchone():
+            run(conn, "UPDATE habits SET active = 1, emoji = ?, position = ? WHERE name = ?", (emoji, position, name))
+        else:
+            run(conn, "INSERT INTO habits (name, emoji, private, position) VALUES (?, ?, ?, ?)",
+                (name, emoji, int(private), position))
+
+
+def remove_habit(name):
+    with connect() as conn:
+        run(conn, "UPDATE habits SET active = 0 WHERE name = ?", (name,))
 
 
 # ---------- Nudges ----------

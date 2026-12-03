@@ -12,6 +12,7 @@ final class AppModel {
     var isLoading = false
     var isSigningIn = false
     var message: String?          // a short toast after an action
+    var celebration: (verse: Saying, hadith: Saying)?   // after logging Quran or hadith memorisation
     var signInError: String?
     var photos: [Int: UIImage] = [:]
 
@@ -104,10 +105,23 @@ final class AppModel {
                 message = t("logged", Strings.player(me, lang), mine.streak)
             }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
+            if let words = Sayings.memorisation(habit.name) { celebration = words }
             return true
         } catch {
             handle(error)
             return false
+        }
+    }
+
+    /// Add or remove a habit category. Both of you share the list; removing keeps old logs.
+    func changeHabit(_ action: String, name: String, emoji: String = "", isPrivate: Bool = false) async {
+        do {
+            try await api.changeHabit(action, name: name, emoji: emoji, isPrivate: isPrivate)
+            await reload()
+        } catch APIError.server(let key) {
+            message = t(key)
+        } catch {
+            handle(error)
         }
     }
 

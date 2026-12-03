@@ -1,0 +1,81 @@
+import Foundation
+
+/// Words about eloquence (البلاغة والفصاحة), each with where it comes from. Only sound sources:
+/// hadith from al-Bukhari or Muslim, quotes from the books named. Unknown speakers are marked «قائله مجهول».
+struct Saying: Hashable {
+    let text: String
+    let source: String
+}
+
+enum Sayings {
+    static let eloquence: [Saying] = [
+        Saying(text: "قال رسول الله ﷺ: «إنّ من البيان لسحرًا»", source: "رواه البخاري"),
+        Saying(text: "والبيان اسمٌ جامعٌ لكلّ شيءٍ كشف لك قناع المعنى", source: "الجاحظ، البيان والتبيين"),
+        Saying(text: "إنّ أحقّ العلوم بالتعلّم، وأولاها بالتحفّظ، بعد المعرفة بالله جلّ ثناؤه، علمُ البلاغة ومعرفةُ الفصاحة، الذي به يُعرف إعجاز كتاب الله تعالى",
+               source: "أبو هلال العسكري، كتاب الصناعتين"),
+        Saying(text: "البلاغة في الكلام مطابقته لمقتضى الحال مع فصاحته", source: "الخطيب القزويني، تلخيص المفتاح"),
+        Saying(text: "الفصاحة في المفرد خلوصه من تنافر الحروف والغرابة ومخالفة القياس", source: "الخطيب القزويني، تلخيص المفتاح"),
+        Saying(text: "خير الكلام ما قلّ ودلّ", source: "مثل، قائله مجهول"),
+    ]
+
+    /// Short notes on the precise choice of Quranic words, as Dr. Fadel al-Samarrai teaches them in his
+    /// «لمسات بيانية». Paraphrased (بتصرّف); his books are not reproduced here.
+    static let samarrai: [Saying] = [
+        Saying(text: "﴿فَلَبِثَ فِيهِمْ أَلْفَ سَنَةٍ إِلَّا خَمْسِينَ عَامًا﴾: تأتي «السنة» في القرآن غالبًا لما فيه شدّة وجدب، و«العام» لما فيه رخاء.",
+               source: "من لمسات د. فاضل السامرائي البيانية، بتصرّف"),
+        Saying(text: "«الرياح» بالجمع تأتي في القرآن غالبًا للرحمة، و«الريح» بالإفراد للعذاب.",
+               source: "من لمسات د. فاضل السامرائي البيانية، بتصرّف"),
+        Saying(text: "﴿هُوَ الَّذِي جَعَلَ الشَّمْسَ ضِيَاءً وَالْقَمَرَ نُورًا﴾: الضياء ما كان من ذات الشيء وفيه حرارة، والنور ما كان مكتسبًا هادئًا.",
+               source: "من لمسات د. فاضل السامرائي البيانية، بتصرّف"),
+        Saying(text: "«المطر» في القرآن يأتي غالبًا في العذاب، و«الغيث» في الرحمة.",
+               source: "من لمسات د. فاضل السامرائي البيانية، بتصرّف"),
+    ]
+
+    static var ofToday: Saying {
+        let all = samarrai + eloquence
+        return all[Lisan.todayIndex % all.count]
+    }
+
+    // MARK: For a memorisation habit (حفظ القرآن / حفظ الحديث)
+
+    static let quran = (
+        verse: Saying(text: "﴿وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِنْ مُدَّكِرٍ﴾", source: "سورة القمر، الآية 17"),
+        hadith: Saying(text: "قال رسول الله ﷺ: «خيركم من تعلّم القرآن وعلّمه»", source: "رواه البخاري")
+    )
+    static let hadith = (
+        verse: Saying(text: "﴿وَمَا آتَاكُمُ الرَّسُولُ فَخُذُوهُ وَمَا نَهَاكُمْ عَنْهُ فَانْتَهُوا﴾", source: "سورة الحشر، الآية 7"),
+        hadith: Saying(text: "قال رسول الله ﷺ: «بلّغوا عنّي ولو آية»", source: "رواه البخاري")
+    )
+
+    /// Which celebration a habit gets, if any.
+    static func memorisation(_ habit: String) -> (verse: Saying, hadith: Saying)? {
+        let name = Lisan.key(habit).lowercased()
+        if name.contains("قران") || name.contains("quran") { return quran }
+        if name.contains("حديث") || name.contains("احاديث") || name.contains("hadith") { return hadith }
+        return nil
+    }
+
+    // MARK: Today's challenge: one thing to do or to stop, turn by turn
+
+    static let challenges: [(doIt: Bool, ar: String, en: String)] = [
+        (true, "استعمل كلمة اليوم في جملة تقولها لأحد.", "Use today's word in something you say to someone."),
+        (false, "لا تتصفّح الجوال أول نصف ساعة من يومك.", "No phone for the first half hour of your day."),
+        (true, "اقرأ عشر صفحات.", "Read ten pages."),
+        (false, "لا تردّ وأنت غاضب اليوم.", "Don't reply while angry today."),
+        (true, "اطمئن على صديق.", "Check on a friend."),
+        (false, "لا تشترِ شيئًا لا تحتاجه.", "Buy nothing you don't need."),
+        (true, "احفظ بيتًا أو آية.", "Learn a verse of poetry or of the Quran by heart."),
+        (false, "نم قبل منتصف الليل والجوال بعيد عن السرير.", "Sleep before midnight, phone away from the bed."),
+        (true, "اشكر شخصًا بالاسم على شيء محدد.", "Thank someone by name for something specific."),
+        (false, "توقّف عن الشكوى يومًا كاملًا.", "No complaining for a whole day."),
+        (true, "ابدأ بأصعب مهمة قبل غيرها.", "Do the hardest task first."),
+        (false, "لا تأكل بعد العشاء.", "Nothing to eat after dinner."),
+    ]
+    static var challengeOfToday: (doIt: Bool, ar: String, en: String) { challenges[Lisan.todayIndex % challenges.count] }
+
+    private static var challengeKey: String { "challenge-\(Lisan.todayIndex)" }
+    static var challengeDone: Bool {
+        get { UserDefaults.standard.bool(forKey: challengeKey) }
+        set { UserDefaults.standard.set(newValue, forKey: challengeKey) }
+    }
+}

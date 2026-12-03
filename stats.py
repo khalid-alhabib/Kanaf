@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 
 import clock
 import config
+import database
 
 ONE_DAY = timedelta(days=1)
 
@@ -90,8 +91,11 @@ def chart_data(logs, days=30, weeks=12):
     }
 
     # 3. Habit split: how many times each player logged each habit (all time).
+    # Every habit that has logs or is current, in the order they were added.
+    habit_names = [h["name"] for h in database.get_habits()]
+    habit_names += sorted({l["habit"] for l in logs} - set(habit_names))
     habit_counts = {
-        p: [sum(1 for l in logs if l["player"] == p and l["habit"] == h) for h in config.HABIT_NAMES]
+        p: [sum(1 for l in logs if l["player"] == p and l["habit"] == h) for h in habit_names]
         for p in config.PLAYERS
     }
 
@@ -100,5 +104,5 @@ def chart_data(logs, days=30, weeks=12):
         "labels": [d.isoformat() for d in window],  # the browser formats these in its language
         "race": race,
         "heatmap": heatmap,
-        "habits": {"names": config.HABIT_NAMES, "counts": habit_counts},
+        "habits": {"names": habit_names, "counts": habit_counts},
     }

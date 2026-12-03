@@ -15,6 +15,9 @@ COOKIE = "lang"
 STRINGS = {
     "en": {
         "wordmark": "Kanaf",
+        "habit_name": "Give the category a name.",
+        "habit_limit": "That's the most categories Kanaf keeps (12).",
+        "habit_last": "Keep at least one category.",
         "nudge": "Nudge {name} 👋",
         "nudged": "{name} has been nudged.",
         "nudge_wait": "You nudged a moment ago. Give it half an hour.",
@@ -83,6 +86,9 @@ STRINGS = {
     },
     "ar": {
         "wordmark": "كنف",
+        "habit_name": "اكتب اسمًا للفئة.",
+        "habit_limit": "هذا أقصى عدد للفئات في كنف (12).",
+        "habit_last": "أبقِ فئة واحدة على الأقل.",
         "nudge": "نبّه {name} 👋",
         "nudged": "تم تنبيه {name}.",
         "nudge_wait": "نبّهت قبل قليل. انتظر نصف ساعة.",

@@ -81,6 +81,11 @@ struct API {
         _ = try? await send("api/app/nudges/seen", method: "POST")
     }
 
+    func changeHabit(_ action: String, name: String, emoji: String = "", isPrivate: Bool = false) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["name": name, "emoji": emoji, "private": isPrivate])
+        _ = try await send("api/app/habits/\(action)", method: "POST", body: body, contentType: "application/json")
+    }
+
     func photo(id: Int) async throws -> UIImage? {
         UIImage(data: try await send("photo/\(id)"))
     }

@@ -92,7 +92,17 @@ def security_headers(response):
         response.headers.setdefault(name, value)
     return response
 
-HABIT_EMOJI = {h["name"]: h["emoji"] for h in config.HABITS}
+def habit_emoji():
+    return {h["name"]: h["emoji"] for h in database.get_habits(include_removed=True)}
+
+
+def private_habits():
+    """Every private category, removed ones too, so their old logs stay private."""
+    return {h["name"] for h in database.get_habits(include_removed=True) if h["private"]}
+
+
+def public_habits():
+    return [{"name": h["name"], "emoji": h["emoji"], "private": h["private"]} for h in database.get_habits()]
 PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 
 database.init_db()
@@ -289,11 +299,11 @@ def home():
     return render_template(
         "index.html",
         players=[stats.player_summary(p, logs) for p in config.PLAYERS],
-        habits=config.HABITS,
-        habit_emoji=HABIT_EMOJI,
+        habits=public_habits(),
+        habit_emoji=habit_emoji(),
         score=stats.week_score(logs),
         feed=logs[:12],
-        private_habits=config.PRIVATE_HABITS,
+        private_habits=private_habits(),
         today=clock.today(),
         me=current_player(),
         nudges=nudges,
@@ -305,11 +315,12 @@ def save_log(player, habit, note, photo_file):
     Returns (http_status, message_key, streak)."""
     note = (note or "").strip()
     # Never trust incoming data: check it's one of our players and habits.
-    if player not in config.PLAYERS or habit not in config.HABIT_NAMES:
+    if player not in config.PLAYERS or habit not in {h["name"] for h in database.get_habits()}:
         return 400, None, 0
     if SIGN_IN_ENABLED and player != current_player():
         return 403, None, 0  # you can only log for yourself
-    private = habit in config.PRIVATE_HABITS
+    private = habit in private_habits()
+    emoji = habit_emoji().get(habit, "")
     if not note and not private:
         return 400, "note_required", 0
 
@@ -321,10 +332,10 @@ def save_log(player, habit, note, photo_file):
     days = f"Streak: {streak} day{'s' if streak != 1 else ''}"
     if private:
         # The notification goes to both phones, so it never includes the note.
-        notify.send(f"{player} stayed clean today {HABIT_EMOJI[habit]}",
+        notify.send(f"{player} stayed clean today {emoji}",
                     f"{days}\n\n{poetry.as_text(poetry.pick('clean'))}", ["shield"])
     else:
-        notify.send(f"{player} did {habit} {HABIT_EMOJI[habit]}",
+        notify.send(f"{player} did {habit} {emoji}",
                     f"“{note}”\n{days}\n\n{poetry.as_text(poetry.pick('pride'))}", ["white_check_mark"])
     return 200, "logged", streak
 
@@ -424,8 +435,9 @@ def app_state():
     me = current_player()
     logs = database.get_logs()
     feed = []
+    hidden = private_habits()
     for item in logs[:30]:
-        private = item["habit"] in config.PRIVATE_HABITS
+        private = item["habit"] in hidden
         mine = item["player"] == me
         feed.append({
             "id": item["id"], "player": item["player"], "habit": item["habit"],
@@ -438,7 +450,7 @@ def app_state():
         me=me,
         players=[stats.player_summary(p, logs) for p in config.PLAYERS],
         score=stats.week_score(logs),
-        habits=config.HABITS,
+        habits=public_habits(),
         feed=feed,
         nudges=nudges_for(me),
     )
@@ -516,6 +528,50 @@ def app_nudge():
 def app_nudges_seen():
     database.mark_nudges_seen(current_player())
     return jsonify(ok=True)
+
+
+# ---------- Habit categories: add and remove ----------
+
+MAX_HABITS = 12
+
+
+def change_habits(action, name, emoji="", private=False):
+    """Returns "ok", or the reason it was refused."""
+    name = " ".join((name or "").split())[:30]
+    emoji = (emoji or "").strip()[:8] or "⭐️"
+    if not name:
+        return "habit_name"
+    if action == "add":
+        if len(database.get_habits()) >= MAX_HABITS and name not in {h["name"] for h in database.get_habits()}:
+            return "habit_limit"
+        database.add_habit(name, emoji, private)
+    else:
+        if len(database.get_habits()) <= 1:
+            return "habit_last"
+        database.remove_habit(name)
+    return "ok"
+
+
+@app.route("/habits/<action>", methods=["POST"])
+def habits_page(action):
+    if action not in ("add", "remove"):
+        return redirect(url_for("home"))
+    result = change_habits(action, request.form.get("name"), request.form.get("emoji"),
+                           request.form.get("private") == "1")
+    if result != "ok":
+        flash(i18n.t(result), "error")
+    return redirect(url_for("home"))
+
+
+@app.route("/api/app/habits/<action>", methods=["POST"])
+def app_habits(action):
+    if action not in ("add", "remove"):
+        return jsonify(error="action"), 404
+    data = request.get_json(silent=True) or {}
+    result = change_habits(action, data.get("name"), data.get("emoji"), bool(data.get("private")))
+    if result != "ok":
+        return jsonify(error=result), 400
+    return jsonify(ok=True, habits=public_habits())
 
 
 # ---------- Data for the charts (the browser fetches this with JavaScript) ----------
