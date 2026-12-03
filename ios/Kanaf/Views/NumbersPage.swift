@@ -72,8 +72,8 @@ struct NumbersPage: View {
         Chart {
             ForEach(s.players, id: \.self) { p in
                 ForEach(Array((s.race[p] ?? []).enumerated()), id: \.offset) { i, total in
-                    if i < s.labels.count, let day = Dates.parseDay(s.labels[i]) {
-                        LineMark(x: .value("Day", day), y: .value("Logs", total))
+                    if i < s.labels.count {
+                        LineMark(x: .value("Day", i), y: .value("Logs", total))
                             .foregroundStyle(by: .value("Player", name(p)))
                             .interpolationMethod(.monotone)
                     }
@@ -82,8 +82,45 @@ struct NumbersPage: View {
         }
         .chartForegroundStyleScale(domain: s.players.map(name), range: s.players.indices.map { Colorway.of(index: $0).base })
         .chartLegend(position: .top, alignment: .leading)
+        // Dates: every 7 days back from the last day, each centred under its own line, all in one format.
+        .chartXAxis {
+            AxisMarks(values: weekTicks(s)) { _ in
+                AxisGridLine()
+                AxisTick()
+            }
+        }
+        // Each date written exactly under its own line (Charts' own labels drift beside it).
+        .chartOverlay { proxy in
+            GeometryReader { geo in
+                if let plot = proxy.plotFrame.map({ geo[$0] }) {
+                    ForEach(weekTicks(s), id: \.self) { i in
+                        if let x = proxy.position(forX: i), let day = Dates.parseDay(s.labels[i]) {
+                            Text(Dates.format(day, "d MMM", model.lang))
+                                .font(.caption2).monospacedDigit().foregroundStyle(.secondary)
+                                .fixedSize()
+                                .position(x: plot.minX + x, y: plot.maxY + 16)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.bottom, 24)
+        .chartYAxis {
+            AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
+                AxisGridLine()
+                AxisValueLabel().font(.caption2)
+            }
+        }
+        .chartXScale(domain: 0...max(s.labels.count - 1, 1), range: .plotDimension(padding: 22))   // room so the end dates aren't cut
         .environment(\.layoutDirection, .leftToRight)     // graphs read left to right, like all of math today
         .frame(height: 200)
+    }
+
+    /// The last day and every 7 days before it (positions in the list of days).
+    private func weekTicks(_ s: Stats) -> [Int] {
+        let last = s.labels.count - 1
+        guard last >= 0 else { return [] }
+        return Array(stride(from: last, through: 0, by: -7).reversed())
     }
 
     private func habits(_ s: Stats) -> some View {
