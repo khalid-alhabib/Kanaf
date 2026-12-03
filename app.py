@@ -51,6 +51,9 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=ONLINE,  # local testing runs on plain http
     SESSION_COOKIE_NAME="__Host-kanaf" if ONLINE else "kanaf",
+    # Stay signed in for good on your own device: 10 years, renewed each visit. Only "Sign out" ends it.
+    PERMANENT_SESSION_LIFETIME=timedelta(days=3650),
+    SESSION_REFRESH_EACH_REQUEST=True,
 )
 
 SECURITY_HEADERS = {
