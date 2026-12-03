@@ -33,7 +33,7 @@ struct NumbersPage: View {
     private var factCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label(fact.tag, systemImage: fact.tag == "Data" ? "chart.bar.xaxis" : "function")
+                Label(fact.tag, systemImage: ["Data": "chart.bar.xaxis", "Stats": "chart.bar", "Lin Alg": "square.grid.3x3"][fact.tag] ?? "function")
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 10).padding(.vertical, 4)
                     .background(.quaternary, in: Capsule())
