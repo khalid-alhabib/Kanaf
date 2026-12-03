@@ -6,6 +6,7 @@ Everything that touches the database lives here.
 
 The rest of the app doesn't know or care which one is in use.
 """
+import base64
 import os
 import secrets
 import sqlite3
@@ -222,8 +223,16 @@ def init_db():
                 PRIMARY KEY (owner, name)
             )
         """)
-        if not run(conn, "SELECT 1 FROM users LIMIT 1").fetchone():
-            _move_first_pair(conn)
+        first_time = not run(conn, "SELECT 1 FROM users LIMIT 1").fetchone()
+    if first_time:
+        try:
+            with connect() as conn:     # one transaction: all of it, or none of it
+                _move_first_pair(conn)
+        except Exception:
+            # Another copy of the server, starting at the same moment, already did it.
+            with connect() as conn:
+                if not run(conn, "SELECT 1 FROM users LIMIT 1").fetchone():
+                    raise
     # End-to-end encrypted photos. The server keeps only public keys and sealed bytes it can't open.
     blob = "BYTEA" if USE_POSTGRES else "BLOB"
     with connect() as conn:
@@ -250,7 +259,8 @@ def init_db():
             )
         """)
         run(conn, f"CREATE TABLE IF NOT EXISTS sealed_photos (log_id INTEGER PRIMARY KEY, data {blob} NOT NULL)")
-        # The photo's key, wrapped for one phone. Opaque to the server.
+        run(conn, f"CREATE TABLE IF NOT EXISTS sealed_notes (log_id INTEGER PRIMARY KEY, data {blob} NOT NULL)")
+        # The log's key (for its note and photo), wrapped for one phone. Opaque to the server.
         run(conn, """
             CREATE TABLE IF NOT EXISTS photo_keys (
                 log_id    INTEGER NOT NULL,
@@ -352,6 +362,7 @@ def delete_user(user_id):
     with connect() as conn:
         run(conn, "DELETE FROM photos WHERE log_id IN (SELECT id FROM logs WHERE player = ?)", (user_id,))
         run(conn, "DELETE FROM sealed_photos WHERE log_id IN (SELECT id FROM logs WHERE player = ?)", (user_id,))
+        run(conn, "DELETE FROM sealed_notes WHERE log_id IN (SELECT id FROM logs WHERE player = ?)", (user_id,))
         run(conn, "DELETE FROM photo_keys WHERE log_id IN (SELECT id FROM logs WHERE player = ?)", (user_id,))
         run(conn, "DELETE FROM prekeys WHERE device_id IN (SELECT id FROM devices WHERE owner = ?)", (user_id,))
         run(conn, "DELETE FROM photo_keys WHERE device_id IN (SELECT id FROM devices WHERE owner = ?)", (user_id,))
@@ -555,6 +566,7 @@ def delete_log(log_id, player=None):
             return False
         run(conn, "DELETE FROM photos WHERE log_id = ?", (log_id,))
         run(conn, "DELETE FROM sealed_photos WHERE log_id = ?", (log_id,))
+        run(conn, "DELETE FROM sealed_notes WHERE log_id = ?", (log_id,))
         run(conn, "DELETE FROM photo_keys WHERE log_id = ?", (log_id,))
         run(conn, "DELETE FROM logs WHERE id = ?", (log_id,))
     return True
@@ -668,9 +680,14 @@ def key_bundles(people):
     return found
 
 
-def save_sealed_photo(log_id, data, envelopes):
+def save_seal(log_id, note, photo, envelopes):
+    """A log's sealed note and photo, and its key wrapped for each phone."""
     with connect() as conn:
-        run(conn, "INSERT INTO sealed_photos (log_id, data) VALUES (?, ?)", (log_id, data))
+        if note:
+            run(conn, "INSERT INTO sealed_notes (log_id, data) VALUES (?, ?)", (log_id, note))
+        if photo:
+            run(conn, "INSERT INTO sealed_photos (log_id, data) VALUES (?, ?)", (log_id, photo))
+            run(conn, "UPDATE logs SET has_photo = 1 WHERE id = ?", (log_id,))
         for device_id, body in envelopes.items():
             run(conn, "INSERT INTO photo_keys (log_id, device_id, body) VALUES (?, ?, ?)", (log_id, device_id, body))
 
@@ -686,9 +703,46 @@ def get_sealed_photo(log_id, device_id, players):
 
 
 def sealed_log_ids(log_ids):
+    """Logs whose note or photo is sealed."""
     if not log_ids:
         return set()
     marks = ", ".join("?" for _ in log_ids)
     with connect() as conn:
-        rows = run(conn, f"SELECT log_id FROM sealed_photos WHERE log_id IN ({marks})", tuple(log_ids)).fetchall()
+        rows = run(conn, f"SELECT DISTINCT log_id FROM photo_keys WHERE log_id IN ({marks})", tuple(log_ids)).fetchall()
     return {r["log_id"] for r in rows}
+
+
+def devices_of(owner):
+    with connect() as conn:
+        return [r["id"] for r in run(conn, "SELECT id FROM devices WHERE owner = ?", (owner,)).fetchall()]
+
+
+def sealed_notes(log_ids):
+    """{log_id: sealed note, base64}"""
+    if not log_ids:
+        return {}
+    marks = ", ".join("?" for _ in log_ids)
+    with connect() as conn:
+        rows = run(conn, f"SELECT log_id, data FROM sealed_notes WHERE log_id IN ({marks})", tuple(log_ids)).fetchall()
+    return {r["log_id"]: base64.b64encode(bytes(r["data"])).decode() for r in rows}
+
+
+def envelopes_for(log_ids, device_id):
+    """{log_id: envelope json} for one phone."""
+    if not log_ids or not device_id:
+        return {}
+    marks = ", ".join("?" for _ in log_ids)
+    with connect() as conn:
+        rows = run(conn, f"SELECT log_id, body FROM photo_keys WHERE device_id = ? AND log_id IN ({marks})",
+                   (device_id, *log_ids)).fetchall()
+    return {r["log_id"]: r["body"] for r in rows}
+
+
+def signing_keys(device_ids):
+    ids = [d for d in device_ids if d]
+    if not ids:
+        return {}
+    marks = ", ".join("?" for _ in ids)
+    with connect() as conn:
+        rows = run(conn, f"SELECT id, signing FROM devices WHERE id IN ({marks})", tuple(ids)).fetchall()
+    return {r["id"]: r["signing"] for r in rows}

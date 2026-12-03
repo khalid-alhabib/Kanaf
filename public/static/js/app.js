@@ -77,14 +77,13 @@ document.querySelectorAll(".log-form").forEach((form) => {
   const note = form.querySelector('textarea[name="note"]');
   const photo = form.querySelector(".photo");
   const hint = form.querySelector(".private-hint");
-  const placeholder = note.placeholder;
+  // Notes and photos are written in the iPhone app (sealed end to end), so the form may have neither.
+  const placeholder = note?.placeholder;
   const update = () => {
     const isPrivate = Boolean(form.querySelector('input[name="habit"]:checked')?.hasAttribute("data-private"));
-    note.required = !isPrivate;
-    note.placeholder = isPrivate ? T.private_placeholder : placeholder;
-    photo.hidden = isPrivate;
+    if (note) { note.required = !isPrivate; note.placeholder = isPrivate ? T.private_placeholder : placeholder; }
+    if (photo) { photo.hidden = isPrivate; if (isPrivate) photo.querySelector("input").value = ""; }
     hint.hidden = !isPrivate;
-    if (isPrivate) photo.querySelector("input").value = ""; // drop any chosen photo
   };
   form.querySelectorAll('input[name="habit"]').forEach((radio) => radio.addEventListener("change", update));
   update();

@@ -374,10 +374,10 @@ def home():
     )
 
 
-def save_log(player, habit, note, photo_file, sealed=None):
+def save_log(player, habit, sealed=None):
     """Check and save one log, then notify. Shared by the website and the iPhone app.
+    Notes and photos come only sealed, from the app: the server never sees either. The website logs without them.
     Returns (http_status, message_key, streak)."""
-    note = (note or "").strip()
     # Never trust incoming data: you log only for yourself, and only your own categories.
     if not player or player != current_player():
         return 403, None, 0
@@ -385,17 +385,14 @@ def save_log(player, habit, note, photo_file, sealed=None):
         return 400, None, 0
     private = habit in private_habits(player)
     emoji = habit_emoji([player]).get(habit, "")
-    if not note and not private:
-        return 400, "note_required", 0
-
-    # A private log never keeps a photo, so there is nothing that could expose you.
-    photo, mime = (None, None) if private else read_photo(photo_file)
-    if sealed and private:
-        sealed = None
-    log_id = database.add_log(player, habit, note[:280], photo, mime)
     if sealed:
-        database.save_sealed_photo(log_id, *sealed)
-        database.mark_has_photo(log_id)
+        mine = set(database.devices_of(player))
+        # A private log's note is sealed only for your own phones, and never carries a photo.
+        if private and (sealed["photo"] or not set(sealed["envelopes"]) <= mine):
+            return 400, "sealed_bad", 0
+    log_id = database.add_log(player, habit, "")
+    if sealed:
+        database.save_seal(log_id, sealed["note"], sealed["photo"], sealed["envelopes"])
 
     streak = stats.current_streak(player, database.get_logs([player]))
     days = f"Streak: {streak} day{'s' if streak != 1 else ''}"
@@ -405,17 +402,17 @@ def save_log(player, habit, note, photo_file, sealed=None):
         # The notification goes to both phones, so it never includes the note.
         notify.send(f"{i18n.display_name(player)} stayed clean today {emoji}",
                     f"{days}\n\n{poetry.as_text(poetry.pick('clean'))}", ["shield"])
-    else:
+    else:   # the note is sealed: the server can't read it, so it never goes in a notification
         notify.send(f"{i18n.display_name(player)} did {habit} {emoji}",
-                    f"“{note}”\n{days}\n\n{poetry.as_text(poetry.pick('pride'))}", ["white_check_mark"])
+                    f"{days}\n\n{poetry.as_text(poetry.pick('pride'))}", ["white_check_mark"])
     return 200, "logged", streak
 
 
 @app.route("/log", methods=["POST"])
 def log():
     form = request.form
-    # The website takes no photos: a photo is sealed on the iPhone, so the server never sees it.
-    status, key, streak = save_log(form.get("player", ""), form.get("habit", ""), form.get("note", ""), None)
+    # The website takes no notes or photos: they're sealed on the iPhone, so the server never sees them.
+    status, key, streak = save_log(form.get("player", ""), form.get("habit", ""))
     if status in (400, 403) and key is None:
         abort(status)
     if key == "note_required":
@@ -571,7 +568,12 @@ def app_state():
     logs = database.get_logs(people)
     feed = []
     hidden = private_pairs(people)
-    sealed_ids = database.sealed_log_ids([item["id"] for item in logs[:30]])
+    shown = [item["id"] for item in logs[:30]]
+    sealed_ids = database.sealed_log_ids(shown)
+    notes = database.sealed_notes(shown)
+    device = request.headers.get("X-Kanaf-Device", "")
+    keys = database.envelopes_for(shown, device) if database.device_owner(device) == me_id else {}
+    signers = database.signing_keys({json.loads(body).get("from", "") for body in keys.values()})
     for item in logs[:30]:
         private = f"{item['player']}|{item['habit']}" in hidden
         mine = item["player"] == me_id
@@ -582,6 +584,10 @@ def app_state():
             "note": item["note"] if (mine or not private) else None,
             "has_photo": bool(item["has_photo"]) and not private,
             "sealed": item["id"] in sealed_ids,
+            # The note, sealed, with the key wrapped for this phone. Only this phone can open it.
+            "sealed_note": notes.get(item["id"]) if (mine or not private) else None,
+            "envelope": json.loads(keys[item["id"]]) if item["id"] in keys else None,
+            "sender_signing": signers.get(json.loads(keys[item["id"]]).get("from", "")) if item["id"] in keys else None,
         })
     return jsonify(
         me=me_id,
@@ -600,12 +606,11 @@ def app_state():
 
 @app.route("/api/app/log", methods=["POST"])
 def app_log():
-    # Photos come only sealed (end to end). A plain "photo" field is ignored.
-    sealed = read_sealed(request.files.get("sealed"), request.form.get("envelopes"))
+    # Notes and photos come only sealed (end to end). Plain "note" and "photo" fields are ignored.
+    sealed = read_sealed(request.form.get("sealed_note"), request.files.get("sealed"), request.form.get("envelopes"))
     if sealed == "bad":
         return jsonify(error="sealed_bad"), 400
-    status, key, streak = save_log(current_player(), request.form.get("habit", ""),
-                                   request.form.get("note", ""), None, sealed)
+    status, key, streak = save_log(current_player(), request.form.get("habit", ""), sealed)
     if status != 200:
         return jsonify(error=key or "not_allowed"), status
     return jsonify(ok=True, streak=streak)
@@ -806,23 +811,24 @@ def app_e2e_photo(log_id):
                    sender_signing=sender["signing"] if sender else None)
 
 
-def read_sealed(file, envelopes_text):
-    """(bytes, {device_id: envelope json}) for a sealed photo, None for none, or "bad".
-    Every envelope must be for a phone in this group of two, and the sender's own phones get one too."""
-    if not file:
+def read_sealed(note_text, file, envelopes_text):
+    """{"note", "photo", "envelopes"} for a sealed log, None for none, or "bad".
+    Every envelope must be for a phone in this group of two."""
+    if not note_text and not file:
         return None
-    data = file.read()
     try:
+        note = base64.b64decode(note_text or "", validate=True) or None
         envelopes = json.loads(envelopes_text or "")
     except ValueError:
         return "bad"
-    if not data or not isinstance(envelopes, dict) or not envelopes or len(envelopes) > 20:
+    photo = file.read() if file else None
+    if (note and len(note) > 4000) or not isinstance(envelopes, dict) or not envelopes or len(envelopes) > 20:
         return "bad"
     allowed = set(circle())
     for device_id, body in envelopes.items():
         if not isinstance(body, dict) or database.device_owner(device_id) not in allowed or len(json.dumps(body)) > 2000:
             return "bad"
-    return data, {d: json.dumps(b) for d, b in envelopes.items()}
+    return {"note": note, "photo": photo, "envelopes": {d: json.dumps(b) for d, b in envelopes.items()}}
 
 
 # ---------- Your جار: invite, accept, part ways; and deleting your account ----------

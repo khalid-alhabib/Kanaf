@@ -53,8 +53,12 @@ final class AppModel {
     var isSignedIn: Bool { token != nil }
     var api: API { API(token: token, group: group) }
     /// The جار of the group of two you're looking at. Kept between launches.
-    var group: String? = UserDefaults.standard.string(forKey: "group") {
-        didSet { UserDefaults.standard.set(group, forKey: "group") }
+    private(set) var group: String? = UserDefaults.standard.string(forKey: "group")
+
+    /// Change the group you're looking at, and keep it for next time.
+    private func setGroup(_ id: String?) {
+        group = id
+        UserDefaults.standard.set(id, forKey: "group")
     }
 
     init() {
@@ -133,7 +137,7 @@ final class AppModel {
         await api.removeDevice(E2E.deviceID)
         await api.signOut()
         E2E.forget()                 // this phone's photo keys and opened photos go too
-        group = nil
+        setGroup(nil)
         Keychain.delete()
         token = nil
         home = nil
@@ -153,9 +157,10 @@ final class AppModel {
             let state = try await api.state()
             Strings.displayNames = state.names
             home = state
-            if group != state.group { group = state.group }
+            if group != state.group { setGroup(state.group) }
             if !keysChecked { keysChecked = true; await E2E.register(api) }
             groupKeys = (try? await api.groupKeys()) ?? groupKeys
+            openNotes(state.feed)
             if let latest = state.nudges.first {
                 nudge = latest
                 await api.markNudgesSeen()
@@ -175,18 +180,20 @@ final class AppModel {
         // A private log never sends a photo.
         let jpeg = habit.isPrivate ? nil : photo.flatMap { Self.shrink($0) }
         do {
-            var sealed: (Data, [String: E2E.Envelope])?
-            if let jpeg {
-                let bundles = try await api.keyBundles()
-                // Checked safety number changed (a new phone, or someone in between)? Don't send until checked again.
-                if let me = home?.me, let partner = group, let checked = E2E.verified(partner),
-                   checked != E2E.safetyNumber(bundles, me: me, them: partner) {
-                    message = t("safety_changed", Strings.player(partner, lang))
-                    return false
-                }
-                sealed = try E2E.seal(jpeg, for: bundles)
+            // Every note and photo is sealed here, on this phone, before it goes anywhere.
+            await E2E.register(api)
+            guard let me = home?.me else { return false }
+            var bundles = try await api.keyBundles()
+            // Checked safety number changed (a new phone, or someone in between)? Don't send until checked again.
+            if let partner = group, let checked = E2E.verified(partner),
+               checked != E2E.safetyNumber(bundles, me: me, them: partner) {
+                message = t("safety_changed", Strings.player(partner, lang))
+                return false
             }
-            try await api.log(habit: habit.name, note: trimmed, sealed: sealed)
+            if habit.isPrivate { bundles = bundles.filter { $0.owner == me } }   // a private note: only your own phones
+            guard bundles.contains(where: { $0.id == E2E.deviceID }) else { message = t("keys_not_ready"); return false }
+            let sealed = try E2E.seal(note: trimmed, habit: habit.name, photo: jpeg, for: bundles)
+            try await api.log(habit: habit.name, sealed: sealed)
             await reload()
             if let me = home?.me, let mine = home?.players.first(where: { $0.name == me }) {
                 message = t("logged", Strings.player(me, lang), mine.streak)
@@ -220,6 +227,7 @@ final class AppModel {
             try await api.delete(id: item.id)
             photos[item.id] = nil
             OpenedPhotos.remove(item.id)
+            E2E.forgetLog(item.id); notes[item.id] = nil
             message = t("deleted")
             await reload()
         } catch {
@@ -236,8 +244,8 @@ final class AppModel {
         if item.sealed == true {
             if let kept = OpenedPhotos.load(id) {
                 image = UIImage(data: kept)
-            } else if safety != .changed,
-                      let opened = try? await api.sealedPhoto(id: id, trusted: Set(groupKeys.map(\.signing))) {
+            } else if let key = logKey(item), let sealed = try? await api.sealedPhoto(id: id),
+                      let opened = try? E2E.openPhoto(sealed, key: key.key) {
                 OpenedPhotos.save(opened, id: id)
                 image = UIImage(data: opened)
             }
@@ -249,6 +257,30 @@ final class AppModel {
     }
 
     private var keysChecked = false
+
+    /// Notes opened on this phone, by log.
+    var notes: [Int: String] = [:]
+
+    /// A log's key, if this phone may open it: kept from before, or unwrapped now, only when the sender
+    /// is one of this group's phones and the safety number hasn't changed.
+    func logKey(_ item: FeedItem) -> E2E.SymmetricKeyBox? {
+        if let kept = try? E2E.logKey(item.id, envelope: nil, senderSigning: nil) { return .init(kept) }
+        guard safety != .changed, let signer = item.senderSigning,
+              groupKeys.contains(where: { $0.signing == signer }) else { return nil }
+        return (try? E2E.logKey(item.id, envelope: item.envelope, senderSigning: signer)).map { .init($0) }
+    }
+
+    /// Open every sealed note in the feed that this phone can.
+    private func openNotes(_ feed: [FeedItem]) {
+        for item in feed where notes[item.id] == nil {
+            guard let sealed = item.sealedNote.flatMap({ Data(base64Encoded: $0) }), let key = logKey(item),
+                  let text = try? E2E.openNote(sealed, key: key.key, habit: item.habit) else { continue }
+            notes[item.id] = text
+        }
+    }
+
+    /// The note to show: opened here, or an old one from before encryption.
+    func noteText(_ item: FeedItem) -> String? { notes[item.id] ?? item.note }
 
     // MARK: Safety numbers
 
@@ -283,7 +315,7 @@ final class AppModel {
 
     func switchGroup(to partner: String) async {
         guard partner != group else { return }
-        group = partner
+        setGroup(partner)
         stats = nil
         groupKeys = []
         await reload()
@@ -299,7 +331,7 @@ final class AppModel {
         do {
             try await api.acceptInvite(code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased())
             message = t("invite_joined")
-            group = nil
+            setGroup(nil)
             await reload()
             if let newest = home?.groups.last?.id { await switchGroup(to: newest) }
             return true
@@ -311,7 +343,7 @@ final class AppModel {
         do {
             try await api.leave(partner)
             E2E.unverify(partner)
-            if group == partner { group = nil }
+            if group == partner { setGroup(nil) }
             message = t("partner_left")
             await reload()
         } catch { handle(error) }
@@ -322,7 +354,7 @@ final class AppModel {
         do {
             try await api.deleteAccount()
             E2E.forget()
-            group = nil
+            setGroup(nil)
             Keychain.delete(); token = nil; home = nil; stats = nil
             Snapshot.clear(); photos = [:]
             await Reminders.reschedule(loggedToday: true, streak: 0, lang: lang, cancelAll: true)

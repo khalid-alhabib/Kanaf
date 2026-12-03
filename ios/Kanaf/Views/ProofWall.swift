@@ -61,7 +61,7 @@ struct ProofRow: View {
                 headline
                     .font(KFont.text(16, model.lang))
                     .foregroundStyle(Palette.ink)
-                if let note = item.note, !note.isEmpty {
+                if let note = model.noteText(item), !note.isEmpty {
                     Text(note).font(KFont.text(16, model.lang)).foregroundStyle(Palette.ink)
                     if item.isPrivate {
                         Text(model.t("only_you_note")).font(KFont.text(13, model.lang)).foregroundStyle(Palette.muted)
@@ -95,7 +95,7 @@ struct ProofRow: View {
                 }
                 .frame(width: 72, height: 72)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
-                .task { image = await model.photo(for: item); tried = true }
+                .task(id: model.groupKeys.count) { if image == nil { image = await model.photo(for: item) }; tried = !model.groupKeys.isEmpty }
             }
         }
         .padding(12)

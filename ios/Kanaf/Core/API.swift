@@ -52,6 +52,7 @@ struct API {
         if let contentType { request.setValue(contentType, forHTTPHeaderField: "Content-Type") }
         if authorized, let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let group { request.setValue(group, forHTTPHeaderField: "X-Kanaf-With") }
+        if authorized, token != nil { request.setValue(E2E.deviceID, forHTTPHeaderField: "X-Kanaf-Device") }
         // So the server writes names and notifications in the language the app is showing.
         request.setValue(UserDefaults.standard.string(forKey: "lang") ?? "en", forHTTPHeaderField: "X-Kanaf-Lang")
 
@@ -190,34 +191,29 @@ struct API {
         return try JSONDecoder().decode(Reply.self, from: try await send("api/app/e2e/bundles")).devices
     }
 
-    /// A sealed photo, opened on this phone. Only if it was signed by one of `trusted` (the group's phone signing keys).
-    func sealedPhoto(id: Int, trusted: Set<String>) async throws -> Data {
-        struct Reply: Decodable {
-            let data: String; let envelope: E2E.Envelope; let senderSigning: String?
-            enum CodingKeys: String, CodingKey { case data, envelope, senderSigning = "sender_signing" }
-        }
-        let raw = try await send("api/app/e2e/photo/\(id)?device=\(E2E.deviceID)")
-        let reply = try JSONDecoder().decode(Reply.self, from: raw)
-        guard let sealed = Data(base64Encoded: reply.data), let signer = reply.senderSigning, trusted.contains(signer)
-        else { throw E2E.Failure.badKey }
-        return try E2E.open(sealed, envelope: reply.envelope, senderSigning: signer)
+    /// A sealed photo, still locked: its key comes with the log.
+    func sealedPhoto(id: Int) async throws -> Data {
+        struct Reply: Decodable { let data: String }
+        let reply = try JSONDecoder().decode(Reply.self, from: try await send("api/app/e2e/photo/\(id)?device=\(E2E.deviceID)"))
+        guard let sealed = Data(base64Encoded: reply.data) else { throw E2E.Failure.badKey }
+        return sealed
     }
 
     func delete(id: Int) async throws {
         _ = try await send("api/app/delete/\(id)", method: "POST")
     }
 
-    /// Save a log. A photo comes already sealed on this phone: the server only ever gets locked bytes.
-    func log(habit: String, note: String, sealed: (Data, [String: E2E.Envelope])?) async throws {
+    /// Save a log. Its note and photo come already sealed on this phone: the server only ever gets locked bytes.
+    func log(habit: String, sealed: E2E.Sealed) async throws {
         let boundary = "kanaf-\(UUID().uuidString)"
         var body = Data()
         func field(_ name: String, _ value: String) {
             body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n")
         }
         field("habit", habit)
-        field("note", note)
-        if let (bytes, envelopes) = sealed {
-            field("envelopes", String(decoding: try JSONEncoder().encode(envelopes), as: UTF8.self))
+        field("envelopes", String(decoding: try JSONEncoder().encode(sealed.envelopes), as: UTF8.self))
+        if let note = sealed.note { field("sealed_note", note.base64EncodedString()) }
+        if let bytes = sealed.photo {
             body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"sealed\"; filename=\"sealed.bin\"\r\n")
             body.append("Content-Type: application/octet-stream\r\n\r\n")
             body.append(bytes)

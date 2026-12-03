@@ -119,11 +119,6 @@
             {% endfor %}
           </fieldset>
 
-          <label class="field">
-            <span class="field-label">{{ t('proof') }}</span>
-            <textarea name="note" rows="2" maxlength="280" required
-                      placeholder="{{ t('proof_placeholder') }}"></textarea>
-          </label>
 
           {% set other = ((players | rejectattr('name', 'equalto', p.name) | first) or {'name': ''}).name %}
           <p class="private-hint" hidden>{{ t('private_hint', other=player_label(other)) }}</p>
@@ -174,7 +169,7 @@
             {% endif %}
             {% else %}
             <p class="proof-head"><b>{{ player_label(item.player) }}</b> {{ t('did') }} <b>{{ habit_label(item.habit) }}</b> {{ habit_emoji.get(item.habit, '') }}</p>
-            <p class="proof-note">{{ item.note }}</p>
+            {% if item.note %}<p class="proof-note">{{ item.note }}</p>{% endif %}
             {% if item.sealed %}<p class="private-tag">{{ t('photo_sealed') }}</p>{% endif %}
             {% endif %}
             <div class="proof-meta">

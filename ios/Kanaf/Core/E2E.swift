@@ -38,6 +38,30 @@ enum E2E {
     struct Envelope: Codable {
         let v: Int, from: String, eph: String, spkId: Int, opkId: Int?, wrapped: String, sig: String
         enum CodingKeys: String, CodingKey { case v, from, eph, wrapped, sig, spkId = "spk_id", opkId = "opk_id" }
+
+        init(v: Int, from: String, eph: String, spkId: Int, opkId: Int?, wrapped: String, sig: String) {
+            (self.v, self.from, self.eph, self.spkId, self.opkId, self.wrapped, self.sig) = (v, from, eph, spkId, opkId, wrapped, sig)
+        }
+
+        /// Read with either spelling: "spk_id" as sent, or "spkId" when the app's decoder has already converted it.
+        init(from decoder: Decoder) throws {
+            struct Key: CodingKey {
+                let stringValue: String; var intValue: Int? { nil }
+                init(_ s: String) { stringValue = s }
+                init?(stringValue: String) { self.stringValue = stringValue }
+                init?(intValue: Int) { nil }
+            }
+            let c = try decoder.container(keyedBy: Key.self)
+            func first<T: Decodable>(_ names: String...) throws -> T? {
+                for n in names { if let v = try c.decodeIfPresent(T.self, forKey: Key(n)) { return v } }
+                return nil
+            }
+            guard let v: Int = try first("v"), let from: String = try first("from"), let eph: String = try first("eph"),
+                  let spkId: Int = try first("spk_id", "spkId"), let wrapped: String = try first("wrapped"),
+                  let sig: String = try first("sig")
+            else { throw DecodingError.dataCorrupted(.init(codingPath: c.codingPath, debugDescription: "envelope")) }
+            self.init(v: v, from: from, eph: eph, spkId: spkId, opkId: try first("opk_id", "opkId"), wrapped: wrapped, sig: sig)
+        }
     }
 
     enum Failure: Error { case badKey, badSignature, missingKey, safetyChanged, noEnclave }
@@ -187,12 +211,16 @@ enum E2E {
 
     // MARK: Seal and open
 
+    static let noteAAD = Data("kanaf-note".utf8)
+
     private static func wrappingKey(_ material: Data) -> SymmetricKey {
         HKDF<SHA256>.deriveKey(inputKeyMaterial: SymmetricKey(data: material), salt: Data(count: 32), info: info, outputByteCount: 32)
     }
 
-    private static func signedPart(_ sealed: Data, eph: Data, wrapped: Data, device: String) -> Data {
-        info + Data(SHA256.hash(data: sealed)) + eph + wrapped + Data(device.utf8)
+    /// What each envelope's signature covers: its wrapped key, for one phone. AES-GCM then proves the note and photo
+    /// were sealed with that key, and the sealed note names its habit, so nothing can be swapped in.
+    private static func signedPart(eph: Data, wrapped: Data, device: String) -> Data {
+        info + eph + wrapped + Data(device.utf8)
     }
 
     private static func publicAgreement(_ text: String) throws -> P256.KeyAgreement.PublicKey {
@@ -205,11 +233,15 @@ enum E2E {
         return try P256.Signing.PublicKey(x963Representation: raw)
     }
 
-    /// Seal a photo for these phones. Returns the sealed bytes and one envelope per phone.
-    static func seal(_ photo: Data, for bundles: [Bundle]) throws -> (Data, [String: Envelope]) {
-        let contentKey = SymmetricKey(size: .bits256)
-        guard let sealed = try AES.GCM.seal(photo, using: contentKey, authenticating: photoAAD).combined else { throw Failure.badKey }
-        let rawContentKey = contentKey.withUnsafeBytes { Data($0) }
+    struct Sealed { let note: Data?; let photo: Data?; let envelopes: [String: Envelope] }
+
+    /// Seal a log's note (with its habit's name) and photo with one fresh key, and wrap that key for each phone.
+    static func seal(note: String, habit: String, photo: Data?, for bundles: [Bundle]) throws -> Sealed {
+        let key = SymmetricKey(size: .bits256)
+        let plainNote = try JSONSerialization.data(withJSONObject: ["n": note, "h": habit])
+        let note = try AES.GCM.seal(plainNote, using: key, authenticating: noteAAD).combined
+        let photo = try photo.flatMap { try AES.GCM.seal($0, using: key, authenticating: photoAAD).combined }
+        let rawKey = key.withUnsafeBytes { Data($0) }
         let signer = try signing()
         var envelopes: [String: Envelope] = [:]
         for b in bundles {
@@ -217,33 +249,52 @@ enum E2E {
             // The signed prekey must be signed by that phone, so the server can't slip in its own.
             guard try publicSigning(b.signing).isValidSignature(.init(rawRepresentation: sigRaw), for: spkRaw) else { throw Failure.badSignature }
             let eph = P256.KeyAgreement.PrivateKey()    // used once, for this envelope, then gone
-            func dh(_ key: P256.KeyAgreement.PublicKey) throws -> Data { try eph.sharedSecretFromKeyAgreement(with: key).withUnsafeBytes { Data($0) } }
+            func dh(_ k: P256.KeyAgreement.PublicKey) throws -> Data { try eph.sharedSecretFromKeyAgreement(with: k).withUnsafeBytes { Data($0) } }
             var material = try dh(publicAgreement(b.identity)) + dh(P256.KeyAgreement.PublicKey(x963Representation: spkRaw))
             if let opk = b.opk { material += try dh(publicAgreement(opk)) }
-            guard let wrapped = try AES.GCM.seal(rawContentKey, using: wrappingKey(material), authenticating: Data(b.id.utf8)).combined
+            guard let wrapped = try AES.GCM.seal(rawKey, using: wrappingKey(material), authenticating: Data(b.id.utf8)).combined
             else { throw Failure.badKey }
             let ephRaw = eph.publicKey.x963Representation
-            let signature = try signer.sign(signedPart(sealed, eph: ephRaw, wrapped: wrapped, device: b.id))
-            envelopes[b.id] = Envelope(v: 1, from: deviceID, eph: ephRaw.base64EncodedString(), spkId: b.spkId, opkId: b.opkId,
+            let signature = try signer.sign(signedPart(eph: ephRaw, wrapped: wrapped, device: b.id))
+            envelopes[b.id] = Envelope(v: 2, from: deviceID, eph: ephRaw.base64EncodedString(), spkId: b.spkId, opkId: b.opkId,
                                        wrapped: wrapped.base64EncodedString(), sig: signature.base64EncodedString())
         }
-        return (sealed, envelopes)
+        return Sealed(note: note, photo: photo, envelopes: envelopes)
     }
 
-    /// Open a photo sealed for this phone. Its one-time prekey is deleted afterwards: it can't be opened from the server again.
-    static func open(_ sealed: Data, envelope e: Envelope, senderSigning: String) throws -> Data {
-        guard let ephRaw = Data(base64Encoded: e.eph), let wrapped = Data(base64Encoded: e.wrapped),
-              let sig = Data(base64Encoded: e.sig) else { throw Failure.badKey }
+    /// A log's key: kept from before, or unwrapped now from this phone's envelope. Unwrapping uses up the
+    /// one-time prekey (destroyed at once), so the key is kept in the Keychain to open the note and photo later.
+    static func logKey(_ logID: Int, envelope e: Envelope?, senderSigning: String?) throws -> SymmetricKey {
+        if let kept = Vault.get("log-\(logID)") { return SymmetricKey(data: kept) }
+        guard let e, let senderSigning, let ephRaw = Data(base64Encoded: e.eph), let wrapped = Data(base64Encoded: e.wrapped),
+              let sig = Data(base64Encoded: e.sig) else { throw Failure.missingKey }
         guard try publicSigning(senderSigning).isValidSignature(.init(rawRepresentation: sig),
-                for: signedPart(sealed, eph: ephRaw, wrapped: wrapped, device: deviceID)) else { throw Failure.badSignature }
+                for: signedPart(eph: ephRaw, wrapped: wrapped, device: deviceID)) else { throw Failure.badSignature }
         let eph = try P256.KeyAgreement.PublicKey(x963Representation: ephRaw)
         var material = try identity().secret(with: eph) + agreementKey("spk-\(e.spkId)", create: false).secret(with: eph)
         if let opkId = e.opkId { material += try agreementKey("opk-\(opkId)", create: false).secret(with: eph) }
-        let rawContentKey = try AES.GCM.open(.init(combined: wrapped), using: wrappingKey(material), authenticating: Data(deviceID.utf8))
-        let photo = try AES.GCM.open(.init(combined: sealed), using: SymmetricKey(data: rawContentKey), authenticating: photoAAD)
+        let rawKey = try AES.GCM.open(.init(combined: wrapped), using: wrappingKey(material), authenticating: Data(deviceID.utf8))
+        Vault.set(rawKey, "log-\(logID)")
         if let opkId = e.opkId { Vault.remove("opk-\(opkId)") }   // used once: destroyed
-        return photo
+        return SymmetricKey(data: rawKey)
     }
+
+    /// The note, only if it was sealed for this log's habit.
+    static func openNote(_ sealed: Data, key: SymmetricKey, habit: String) throws -> String {
+        let plain = try AES.GCM.open(.init(combined: sealed), using: key, authenticating: noteAAD)
+        guard let fields = try JSONSerialization.jsonObject(with: plain) as? [String: String], fields["h"] == habit
+        else { throw Failure.badKey }
+        return fields["n"] ?? ""
+    }
+
+    static func openPhoto(_ sealed: Data, key: SymmetricKey) throws -> Data {
+        try AES.GCM.open(.init(combined: sealed), using: key, authenticating: photoAAD)
+    }
+
+    static func forgetLog(_ logID: Int) { Vault.remove("log-\(logID)") }
+
+    /// A log key, passed around the app without importing CryptoKit everywhere.
+    struct SymmetricKeyBox { let key: SymmetricKey; init(_ key: SymmetricKey) { self.key = key } }
 
     // MARK: Safety numbers
 

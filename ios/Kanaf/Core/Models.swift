@@ -97,10 +97,13 @@ struct FeedItem: Decodable, Identifiable {
     let mine: Bool
     let note: String?      // nil for someone else's private log: the server never sends it
     let hasPhoto: Bool
-    var sealed: Bool? = nil   // end-to-end encrypted: only opened on the phones it was sealed for
+    var sealed: Bool? = nil        // end-to-end encrypted: only opened on the phones it was sealed for
+    var sealedNote: String? = nil  // the note, sealed (base64)
+    var envelope: E2E.Envelope? = nil   // this log's key, wrapped for this phone
+    var senderSigning: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, player, habit, createdAt, mine, note, hasPhoto, sealed, isPrivate = "private"
+        case id, player, habit, createdAt, mine, note, hasPhoto, sealed, sealedNote, envelope, senderSigning, isPrivate = "private"
     }
 }
 
