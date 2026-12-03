@@ -26,6 +26,7 @@ struct TodayView: View {
                     Scoreboard(score: home.score)
                         .clipShape(Capsule())
                         .kanafGlass(in: Capsule())
+                    PalmCard()
                     // Side by side on a wide screen (an unfolded phone or iPad), stacked on a phone.
                     let layout = sizeClass == .regular
                         ? AnyLayout(HStackLayout(alignment: .top, spacing: 14))

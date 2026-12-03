@@ -11,7 +11,8 @@ struct MainTabs: View {
     #endif
 
     #if DEBUG
-    @State private var showTour = !Intro.toured || ProcessInfo.processInfo.environment["KANAF_TOUR"] != nil
+    @State private var showTour = (!Intro.toured || ProcessInfo.processInfo.environment["KANAF_TOUR"] != nil)
+        && ProcessInfo.processInfo.environment["KANAF_NOTOUR"] == nil
     #else
     @State private var showTour = !Intro.toured
     #endif
@@ -22,7 +23,7 @@ struct MainTabs: View {
                 .tabItem { Label(model.lang.isArabic ? "اليوم" : "Today", systemImage: "flame") }.tag(0)
             ProofPage().touchesSpot(1).pageIntro(1)
                 .tabItem { Label(model.lang.isArabic ? "الإثبات" : "Proof", systemImage: "checkmark.seal") }.tag(1)
-            WordsPage().touchesSpot(2).pageIntro(2)
+            WordsPage().touchesSpot(2).pageIntro(2).allWordsDone()
                 .tabItem { Label(model.lang.isArabic ? "كلمات" : "Words", systemImage: "text.quote") }.tag(2)
             NumbersPage().touchesSpot(3).pageIntro(3)
                 .tabItem { Label(model.lang.isArabic ? "الأرقام" : "Numbers", systemImage: "chart.xyaxis.line") }.tag(3)
@@ -31,6 +32,18 @@ struct MainTabs: View {
         }
         .modifier(AdaptiveTabs())
         .fullScreenCover(isPresented: $showTour) { TourView() }
+        #if DEBUG
+        .overlay {   // every palm stage at once, for checking the drawing
+            if ProcessInfo.processInfo.environment["KANAF_PALMS"] != nil {
+                LazyVGrid(columns: [GridItem(), GridItem()]) {
+                    ForEach([0, 1, 3, 7, 14, 30], id: \.self) { d in
+                        VStack { PalmTree(streak: d).frame(height: 200); Text("\(d)") }
+                    }
+                }
+                .padding().background(Color.white.ignoresSafeArea())
+            }
+        }
+        #endif
         .task {
             if model.home == nil { await model.reload() }
             // Ask once for the nightly reminder, then schedule it.
