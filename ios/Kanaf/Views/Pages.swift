@@ -40,6 +40,7 @@ struct TodayView: View {
                 } else if model.isLoading {
                     ProgressView().padding(.top, 80)
                 }
+                TouchesSpot(page: 0)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 30)
@@ -65,6 +66,7 @@ struct ProofPage: View {
                 if let home = model.home {
                     ProofWall(items: home.feed, habits: home.habits, showTitle: false)
                 }
+                TouchesSpot(page: 1)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 30)
@@ -101,6 +103,7 @@ struct WordsPage: View {
                     }
                     ChallengeCard()
                     SayingCard(saying: Sayings.ofToday)
+                    TouchesSpot(page: 2)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 30)
@@ -180,22 +183,10 @@ struct SettingsPage: View {
     @State private var addingHabit = false
     @State private var linkCode: String?
 
-    @State private var showTouches = false
-    @Namespace private var touchesSpace
 
     var body: some View {
         NavigationStack {
             List {
-                // «لمسات»: a small glowing cloud that opens into its own page.
-                Section {
-                    Button { showTouches = true } label: {
-                        TouchesCloud().zoomSource("touches", touchesSpace)
-                    }
-                    .buttonStyle(.plain)
-                    .frame(maxWidth: .infinity)
-                    .listRowBackground(Color.clear)
-                }
-
                 Section {
                     Button(model.t("language")) { model.lang = model.lang.isArabic ? .en : .ar }
                     Button(model.t("reminders_on")) {
@@ -244,9 +235,7 @@ struct SettingsPage: View {
             }
             .navigationTitle(model.lang.isArabic ? "الإعدادات" : "Settings")
             .sheet(isPresented: $addingHabit) { AddHabitSheet() }
-            .navigationDestination(isPresented: $showTouches) {
-                TouchesPage().zoomDestination("touches", touchesSpace)
-            }
+
             .alert(model.t("link_title"), isPresented: Binding(get: { linkCode != nil }, set: { if !$0 { linkCode = nil } })) {
                 Button("OK") { linkCode = nil }
             } message: {

@@ -17,6 +17,7 @@ struct NumbersPage: View {
                     } else {
                         ProgressView().padding(.top, 40)
                     }
+                    TouchesSpot(page: 3)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 30)

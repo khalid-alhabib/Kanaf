@@ -14,7 +14,14 @@ final class AppModel {
     var isSigningIn = false
     var message: String?          // a short toast after an action
     var celebration: (verse: Saying, hadith: Saying)?
-    var leavingHabit: String?     // shows the "leaving a habit" moment after you add one to quit
+    var leavingHabit: String?
+    /// «لمسات» hide on one page, picked at random each time the app opens (Today, Proof, Words or Numbers).
+    let touchesPage: Int = {
+        #if DEBUG
+        if let pinned = Int(ProcessInfo.processInfo.environment["KANAF_TOUCHES"] ?? "") { return pinned }
+        #endif
+        return Int.random(in: 0...3)
+    }()     // shows the "leaving a habit" moment after you add one to quit
     var confetti = 0              // bump to fire a burst   // after logging Quran or hadith memorisation
     var signInError: String?
     var photos: [Int: UIImage] = [:]

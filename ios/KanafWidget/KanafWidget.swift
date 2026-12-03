@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-/// Lock Screen and Home Screen widget: just كنف in Ruqaa. Tapping a widget opens the app.
+/// Lock Screen and Home Screen widget: just «دوّن» in Ruqaa, a nudge to write today's habit. Tapping it opens the app.
 /// It shows nothing personal, so it is safe on a locked phone.
 struct KanafEntry: TimelineEntry { let date: Date }
 
@@ -19,17 +19,17 @@ struct KanafWidgetView: View {
     var body: some View {
         switch family {
         case .accessoryInline:
-            Text("كنف")
+            Text("دوّن")
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
-                Text("كنف").font(.custom("ArefRuqaa-Bold", size: 22)).minimumScaleFactor(0.5)
+                Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 22)).minimumScaleFactor(0.5)
             }
         case .accessoryRectangular:
-            Text("كنف").font(.custom("ArefRuqaa-Bold", size: 34)).minimumScaleFactor(0.5)
+            Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 34)).minimumScaleFactor(0.5)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         default:
-            Text("كنف").font(.custom("ArefRuqaa-Bold", size: 56)).minimumScaleFactor(0.5)
+            Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 56)).minimumScaleFactor(0.5)
         }
     }
 }
@@ -41,7 +41,7 @@ struct KanafWidget: Widget {
             KanafWidgetView()
                 .containerBackground(for: .widget) { Color.clear }
         }
-        .configurationDisplayName("كنف")
+        .configurationDisplayName("دوّن")
         .description("Kanaf")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .systemSmall])
     }
