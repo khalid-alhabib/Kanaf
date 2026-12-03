@@ -5,6 +5,10 @@
 const T = JSON.parse(document.getElementById("i18n").textContent).text;
 const message = document.getElementById("message");
 
+// Where to go after signing in: a page on this site only (the server already checked it).
+const requested = document.querySelector("main").dataset.next || "/";
+const nextPage = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/";
+
 function show(text) {
   message.textContent = text;
   message.hidden = false;
@@ -53,7 +57,7 @@ document.getElementById("sign-in").addEventListener("click", async () => {
       },
       clientExtensionResults: {},
     });
-    location.href = "/";
+    location.href = nextPage;
   } catch (error) {
     if (error.name === "NotAllowedError") return show(T.signin_cancelled);
     show(error.message);
@@ -86,7 +90,7 @@ document.getElementById("setup")?.addEventListener("submit", async (event) => {
       },
       clientExtensionResults: {},
     });
-    location.href = "/";
+    location.href = nextPage;
   } catch (error) {
     if (error.name === "InvalidStateError") return show(T.device_has_passkey);
     if (error.name === "NotAllowedError") return show(T.setup_cancelled);

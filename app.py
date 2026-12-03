@@ -4,13 +4,17 @@ Kanaf — a two-player habit tracker.
 Locally:   python app.py   then open http://127.0.0.1:5001
 Online:    deployed on Vercel (see README.md)
 """
+import base64
+import hashlib
 import hmac
 import os
+import secrets
+from datetime import datetime, timezone
 from datetime import timedelta
 from urllib.parse import urlsplit
 
 import webauthn
-from flask import (Flask, Response, abort, flash, jsonify, redirect, render_template,
+from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_template,
                    request, session, url_for)
 from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
 from webauthn.helpers.structs import (AuthenticatorSelectionCriteria,
@@ -103,16 +107,31 @@ database.init_db()
 SIGN_IN_ENABLED = bool(config.SETUP_CODE)
 OPEN_ENDPOINTS = {"login", "logout", "static", "cron_remind",
                   "passkey_register_options", "passkey_register_verify",
-                  "passkey_login_options", "passkey_login_verify", "set_language"}
+                  "passkey_login_options", "passkey_login_verify", "set_language",
+                  "app_token"}
+
+
+def hash_secret(text):
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 @app.before_request
 def require_sign_in():
-    """Runs before every request. If sign-in is on, you must be signed in first."""
+    """Runs before every request. If sign-in is on, you must be signed in first.
+    The website uses the sign-in cookie; the iPhone app sends "Authorization: Bearer <token>"."""
+    header = request.headers.get("Authorization", "")
+    if header.startswith("Bearer ") and request.endpoint != "cron_remind":
+        player = database.player_for_token(hash_secret(header[7:].strip()))
+        if player not in config.PLAYERS:
+            return jsonify(error="signed_out"), 401
+        g.api_player = player
+        return
     if not SIGN_IN_ENABLED or request.endpoint in OPEN_ENDPOINTS:
         return
     if session.get("player") not in config.PLAYERS:
-        return redirect(url_for("login"))
+        if request.path.startswith("/api/"):
+            return jsonify(error="signed_out"), 401
+        return redirect(url_for("login", next=safe_next(request.full_path)))
 
 
 @app.after_request
@@ -125,8 +144,17 @@ def no_caching_pages(response):
 
 
 def current_player():
-    """Who is signed in on this device, or None when sign-in is off."""
+    """Who is signed in on this device (or in the app), or None when sign-in is off."""
+    if g.get("api_player"):
+        return g.api_player
     return session.get("player") if SIGN_IN_ENABLED else None
+
+
+def safe_next(path):
+    """Only allow going on to a page of this site after signing in, never another website."""
+    if path and path.startswith("/") and not path.startswith("//") and "\\" not in path:
+        return path.rstrip("?")
+    return None
 
 
 def relying_party():
@@ -148,7 +176,8 @@ def login():
         return redirect(url_for("home"))
     # Only offer set-up to players who don't have their passkey yet. Once both do, it's gone.
     taken = database.players_with_passkeys()
-    return render_template("login.html", players=[p for p in config.PLAYERS if p not in taken])
+    return render_template("login.html", players=[p for p in config.PLAYERS if p not in taken],
+                           next_page=safe_next(request.args.get("next")) or "/")
 
 
 @app.route("/logout")
@@ -266,25 +295,22 @@ def home():
     )
 
 
-@app.route("/log", methods=["POST"])
-def log():
-    player = request.form.get("player", "")
-    habit = request.form.get("habit", "")
-    note = request.form.get("note", "").strip()
-
-    # Never trust form data: check it's one of our players and habits.
+def save_log(player, habit, note, photo_file):
+    """Check and save one log, then notify. Shared by the website and the iPhone app.
+    Returns (http_status, message_key, streak)."""
+    note = (note or "").strip()
+    # Never trust incoming data: check it's one of our players and habits.
     if player not in config.PLAYERS or habit not in config.HABIT_NAMES:
-        abort(400)
+        return 400, None, 0
     if SIGN_IN_ENABLED and player != current_player():
-        abort(403)  # you can only log for yourself
+        return 403, None, 0  # you can only log for yourself
     private = habit in config.PRIVATE_HABITS
     if not note and not private:
-        flash(i18n.t("note_required"), "error")
-        return redirect(url_for("home"))
+        return 400, "note_required", 0
 
     # A private log never keeps a photo, so there is nothing that could expose you.
-    photo, mime = (None, None) if private else read_photo(request.files.get("photo"))
-    database.add_log(player, habit, note, photo, mime)
+    photo, mime = (None, None) if private else read_photo(photo_file)
+    database.add_log(player, habit, note[:280], photo, mime)
 
     streak = stats.current_streak(player, database.get_logs())
     days = f"Streak: {streak} day{'s' if streak != 1 else ''}"
@@ -293,7 +319,21 @@ def log():
         notify.send(f"{player} stayed clean today {HABIT_EMOJI[habit]}", days, ["shield"])
     else:
         notify.send(f"{player} did {habit} {HABIT_EMOJI[habit]}", f"“{note}”\n{days}", ["white_check_mark"])
-    flash(i18n.t("logged", habit=i18n.habit_label(habit), player=i18n.player_label(player), n=streak), "ok")
+    return 200, "logged", streak
+
+
+@app.route("/log", methods=["POST"])
+def log():
+    form = request.form
+    status, key, streak = save_log(form.get("player", ""), form.get("habit", ""), form.get("note", ""),
+                                   request.files.get("photo"))
+    if status in (400, 403) and key is None:
+        abort(status)
+    if key == "note_required":
+        flash(i18n.t("note_required"), "error")
+    else:
+        flash(i18n.t("logged", habit=i18n.habit_label(form["habit"]),
+                     player=i18n.player_label(form["player"]), n=streak), "ok")
     return redirect(url_for("home"))  # redirect so refreshing doesn't log twice
 
 
@@ -315,6 +355,101 @@ def photo(log_id):
     data, mime = found
     # Photos never change, so the browser can cache them for a long time.
     return Response(data, mimetype=mime, headers={"Cache-Control": "private, max-age=31536000"})
+
+
+# ---------- The iPhone app ----------
+#
+# Signing in, with PKCE (the same protection banking apps use):
+#  1. The app makes a random secret ("verifier") and sends only its SHA-256 hash ("challenge")
+#     to /app/authorize, inside Apple's secure sign-in sheet.
+#  2. You sign in there with your passkey. The server makes a one-time code, valid for
+#     2 minutes, and hands it back to the app through the kanaf:// link.
+#  3. The app trades code + verifier for a token at /api/app/token. Another app that grabbed
+#     the code still couldn't use it, because it never had the verifier.
+# The token lives in the iPhone's Keychain. Only its hash is stored here.
+
+CODE_LIFETIME = timedelta(minutes=2)
+
+
+@app.route("/app/authorize")
+def app_authorize():
+    challenge = request.args.get("challenge", "")
+    state = request.args.get("state", "")
+    if not (40 <= len(challenge) <= 128 and challenge.replace("-", "").replace("_", "").isalnum()):
+        abort(400)
+    if not state.replace("-", "").replace("_", "").isalnum() or len(state) > 128:
+        abort(400)
+    player = current_player()
+    if not player:
+        abort(403)
+    code = secrets.token_urlsafe(32)
+    expires = (datetime.now(timezone.utc).replace(tzinfo=None) + CODE_LIFETIME).isoformat(timespec="seconds")
+    database.save_app_code(hash_secret(code), player, challenge, expires)
+    return redirect(f"kanaf://signed-in?code={code}&state={state}")
+
+
+@app.route("/api/app/token", methods=["POST"])
+def app_token():
+    data = request.get_json(silent=True) or {}
+    code, verifier = str(data.get("code", "")), str(data.get("verifier", ""))
+    saved = database.take_app_code(hash_secret(code)) if code else None  # one use only
+    if not saved or saved["expires_at"] < datetime.now(timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds"):
+        return jsonify(error="expired"), 400
+    expected = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+    if not hmac.compare_digest(expected, saved["challenge"]):
+        return jsonify(error="wrong_verifier"), 400
+    token = secrets.token_urlsafe(32)
+    database.add_app_token(hash_secret(token), saved["player"])
+    return jsonify(token=token, player=saved["player"])
+
+
+@app.route("/api/app/signout", methods=["POST"])
+def app_signout():
+    header = request.headers.get("Authorization", "")
+    if header.startswith("Bearer "):
+        database.delete_app_token(hash_secret(header[7:].strip()))
+    return jsonify(ok=True)
+
+
+@app.route("/api/app/state")
+def app_state():
+    """Everything the app's home screen needs, in one go."""
+    me = current_player()
+    logs = database.get_logs()
+    feed = []
+    for item in logs[:30]:
+        private = item["habit"] in config.PRIVATE_HABITS
+        mine = item["player"] == me
+        feed.append({
+            "id": item["id"], "player": item["player"], "habit": item["habit"],
+            "created_at": item["created_at"], "private": private, "mine": mine,
+            # A private note is only ever sent to its owner.
+            "note": item["note"] if (mine or not private) else None,
+            "has_photo": bool(item["has_photo"]) and not private,
+        })
+    return jsonify(
+        me=me,
+        players=[stats.player_summary(p, logs) for p in config.PLAYERS],
+        score=stats.week_score(logs),
+        habits=config.HABITS,
+        feed=feed,
+    )
+
+
+@app.route("/api/app/log", methods=["POST"])
+def app_log():
+    status, key, streak = save_log(current_player(), request.form.get("habit", ""),
+                                   request.form.get("note", ""), request.files.get("photo"))
+    if status != 200:
+        return jsonify(error=key or "not_allowed"), status
+    return jsonify(ok=True, streak=streak)
+
+
+@app.route("/api/app/delete/<int:log_id>", methods=["POST"])
+def app_delete(log_id):
+    if not database.delete_log(log_id, current_player()):
+        return jsonify(error="not_yours"), 403
+    return jsonify(ok=True)
 
 
 # ---------- Data for the charts (the browser fetches this with JavaScript) ----------

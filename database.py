@@ -88,9 +88,62 @@ def init_db():
                 created_at     TEXT NOT NULL
             )
         """)
+        # The iPhone app signs in with a token instead of a cookie. Only a hash of each
+        # token is stored, so even someone reading the database can't use it.
+        run(conn, """
+            CREATE TABLE IF NOT EXISTS app_tokens (
+                token_hash  TEXT PRIMARY KEY,
+                player      TEXT NOT NULL,
+                created_at  TEXT NOT NULL
+            )
+        """)
+        # Short-lived one-time codes, handed from the sign-in page to the app.
+        run(conn, """
+            CREATE TABLE IF NOT EXISTS app_codes (
+                code_hash   TEXT PRIMARY KEY,
+                player      TEXT NOT NULL,
+                challenge   TEXT NOT NULL,
+                expires_at  TEXT NOT NULL
+            )
+        """)
         # One passkey per player, ever. The database itself refuses a second one,
         # so even two sign-ups at the same moment can't sneak past the check in app.py.
         run(conn, "CREATE UNIQUE INDEX IF NOT EXISTS passkeys_one_per_player ON passkeys (player)")
+
+
+# ---------- iPhone app sign-in ----------
+
+def save_app_code(code_hash, player, challenge, expires_at):
+    with connect() as conn:
+        run(conn, "INSERT INTO app_codes (code_hash, player, challenge, expires_at) VALUES (?, ?, ?, ?)",
+            (code_hash, player, challenge, expires_at))
+
+
+def take_app_code(code_hash):
+    """Use up a one-time code: returns its row (player, challenge, expires_at) and deletes it."""
+    with connect() as conn:
+        row = run(conn, "SELECT player, challenge, expires_at FROM app_codes WHERE code_hash = ?",
+                  (code_hash,)).fetchone()
+        run(conn, "DELETE FROM app_codes WHERE code_hash = ?", (code_hash,))
+    return dict(row) if row else None
+
+
+def add_app_token(token_hash, player):
+    created_at = clock.now().isoformat(timespec="seconds")
+    with connect() as conn:
+        run(conn, "INSERT INTO app_tokens (token_hash, player, created_at) VALUES (?, ?, ?)",
+            (token_hash, player, created_at))
+
+
+def player_for_token(token_hash):
+    with connect() as conn:
+        row = run(conn, "SELECT player FROM app_tokens WHERE token_hash = ?", (token_hash,)).fetchone()
+    return row["player"] if row else None
+
+
+def delete_app_token(token_hash):
+    with connect() as conn:
+        run(conn, "DELETE FROM app_tokens WHERE token_hash = ?", (token_hash,))
 
 
 # ---------- Passkeys ----------
