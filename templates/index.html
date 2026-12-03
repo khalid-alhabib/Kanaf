@@ -11,8 +11,8 @@
   <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kanaf">
-  <meta name="theme-color" content="#f5f2fa" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#17151f" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
 </head>
 <body>
@@ -157,12 +157,14 @@
             <p class="proof-head"><b>{{ player_label(item.player) }}</b> {{ t('did') }} <b>{{ habit_label(item.habit) }}</b> {{ habit_emoji.get(item.habit, '') }}</p>
             <p class="proof-note">{{ item.note }}</p>
             {% endif %}
-            <p class="proof-time">{{ item.created_at | when }}</p>
-            {% if not me or me == item.player %}
-            <form class="delete-form" action="{{ url_for('delete', log_id=item.id) }}" method="post">
-              <button type="submit" class="delete-button">{{ t('delete') }}</button>
-            </form>
-            {% endif %}
+            <div class="proof-meta">
+              <span class="proof-time">{{ item.created_at | when }}</span>
+              {% if not me or me == item.player %}
+              <form class="delete-form" action="{{ url_for('delete', log_id=item.id) }}" method="post">
+                <button type="submit" class="delete-button">{{ t('delete') }}</button>
+              </form>
+              {% endif %}
+            </div>
           </div>
           {% if item.has_photo and item.habit not in private_habits %}
           <a class="proof-photo" href="{{ url_for('photo', log_id=item.id) }}" target="_blank">

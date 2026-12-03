@@ -131,9 +131,10 @@ const endLabels = {
       const last = meta.data[meta.data.length - 1];
       if (!last || meta.hidden) return;
       ctx.save();
-      ctx.font = `700 13px ${v("--body")}`;
+      ctx.font = `600 13px ${v("--body")}`;
       ctx.fillStyle = v("--ink");
       ctx.textBaseline = "middle";
+      ctx.textAlign = "left";   // always grow rightwards from the line's end, also in Arabic
       // Nudge labels apart if both lines end at the same height
       const nudge = i === 0 ? -8 : 8;
       ctx.fillText(`${dataset.label} ${dataset.data.at(-1)}`, last.x + 8, last.y + nudge);
@@ -162,11 +163,11 @@ function drawRace(data) {
     },
     options: {
       maintainAspectRatio: false,
-      layout: { padding: { right: 90 } },
+      layout: { padding: { right: innerWidth < 600 ? 72 : 90 } },
       interaction: { mode: "index", intersect: false }, // hover anywhere to see both players
-      plugins: { legend: { position: "top", align: "start" } },
+      plugins: { legend: { display: false } },   // names are written at the end of each line
       scales: {
-        x: { grid: { display: false }, ticks: { maxTicksLimit: 8, maxRotation: 0 } },
+        x: { grid: { display: false }, border: { display: false }, ticks: { maxTicksLimit: innerWidth < 600 ? 4 : 8, maxRotation: 0 } },
         y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: v("--rule") }, border: { display: false } },
       },
     },
@@ -180,9 +181,10 @@ const barValues = {
   afterDatasetsDraw(chart) {
     const { ctx } = chart;
     ctx.save();
-    ctx.font = `700 12px ${v("--body")}`;
+    ctx.font = `600 12px ${v("--body")}`;
     ctx.fillStyle = v("--ink");
     ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
     chart.data.datasets.forEach((dataset, i) => {
       chart.getDatasetMeta(i).data.forEach((bar, j) => {
         if (dataset.data[j]) ctx.fillText(dataset.data[j], bar.x + 6, bar.y);
@@ -211,10 +213,11 @@ function drawHabits(data) {
     options: {
       indexAxis: "y", // horizontal bars
       maintainAspectRatio: false,
-      plugins: { legend: { position: "top", align: "start" } },
+      layout: { padding: { right: 28 } },   // room for the number after the longest bar
+      plugins: { legend: { position: "top", align: "start", labels: { boxWidth: 8, boxHeight: 8, padding: 16 } } },
       scales: {
         x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: v("--rule") }, border: { display: false } },
-        y: { grid: { display: false } },
+        y: { grid: { display: false }, border: { display: false } },
       },
     },
   });
