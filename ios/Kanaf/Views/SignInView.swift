@@ -53,7 +53,6 @@ struct SignInView: View {
             BigButton(title: model.t("link_enter"), colorway: .of(index: 0), busy: model.isSigningIn) {
                 Task { await model.signIn(code: code) }
             }
-            .disabled(code.filter { $0.isLetter || $0.isNumber }.count < 10)
             .padding(.top, 12)
 
 

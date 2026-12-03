@@ -111,8 +111,11 @@ final class AppModel {
 
     /// Sign in with a code from your other device. Nothing opens: no browser, no sheet.
     func signIn(code: String) async {
-        isSigningIn = true
         signInError = nil
+        if code.filter({ $0.isLetter || $0.isNumber }).count < 10 {
+            signInError = t("link_empty"); buzz(.error); return
+        }
+        isSigningIn = true
         defer { isSigningIn = false }
         do {
             let result = try await API(token: nil).redeemLink(code)
@@ -120,9 +123,9 @@ final class AppModel {
             token = result.token
             await reload()
         } catch APIError.network {
-            signInError = t("network")
+            signInError = t("network"); buzz(.error)
         } catch {
-            signInError = t("link_bad")
+            signInError = t("link_bad"); buzz(.error)
         }
     }
 
@@ -140,7 +143,7 @@ final class AppModel {
                                                           callbackURLScheme: Config.callbackScheme,
                                                           preferredBrowserSession: .shared)
             guard let code = SignIn.code(from: callback, expecting: request.state) else {
-                signInError = t("signin_failed"); return
+                signInError = t("signin_failed"); buzz(.error); return
             }
             let result = try await API(token: nil).exchange(code: code, verifier: request.verifier)
             Keychain.save(result.token)
@@ -149,9 +152,9 @@ final class AppModel {
         } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
             // You closed the sheet: nothing to report.
         } catch APIError.network {
-            signInError = t("network")
+            signInError = t("network"); buzz(.error)
         } catch {
-            signInError = t("signin_failed")
+            signInError = t("signin_failed"); buzz(.error)
         }
     }
 
