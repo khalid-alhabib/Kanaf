@@ -28,7 +28,8 @@ final class Lisan {
         sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil)
     }
 
-    var count: Int { Int(query("SELECT COUNT(*) FROM roots", []) { sqlite3_column_int($0, 0) }.first ?? 0) }
+    /// Counted once: COUNT(*) reads the whole 57 MB file, and entry(day:) used to do it on every lookup.
+    lazy var count: Int = Int(query("SELECT MAX(day) + 1 FROM roots", []) { sqlite3_column_int($0, 0) }.first ?? 0)
 
     /// Day 0 was 3 December 2026 (كنف). One root a day, through the whole dictionary.
     static var todayIndex: Int {

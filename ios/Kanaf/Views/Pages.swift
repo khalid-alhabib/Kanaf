@@ -237,7 +237,10 @@ struct SettingsPage: View {
                             .font(KFont.text(17, model.lang))
                     }
                     .onDelete { offsets in
+                        // Take the rows out right away, as the list expects (waiting for the server crashed it),
+                        // then tell the server. If it refuses, the next reload puts them back.
                         let names = offsets.compactMap { model.home?.habits[$0].name }
+                        model.home?.habits.remove(atOffsets: offsets)
                         Task { for name in names { await model.changeHabit("remove", name: name) } }
                     }
                     Button { addingHabit = true } label: {

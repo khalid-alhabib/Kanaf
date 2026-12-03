@@ -5,7 +5,7 @@ struct HomeState: Decodable {
     let me: String?
     let players: [PlayerSummary]
     let score: [Int]
-    let habits: [Habit]
+    var habits: [Habit]          // var: removing a habit updates the list at once
     let feed: [FeedItem]
     let nudges: [Nudge]
     let review: Review?

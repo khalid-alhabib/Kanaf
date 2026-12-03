@@ -49,7 +49,7 @@ struct MainTabs: View {
         }
         #endif
         .task {
-            if model.home == nil { await model.reload() }
+            await model.reload()          // always: the saved copy on screen is only for a fast start
             // Ask once for the nightly reminder, then schedule it.
             if !UserDefaults.standard.bool(forKey: "askedReminders") {
                 UserDefaults.standard.set(true, forKey: "askedReminders")

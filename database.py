@@ -8,6 +8,8 @@ The rest of the app doesn't know or care which one is in use.
 """
 import os
 import sqlite3
+import threading
+import time
 from contextlib import contextmanager
 
 import clock
@@ -23,18 +25,56 @@ if os.environ.get("VERCEL") and not USE_POSTGRES:
     )
 
 
+_local = threading.local()
+IDLE_CHECK = 120   # seconds; after this long unused, check the kept connection still works before using it
+
+
+def _postgres():
+    """One Postgres connection per worker thread, kept between requests.
+    Opening a connection to Neon costs a secure handshake over the internet; the home screen used to open
+    eight or more of them, one after another. Now they reuse one."""
+    import psycopg
+    from psycopg.rows import dict_row
+    conn = getattr(_local, "conn", None)
+    if conn is not None and not conn.closed:
+        if time.monotonic() - getattr(_local, "used", 0) < IDLE_CHECK:
+            return conn
+        try:
+            conn.execute("SELECT 1")
+            conn.commit()
+            return conn
+        except Exception:
+            try:
+                conn.close()
+            except Exception:
+                pass
+    conn = psycopg.connect(config.DATABASE_URL, row_factory=dict_row)
+    _local.conn = conn
+    return conn
+
+
 @contextmanager
 def connect():
-    """Open the database, hand it to the caller, then save and close it.
+    """Hand the caller the database, then save. Postgres keeps its connection open for the next call.
 
     Usage:
         with connect() as conn:
             run(conn, "SELECT ...")
     """
     if USE_POSTGRES:
-        import psycopg
-        from psycopg.rows import dict_row
-        conn = psycopg.connect(config.DATABASE_URL, row_factory=dict_row)
+        conn = _postgres()
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                _local.conn = None          # broken: the next call opens a fresh one
+            raise
+        finally:
+            _local.used = time.monotonic()
+        return
     else:
         conn = sqlite3.connect(config.SQLITE_PATH)
         conn.row_factory = sqlite3.Row  # rows behave like dicts: row["player"]

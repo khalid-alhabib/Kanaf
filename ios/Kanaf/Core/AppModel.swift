@@ -42,9 +42,18 @@ final class AppModel {
         // Testing only: KANAF_DEBUG_TOKEN skips sign-in in the Simulator. Never in release builds.
         leavingHabit = ProcessInfo.processInfo.environment["KANAF_LEAVING"]   // preview the quit moment
         if let name = ProcessInfo.processInfo.environment["KANAF_LIGHT"] { celebration = Sayings.memorisation(name) }
-        if let debugToken = ProcessInfo.processInfo.environment["KANAF_DEBUG_TOKEN"] { token = debugToken; return }
+        if let debugToken = ProcessInfo.processInfo.environment["KANAF_DEBUG_TOKEN"] { token = debugToken; showSaved(); return }
         #endif
         token = Keychain.load()
+        showSaved()
+    }
+
+    /// Open at once with what the phone last saw; reload() replaces it a moment later.
+    private func showSaved() {
+        guard token != nil else { return }
+        home = API.savedState()
+        stats = API.savedStats()
+        if let names = home?.names { Strings.displayNames = names }
     }
 
     func t(_ key: String, _ args: CVarArg...) -> String {
@@ -104,6 +113,8 @@ final class AppModel {
         Keychain.delete()
         token = nil
         home = nil
+        stats = nil
+        Snapshot.clear()
         photos = [:]
         await Reminders.reschedule(loggedToday: true, streak: 0, lang: lang, cancelAll: true)
     }

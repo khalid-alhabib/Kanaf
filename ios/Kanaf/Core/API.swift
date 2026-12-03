@@ -16,6 +16,16 @@ enum APIError: LocalizedError {
 }
 
 /// Talks to the Kanaf server. Every request carries "Authorization: Bearer <token>".
+/// Last answers from the server, kept in this app's own caches folder (never shared, cleared on sign-out).
+enum Snapshot {
+    private static func url(_ name: String) -> URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("kanaf-\(name).json")
+    }
+    static func save(_ data: Data, as name: String) { try? data.write(to: url(name), options: [.atomic, .completeFileProtection]) }
+    static func load(_ name: String) -> Data? { try? Data(contentsOf: url(name)) }
+    static func clear() { for name in ["state", "stats"] { try? FileManager.default.removeItem(at: url(name)) } }
+}
+
 struct API {
     var token: String?
 
@@ -88,12 +98,22 @@ struct API {
     // MARK: Data
 
     func state() async throws -> HomeState {
-        try Self.decoder.decode(HomeState.self, from: try await send("api/app/state"))
+        let data = try await send("api/app/state")
+        let state = try Self.decoder.decode(HomeState.self, from: data)
+        Snapshot.save(data, as: "state")
+        return state
     }
 
     func stats() async throws -> Stats {
-        try JSONDecoder().decode(Stats.self, from: try await send("api/stats"))
+        let data = try await send("api/stats")
+        let stats = try JSONDecoder().decode(Stats.self, from: data)
+        Snapshot.save(data, as: "stats")
+        return stats
     }
+
+    /// The last home screen and charts saved on this phone, shown at once while fresh ones load.
+    static func savedState() -> HomeState? { Snapshot.load("state").flatMap { try? decoder.decode(HomeState.self, from: $0) } }
+    static func savedStats() -> Stats? { Snapshot.load("stats").flatMap { try? JSONDecoder().decode(Stats.self, from: $0) } }
 
     /// message: your own words; nil sends a random line of poetry.
     func nudge(message: String? = nil) async throws {
