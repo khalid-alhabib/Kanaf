@@ -41,6 +41,7 @@ struct KanafApp: App {
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize   // the iPhone's Text Size: redraw when it changes
 
     var body: some View {
         Group {
@@ -50,6 +51,7 @@ struct RootView: View {
                 SignInView()
             }
         }
+        .id(textSize)          // both languages resize together
         .background(Palette.paper.ignoresSafeArea())
         .overlay(alignment: .bottom) { Toast() }
         .overlay(alignment: .bottom) { Confetti(trigger: model.confetti).padding(.bottom, 120) }

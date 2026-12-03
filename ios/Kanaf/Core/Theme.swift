@@ -89,16 +89,22 @@ enum KFont {
 
     static func logo(_ size: CGFloat) -> Font { .custom("ArefRuqaa-Bold", fixedSize: size) }
 
+    /// One size rule for both languages: Kanaf's text-size bar, then the iPhone's own Text Size setting.
+    /// (Arabic used to follow the iPhone setting and English didn't, so they drifted apart.)
+    private static func sized(_ size: CGFloat, _ style: UIFont.TextStyle) -> CGFloat {
+        UIFontMetrics(forTextStyle: style).scaledValue(for: size * scale)
+    }
+
     static func title(_ size: CGFloat, _ lang: Lang) -> Font {
-        let size = size * scale
-        return lang.isArabic ? .custom("ArefRuqaa-Bold", size: size * 1.05, relativeTo: .title)
-                      : .custom("BarlowCondensed-ExtraBold", size: size, relativeTo: .title)
+        let size = sized(size, .title1)
+        return lang.isArabic ? .custom("ArefRuqaa-Bold", fixedSize: size * 1.05)
+                             : .custom("BarlowCondensed-ExtraBold", fixedSize: size)
     }
 
     static func text(_ size: CGFloat, _ lang: Lang, bold: Bool = false) -> Font {
-        let size = size * scale
-        return lang.isArabic ? .custom(bold ? "IBMPlexSansArabic-SemiBold" : "IBMPlexSansArabic-Medium", size: size, relativeTo: .body)
-                      : .system(size: size, weight: bold ? .semibold : .regular)
+        let size = sized(size, .body)
+        return lang.isArabic ? .custom(bold ? "IBMPlexSansArabic-SemiBold" : "IBMPlexSansArabic-Medium", fixedSize: size)
+                             : .system(size: size, weight: bold ? .semibold : .regular)
     }
 
     static func number(_ size: CGFloat) -> Font { .custom("BarlowCondensed-ExtraBold", fixedSize: size * scale) }
