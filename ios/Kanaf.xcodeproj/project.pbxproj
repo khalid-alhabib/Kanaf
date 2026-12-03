@@ -21,6 +21,7 @@
 		47034B74E8382ACF103D7CED /* ArefRuqaa-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8D125A098D19B28E86F1D803 /* ArefRuqaa-Regular.ttf */; };
 		49BDBFFA8B70E37C0C3C0D66 /* WidgetShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF87AF5CC108678066FEEE96 /* WidgetShare.swift */; };
 		4A7A5AE261CED211FDEC420D /* Palm.swift in Sources */ = {isa = PBXBuildFile; fileRef = B085C0DCC819CC65CF5D6785 /* Palm.swift */; };
+		4B30D1FF44385230AB906261 /* CameraPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA64DA841C906625BF669449 /* CameraPicker.swift */; };
 		500B57A92B33C8745EC88A19 /* SafetyNumber.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5E7C4C6F2AB71D180DB1F25 /* SafetyNumber.swift */; };
 		544CEB802D24FC7257AEBF1E /* KanafWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FB62339A1C5569DFD9E43635 /* KanafWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		590DFA700BC81391963E1E3B /* ArefRuqaa-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CE24A652E8609C7A14CEB0D6 /* ArefRuqaa-Bold.ttf */; };
@@ -145,6 +146,7 @@
 		D4C1FB6205F9871DD4963572 /* Reminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminders.swift; sourceTree = "<group>"; };
 		E2F48A0EF36A2CAEBD1E6802 /* SignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignIn.swift; sourceTree = "<group>"; };
 		EA164272217F8D249D65B2D0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		EA64DA841C906625BF669449 /* CameraPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPicker.swift; sourceTree = "<group>"; };
 		F3C8F5C00CD462645332D5F7 /* Sayings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sayings.swift; sourceTree = "<group>"; };
 		F5E0426057C54BF54BFE6713 /* lisan.sqlite */ = {isa = PBXFileReference; lastKnownFileType = file; path = lisan.sqlite; sourceTree = "<group>"; };
 		FB62339A1C5569DFD9E43635 /* KanafWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KanafWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -183,6 +185,7 @@
 		53BA29E5B46499535BA0AB7C /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				EA64DA841C906625BF669449 /* CameraPicker.swift */,
 				8256495B5725CA68B940722A /* Confetti.swift */,
 				C1B9155AB1F08CD128BF8545 /* Dates.swift */,
 				AD323D0879C9E78F9842161B /* E2ENote.swift */,
@@ -429,6 +432,7 @@
 			files = (
 				0A204B589FD0CC57A9209054 /* API.swift in Sources */,
 				98C9DED43355DD8DC3DC0570 /* AppModel.swift in Sources */,
+				4B30D1FF44385230AB906261 /* CameraPicker.swift in Sources */,
 				FADA665E9080C27A5ECFA56B /* Confetti.swift in Sources */,
 				2871BCE268C40D4DC70FC347 /* Config.swift in Sources */,
 				FD0C22E36C5AC51A7B19BEC8 /* Dates.swift in Sources */,

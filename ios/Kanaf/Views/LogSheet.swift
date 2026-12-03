@@ -10,6 +10,10 @@ struct LogSheet: View {
     @State private var note = ""
     @State private var pickedItem: PhotosPickerItem?
     @State private var photo: UIImage?
+    @State private var choosingSource = false
+    @State private var showCamera = false
+    @State private var showLibrary = false
+    @State private var cameraDenied = false
     @State private var saving = false
 
     private var colorway: Colorway {
@@ -71,6 +75,30 @@ struct LogSheet: View {
         .onAppear { if habit == nil { habit = home.habits.first } }
         .sensoryFeedback(.selection, trigger: habit)
         .sensoryFeedback(.impact(weight: .light), trigger: photo != nil) { _, new in new }
+        // Camera or Photos. The camera asks permission; Photos uses Apple's private picker, which needs none:
+        // Kanaf only ever gets the one photo you choose, never your library.
+        .confirmationDialog(model.t("add_photo"), isPresented: $choosingSource, titleVisibility: .visible) {
+            if CameraPicker.available {
+                Button(model.t("photo_camera")) {
+                    Task {
+                        if await CameraPicker.permission() { showCamera = true } else { cameraDenied = true; model.buzz(.warning) }
+                    }
+                }
+            }
+            Button(model.t("photo_library")) { showLibrary = true }
+        }
+        .photosPicker(isPresented: $showLibrary, selection: $pickedItem, matching: .images)
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraPicker(image: $photo).ignoresSafeArea()
+        }
+        .alert(model.t("camera_off"), isPresented: $cameraDenied) {
+            Button(model.t("open_settings")) {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+            Button(model.lang.isArabic ? "إلغاء" : "Cancel", role: .cancel) {}
+        } message: {
+            Text(model.t("camera_off_body"))
+        }
         .onChange(of: pickedItem) { _, item in
             Task {
                 if let data = try? await item?.loadTransferable(type: Data.self) { photo = UIImage(data: data) }
@@ -108,7 +136,7 @@ struct LogSheet: View {
 
     private var photoPicker: some View {
         HStack(spacing: 12) {
-            PhotosPicker(selection: $pickedItem, matching: .images) {
+            Button { choosingSource = true } label: {
                 HStack {
                     Image(systemName: "camera")
                     Text(photo == nil ? model.t("add_photo") : model.t("change_photo"))
