@@ -213,7 +213,6 @@ struct SettingsPage: View {
     @State private var linkCode: String?
 
 
-    @AppStorage("mathFacts") private var mathFacts = false   // for math lovers; off for everyone else
 
     /// حجم الخط: a small A, a bar, a large A. Text everywhere follows as you slide.
     private struct TextSizeBar: View {
@@ -248,10 +247,6 @@ struct SettingsPage: View {
                         Label(model.lang.isArabic ? "المصادر" : "Sources", systemImage: "books.vertical")
                     }
                     TextSizeBar()
-                    Toggle(isOn: $mathFacts) {
-                        Label(model.lang.isArabic ? "حقائق رياضية" : "Math facts", systemImage: "function")
-                    }
-                    .tint(AyahGreen.green)
                     Picker(selection: Binding(get: { model.theme }, set: { model.theme = $0 })) {
                         ForEach(AppModel.Theme.allCases, id: \.self) { mode in
                             Text(model.t("theme_\(mode.rawValue)")).tag(mode)

@@ -4,15 +4,12 @@ import SwiftUI
 /// Numbers: two simple charts, and a math fact for those who turn them on in Settings.
 struct NumbersPage: View {
     @Environment(AppModel.self) private var model
-    @State private var fact = MathFacts.random()
-    @AppStorage("mathFacts") private var mathFacts = false   // turned on in Settings
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
                     JiranBar()
-                    if mathFacts { factCard }
                     if let stats = model.stats {
                         panel(model.t("whos_ahead"), model.t("race_sub")) { race(stats) }
                         panel(model.t("habits_title"), model.t("habits_sub")) { habits(stats) }
@@ -29,30 +26,6 @@ struct NumbersPage: View {
             .refreshable { await model.refreshAll() }
         }
         .task { await model.loadStats() }
-        .onAppear { withAnimation(.spring) { fact = MathFacts.random() } }   // a new fact every visit
-    }
-
-    private var factCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Label(fact.tag, systemImage: ["Data": "chart.bar.xaxis", "Stats": "chart.bar", "Lin Alg": "square.grid.3x3"][fact.tag] ?? "function")
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(.quaternary, in: Capsule())
-                Spacer()
-                Button {
-                    withAnimation(.spring) { fact = MathFacts.random() }
-                } label: { Image(systemName: "arrow.triangle.2.circlepath") }
-                .accessibilityLabel(model.lang.isArabic ? "حقيقة أخرى" : "Another fact")
-            }
-            Text(model.lang.isArabic ? fact.ar : fact.en)
-                .font(KFont.text(17, model.lang, bold: true))
-                .fixedSize(horizontal: false, vertical: true)
-                .id(fact.en)
-                .transition(.push(from: .bottom))
-        }
-        .padding(18)
-        .kanafGlass(in: RoundedRectangle(cornerRadius: 24))
     }
 
     private func panel<C: View>(_ title: String, _ sub: String, @ViewBuilder _ content: () -> C) -> some View {

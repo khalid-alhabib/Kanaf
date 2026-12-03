@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		0A204B589FD0CC57A9209054 /* API.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE873E37D72F2FC436CB76D8 /* API.swift */; };
-		0A9B37EC3ED8CE2E7FDE7CE9 /* MathFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32E456A2527D1F2E2F6C8516 /* MathFacts.swift */; };
 		0D93F8348B6B0E1B3BFE3FD9 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A1661FBF32761EEBD2FA83C /* Strings.swift */; };
 		1011F4894B9A49BD201CA445 /* MainTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA66D0004AA17579E778BF6 /* MainTabs.swift */; };
 		13E970EEF03AB4633D6445F1 /* Lisan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25FE65C58D44CDC44A8BFA03 /* Lisan.swift */; };
@@ -101,7 +100,6 @@
 		26D6F9E65684C0AF6902BBAC /* Kanaf.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Kanaf.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2879CB6EA6E0C538DBF243D0 /* EveryButtonTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveryButtonTests.swift; sourceTree = "<group>"; };
 		2D18FDE0910EBF57C9632709 /* Sources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources.swift; sourceTree = "<group>"; };
-		32E456A2527D1F2E2F6C8516 /* MathFacts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MathFacts.swift; sourceTree = "<group>"; };
 		35C95AC12BF85D6DA9C7DFF2 /* SuccessHaptic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuccessHaptic.swift; sourceTree = "<group>"; };
 		37569FDB5EEA8431C47545BF /* JiranBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JiranBar.swift; sourceTree = "<group>"; };
 		3C73742219C68C270ECCEDB4 /* LanguageTextField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageTextField.swift; sourceTree = "<group>"; };
@@ -229,7 +227,6 @@
 				BB68A0C28D9DDCADF79AFF3C /* Keychain.swift */,
 				C172EAAEE5ADEEABA406C64E /* Learned.swift */,
 				25FE65C58D44CDC44A8BFA03 /* Lisan.swift */,
-				32E456A2527D1F2E2F6C8516 /* MathFacts.swift */,
 				0A942EA8BFA5F4844138E2AB /* Models.swift */,
 				C77C01D3E13551086F2AC6B1 /* Poetry.swift */,
 				D4C1FB6205F9871DD4963572 /* Reminders.swift */,
@@ -447,7 +444,6 @@
 				13E970EEF03AB4633D6445F1 /* Lisan.swift in Sources */,
 				ED739D4D8DE1254A1A74C6C9 /* LogSheet.swift in Sources */,
 				1011F4894B9A49BD201CA445 /* MainTabs.swift in Sources */,
-				0A9B37EC3ED8CE2E7FDE7CE9 /* MathFacts.swift in Sources */,
 				25422D5460504870FF60FA72 /* Models.swift in Sources */,
 				34DDD8A3120C7CE30632F8E3 /* Neighbourhood.swift in Sources */,
 				9C9C47B18862609EB097EB53 /* NumbersPage.swift in Sources */,
