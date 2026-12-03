@@ -210,6 +210,9 @@ struct SettingsPage: View {
                 Section {
                     Button(model.t("language")) { model.lang = model.lang.isArabic ? .en : .ar }
                     Button(model.lang.isArabic ? "عرض الجولة مرة أخرى" : "Show the tour again") { Intro.reset() }
+                    NavigationLink { SourcesView() } label: {
+                        Label(model.lang.isArabic ? "المصادر" : "Sources", systemImage: "books.vertical")
+                    }
                     Toggle(isOn: $mathFacts) {
                         Label(model.lang.isArabic ? "حقائق رياضية" : "Math facts", systemImage: "function")
                     }

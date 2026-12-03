@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanaf</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <meta name="color-scheme" content="light dark">
+</head>
+<body class="login-page">
+  <main class="login sources">
+    <div class="login-lid"></div>
+    <h1>{{ t('sources') }}</h1>
+    <dl>
+      {% for ar, en, body_ar, body_en in sources %}
+      <dt>{{ ar if lang == 'ar' else en }}</dt>
+      <dd>{{ body_ar if lang == 'ar' else body_en }}</dd>
+      {% endfor %}
+    </dl>
+    <p class="sub"><a href="{{ url_for('static', filename='fonts/aref-ruqaa-OFL.txt') }}">OFL</a> ·
+      <a href="{{ url_for('home') }}">{{ t('back') }}</a></p>
+  </main>
+</body>
+</html>

@@ -72,6 +72,10 @@ def player_summary(player, logs):
         "streak": streak,
         "best": best,
         "freezes": freezes,
+        # missed exactly one day (yesterday) and not written yet today: don't let it become two
+        "missed_one": (clock.today() not in active_days(player, logs)
+                       and clock.today() - ONE_DAY not in active_days(player, logs)
+                       and clock.today() - 2 * ONE_DAY in active_days(player, logs)),
         # a freeze saved your streak yesterday or the day before: say so
         "just_frozen": bool(frozen) and frozen[-1] >= clock.today() - 2 * ONE_DAY,
         "done_today": clock.today() in active_days(player, logs),

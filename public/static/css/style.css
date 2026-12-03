@@ -383,3 +383,11 @@ textarea { width: 100%; }
 .nudge-form { display:flex; flex-direction:column; gap:8px; }
 .nudge-form input { font:inherit; font-size:15px; padding:10px 12px; border-radius:12px; border:1px solid var(--rule, #d9d4e3); background:var(--surface, #fff); color:inherit; }
 .nudge-message { font-size:18px; font-weight:600; margin:6px 0 0; }
+
+/* Missed one day, and the sources page */
+.missed-one { font-weight:600; }
+.missed-one small { display:block; font-weight:400; opacity:.7; font-size:12px; }
+.sources-link { text-align:center; font-size:13px; opacity:.7; margin:32px 0 8px; }
+.sources dl { text-align:start; margin:8px 0 16px; }
+.sources dt { font-weight:700; margin-top:14px; }
+.sources dd { margin:2px 0 0; opacity:.8; font-size:14px; line-height:1.5; }

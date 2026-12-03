@@ -67,6 +67,18 @@ struct PlayerCard: View {
             }
             .font(KFont.text(14, model.lang))
 
+            if isMe, player.missedOne == true {
+                // "Never miss twice": James Clear's idea, in our own words, credited.
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(model.lang.isArabic ? "فاتك يوم؟ لا بأس، المهم ألّا يصير يومين." : "Missed a day? That's fine. Just don't let it become two.",
+                          systemImage: "arrow.uturn.forward")
+                        .font(KFont.text(16, model.lang, bold: true))
+                        .foregroundStyle(colorway.text)
+                    Text(model.lang.isArabic ? "فكرة من كتاب «العادات الذرية» لجيمس كلير" : "An idea from Atomic Habits by James Clear")
+                        .font(.caption).foregroundStyle(Palette.muted)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
             if isMe {
                 BigButton(title: model.t("log_it"), colorway: colorway, action: onLog)
                     .padding(.top, 6)

@@ -123,7 +123,7 @@ SIGN_IN_ENABLED = bool(config.SETUP_CODE)
 OPEN_ENDPOINTS = {"login", "logout", "static", "cron_remind",
                   "passkey_register_options", "passkey_register_verify",
                   "passkey_login_options", "passkey_login_verify", "set_language",
-                  "app_token", "link_redeem", "app_link_redeem"}
+                  "app_token", "link_redeem", "app_link_redeem", "sources_page"}
 
 
 def hash_secret(text):
@@ -592,6 +592,13 @@ def nudges_for(player):
         found.append({"from": n["from_player"], "created_at": n["created_at"], "message": n.get("message"),
                       "verse": {k: verse[k] for k in ("first", "second", "poet")}})
     return found
+
+
+@app.route("/sources")
+def sources_page():
+    """Where everything comes from: public-domain texts, credited ideas, licensed fonts and code."""
+    import sources
+    return render_template("sources.html", sources=sources.SOURCES)
 
 
 @app.route("/nudge", methods=["POST"])

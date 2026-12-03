@@ -57,6 +57,8 @@ def check_for_slackers(ignore_hour=False):
         message = i18n.t_in(code, "slack_body", name=name)
         if summary["streak"] and not summary["freezes"]:   # a freeze would save it, so don't warn
             message += i18n.t_in(code, "slack_streak", n=summary["streak"])
+        if summary["missed_one"]:                   # yesterday was missed: don't let it become two
+            message += "\n" + i18n.t_in(code, "missed_one")
         message += "\n\n" + poetry.as_text(poetry.pick("effort"))
         send(i18n.t_in(code, "slack_title", name=name), message, ["eyes"])
         called_out.append(player)
