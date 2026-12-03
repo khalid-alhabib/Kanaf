@@ -119,7 +119,7 @@ struct LogSheet: View {
                 .background(Palette.surface.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.rule, style: StrokeStyle(lineWidth: 1.5, dash: [5])))
             }
-            Text(model.t("photo_e2e")).font(KFont.text(13, model.lang)).foregroundStyle(.secondary)
+            E2ENote()
             if let photo {
                 Image(uiImage: photo)
                     .resizable().scaledToFill()

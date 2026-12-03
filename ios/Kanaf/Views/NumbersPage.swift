@@ -11,6 +11,7 @@ struct NumbersPage: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    JiranBar()
                     if mathFacts { factCard }
                     if let stats = model.stats {
                         panel(model.t("whos_ahead"), model.t("race_sub")) { race(stats) }
@@ -81,7 +82,7 @@ struct NumbersPage: View {
         }
         .chartForegroundStyleScale(domain: s.players.map(name), range: s.players.indices.map { Colorway.of(index: $0).base })
         .chartLegend(position: .top, alignment: .leading)
-        .environment(\.layoutDirection, .leftToRight)
+        .environment(\.layoutDirection, .leftToRight)     // graphs read left to right, like all of math today
         .frame(height: 200)
     }
 
@@ -98,6 +99,7 @@ struct NumbersPage: View {
         }
         .chartForegroundStyleScale(domain: s.players.map(name), range: s.players.indices.map { Colorway.of(index: $0).base })
         .chartLegend(position: .top, alignment: .leading)
+        .environment(\.layoutDirection, .leftToRight)     // graphs read left to right, like all of math today
         .frame(height: CGFloat(max(s.habits.names.count, 1)) * 40 + 30)
     }
 }

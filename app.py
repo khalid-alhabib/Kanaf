@@ -157,7 +157,7 @@ SIGN_IN_ENABLED = True
 OPEN_ENDPOINTS = {"login", "logout", "static", "cron_remind",
                   "passkey_register_options", "passkey_register_verify",
                   "passkey_login_options", "passkey_login_verify", "set_language",
-                  "app_token", "link_redeem", "app_link_redeem", "sources_page", "privacy_page"}
+                  "app_token", "link_redeem", "app_link_redeem", "sources_page", "privacy_page", "terms_page"}
 
 
 def hash_secret(text):
@@ -917,6 +917,12 @@ def account_delete_page():
 @app.route("/privacy")
 def privacy_page():
     return render_template("privacy.html")
+
+
+@app.route("/terms")
+def terms_page():
+    """Terms of use (the EULA): Kanaf belongs to its maker alone."""
+    return render_template("terms.html")
 
 
 @app.route("/api/app/nudge", methods=["POST"])

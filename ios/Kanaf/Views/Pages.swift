@@ -11,6 +11,7 @@ struct TodayView: View {
         ScrollView {
             VStack(spacing: 18) {
                 PageHeader(title: model.lang.isArabic ? "اليوم" : "Today")
+                JiranBar()
                 Text(Dates.longToday(model.lang))
                     .font(KFont.text(15, model.lang))
                     .foregroundStyle(Palette.muted)
@@ -63,6 +64,7 @@ struct ProofPage: View {
         ScrollView {
             VStack(spacing: 14) {
                 PageHeader(title: model.t("proof_wall"))
+                JiranBar()
                 if let home = model.home {
                     ProofWall(items: home.feed, habits: home.habits, showTitle: false)
                 }
@@ -205,6 +207,7 @@ struct SayingCard: View {
 
 struct SettingsPage: View {
     @Environment(AppModel.self) private var model
+    @State private var soundsOn = Sounds.on
     @State private var confirmSignOut = false
 
     @State private var addingHabit = false
@@ -245,6 +248,10 @@ struct SettingsPage: View {
                     TextSizeBar()
                     Toggle(isOn: $mathFacts) {
                         Label(model.lang.isArabic ? "حقائق رياضية" : "Math facts", systemImage: "function")
+                    }
+                    .tint(AyahGreen.green)
+                    Toggle(isOn: Binding(get: { soundsOn }, set: { soundsOn = $0; Sounds.on = $0; if $0 { Sounds.play(.chime) } })) {
+                        Label(model.lang.isArabic ? "الأصوات" : "Sounds", systemImage: "speaker.wave.2")
                     }
                     .tint(AyahGreen.green)
                     Button(model.t("reminders_on")) {

@@ -399,3 +399,6 @@ textarea { width: 100%; }
 .groups { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:0 0 12px; }
 .chip-link { padding:6px 14px; border-radius:999px; border:1px solid currentColor; opacity:.6; text-decoration:none; color:inherit; }
 .chip-link.on { opacity:1; font-weight:700; }
+
+/* Graphs always read left to right, in Arabic too: the standard of math today. */
+.chart-box, .heatmaps, .heatmap { direction: ltr; }

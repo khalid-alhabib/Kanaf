@@ -18,14 +18,16 @@
     <h1>{{ t('privacy') }}</h1>
     {% if lang == 'ar' %}
     <dl>
-      <dt>ما نحفظه</dt>
-      <dd>اسمك، والجزء العام من مفتاح المرور (لا كلمة سر)، وسجلاتك وملاحظاتها وصورها، وفئاتك، ولغتك، والتنبيهات بينك وبين جارك.</dd>
-      <dt>من يراه</dt>
-      <dd>أنت وجارك فقط. ملاحظات العادات التي تتركها لا يراها إلا أنت، ولا تُحفظ لها صور.</dd>
+      <dt>من يحفظ بياناتك</dt>
+      <dd>صانع كنف وحده. لا شركاء، ولا جهات أخرى.</dd>
+      <dt>ما أحفظه</dt>
+      <dd>اسمك، والجزء العام من مفتاح المرور (لا كلمة سر)، والمفاتيح العامة لجوالاتك، وسجلاتك، وفئاتك، ولغتك، والتنبيهات بينك وبين جيرانك. ملاحظاتك وصورك لا أحفظها إلا مقفلة.</dd>
       <dt>الملاحظات والصور مشفّرة من طرف إلى طرف</dt>
-      <dd>تُقفل الملاحظة والصورة على جوالك قبل أن تخرجا منه، ولا يفتحهما إلا جوالك وجوال جارك في هذه المجموعة (وملاحظات العادات التي تتركها لا يفتحها إلا جوالك). تُصنع المفاتيح داخل شريحة الأمان في الآيفون ولا تخرج منها. الخادم يحفظ بايتات مقفلة لا يستطيع فتحها، ولا نحن. ولكل صورة مفتاح يُستعمل مرة ثم يُحذف، فلو سُرقت مفاتيح جوال لاحقًا لم تُفتح بها الصور القديمة.</dd>
-      <dt>ما لا نفعله</dt>
-      <dd>لا إعلانات، ولا متتبّعات، ولا أدوات تحليل، ولا بيع بيانات. ولا نشاركها مع أحد.</dd>
+      <dd>تُقفل على جوالك قبل أن تخرج منه، ولا يفتحها إلا جوالك وجوال جارك في تلك المجموعة (وملاحظات العادات التي تتركها لا يفتحها إلا جوالك). المفاتيح تُصنع داخل شريحة الأمان في الآيفون ولا تخرج منها. ولكل تسجيل مفتاح يُتلف بعد استعماله، فلو سُرقت مفاتيح جوال لاحقًا لم تُفتح بها التسجيلات القديمة. أنا نفسي لا أستطيع فتحها.</dd>
+      <dt>من يرى سجلاتك</dt>
+      <dd>أنت وجارك في كل مجموعة، فقط.</dd>
+      <dt>ما لا أفعله</dt>
+      <dd>لا إعلانات، ولا متتبّعات، ولا أدوات تحليل، ولا بيع بيانات، ولا مشاركتها مع أحد.</dd>
       <dt>أين تُحفظ</dt>
       <dd>على خوادم Vercel وقاعدة بيانات Neon، عبر اتصال مشفّر. معجم لسان العرب محفوظ على جوالك نفسه.</dd>
       <dt>حذف حسابك</dt>
@@ -33,21 +35,23 @@
     </dl>
     {% else %}
     <dl>
-      <dt>What we keep</dt>
-      <dd>Your name, the public half of your passkey (no password), your logs with their notes and photos, your categories, your language, and nudges between you and your جار.</dd>
-      <dt>Who sees it</dt>
-      <dd>Only you and your جار. Notes on habits you're leaving are seen only by you, and never keep a photo.</dd>
+      <dt>Who keeps your data</dt>
+      <dd>Kanaf's maker alone. No partners, no third parties.</dd>
+      <dt>What I keep</dt>
+      <dd>Your name, the public half of your passkey (no password), your phones' public keys, your logs, your categories, your language, and nudges between you and your جيران. Your notes and photos I keep only locked.</dd>
       <dt>Notes and photos are end to end encrypted</dt>
-      <dd>A note and photo are locked on your phone before they leave it, and only your phones and your جار's phones in that group can open them (notes on habits you're leaving, only your own phones). Keys are made inside the iPhone's Secure Enclave and never leave it. The server keeps locked bytes it can't open, and so can't we. Each photo uses a key that is used once and then deleted, so keys stolen from a phone later can't open older photos.</dd>
-      <dt>What we don't do</dt>
-      <dd>No ads, no trackers, no analytics, no selling data. We share it with no one.</dd>
+      <dd>They're locked on your phone before they leave it, and only your phones and your جار's phones in that group can open them (notes on habits you're leaving, only your own phones). Keys are made inside the iPhone's Secure Enclave and never leave it. Each log's key is destroyed after use, so keys stolen from a phone later can't open older logs. I can't open them myself.</dd>
+      <dt>Who sees your logs</dt>
+      <dd>You and your جار in each group, only.</dd>
+      <dt>What I don't do</dt>
+      <dd>No ads, no trackers, no analytics, no selling data, no sharing it with anyone.</dd>
       <dt>Where it lives</dt>
       <dd>On Vercel's servers and a Neon database, over an encrypted connection. The Lisan al-Arab dictionary lives on your phone itself.</dd>
       <dt>Deleting your account</dt>
       <dd>From Settings, any time. Your account and everything in it is deleted for good.</dd>
     </dl>
     {% endif %}
-    <p class="sub"><a href="{{ url_for('home') }}">{{ t('back') }}</a></p>
+    <p class="sub"><a href="{{ url_for('terms_page') }}">{{ t('terms') }}</a> &nbsp; <a href="{{ url_for('privacy_page') }}">{{ t('privacy') }}</a> &nbsp; <a href="{{ url_for('home') }}">{{ t('back') }}</a></p>
   </main>
 </body>
 </html>

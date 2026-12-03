@@ -7,6 +7,7 @@ struct KanafEntry: TimelineEntry {
     let date: Date
     let streak: Int
     let doneToday: Bool
+    var known = true
 }
 
 struct KanafProvider: TimelineProvider {
@@ -18,7 +19,7 @@ struct KanafProvider: TimelineProvider {
         completion(Timeline(entries: [current()], policy: .after(midnight)))
     }
     private func current() -> KanafEntry {
-        KanafEntry(date: .now, streak: WidgetShare.streak, doneToday: WidgetShare.doneToday)
+        KanafEntry(date: .now, streak: WidgetShare.streak, doneToday: WidgetShare.doneToday, known: WidgetShare.known)
     }
 }
 
@@ -32,30 +33,38 @@ struct KanafWidgetView: View {
     var body: some View {
         switch family {
         case .accessoryInline:
-            Label("دوّن · \(entry.streak)", systemImage: flame)
+            if entry.known { Label("دوّن \(entry.streak)", systemImage: flame) } else { Label("دوّن", systemImage: "flame.fill") }
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
-                VStack(spacing: -2) {
-                    Text("\(entry.streak)").font(.system(size: 22, weight: .bold, design: .rounded))
-                        .contentTransition(.numericText())
-                    Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 13))
+                if entry.known {
+                    VStack(spacing: -2) {
+                        Text("\(entry.streak)").font(.system(size: 22, weight: .bold, design: .rounded))
+                            .contentTransition(.numericText())
+                        Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 13))
+                    }
+                } else {
+                    Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 18))
                 }
             }
         case .accessoryRectangular:
             HStack(spacing: 10) {
                 Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 30)).minimumScaleFactor(0.5)
                 Spacer(minLength: 0)
-                Label("\(entry.streak)", systemImage: flame)
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                if entry.known {
+                    Label("\(entry.streak)", systemImage: flame)
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                }
             }
             .environment(\.layoutDirection, .rightToLeft)
         default:
             VStack(spacing: 6) {
                 Text("دوّن").font(.custom("ArefRuqaa-Bold", size: 44)).minimumScaleFactor(0.5)
-                Label("\(entry.streak)", systemImage: flame)
-                    .font(.system(size: 26, weight: .bold, design: .rounded))
-                    .foregroundStyle(entry.doneToday ? .green : .orange)
+                if entry.known {
+                    Label("\(entry.streak)", systemImage: flame)
+                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                        .foregroundStyle(entry.doneToday ? .green : .orange)
+                }
             }
         }
     }
@@ -69,7 +78,7 @@ struct KanafWidget: Widget {
                 .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("دوّن")
-        .description("Your streak · سلسلتك")
+        .description("سلسلتك في كنف")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .systemSmall])
     }
 }

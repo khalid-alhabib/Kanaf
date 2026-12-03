@@ -101,10 +101,11 @@ struct API {
 
     // MARK: Data
 
-    func state() async throws -> HomeState {
+    /// save: keep it as the screen shown at next launch (not for other groups fetched ahead).
+    func state(save: Bool = true) async throws -> HomeState {
         let data = try await send("api/app/state")
         let state = try Self.decoder.decode(HomeState.self, from: data)
-        Snapshot.save(data, as: "state")
+        if save { Snapshot.save(data, as: "state") }
         return state
     }
 

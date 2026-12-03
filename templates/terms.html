@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanaf</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <meta name="color-scheme" content="light dark">
+</head>
+<body class="login-page">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="toast toast-{{ category }}" role="status">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+  <main class="login sources">
+    <div class="login-lid"></div>
+    <h1>{{ t('terms') }}</h1>
+    {% if lang == 'ar' %}
+    <dl>
+      <dt>الملكية</dt>
+      <dd>كنف ملك لصانع كنف وحده: اسمه وشعاره وتصميمه وشيفرته البرمجية وكل ميزاته وأفكاره، ومنها أشجار الكلمات والنخلة وشروح الكلمات والأصوات وكل ما صُنع له. جميع الحقوق محفوظة.</dd>
+      <dt>ما يحق لك</dt>
+      <dd>رخصة شخصية غير تجارية، غير قابلة للنقل، ويمكن إلغاؤها، لاستعمال كنف على أجهزتك. لا تنتقل إليك أي ملكية.</dd>
+      <dt>ما لا يحق لك</dt>
+      <dd>نسخ كنف أو أي جزء منه، أو بيعه، أو تعديله، أو تفكيكه أو الهندسة العكسية له، أو جمع محتواه آليًا، أو صنع تطبيق مشتق منه، أو استعمال اسمه أو شعاره، إلا بإذن مكتوب من صانع كنف.</dd>
+      <dt>محتواك</dt>
+      <dd>ملاحظاتك وصورك لك. تُقفل على جوالك قبل أن تخرج منه، ولا يحفظ الخادم إلا بايتات مقفلة لا يستطيع فتحها.</dd>
+      <dt>ما ليس لصانع كنف</dt>
+      <dd>لسان العرب لابن منظور ملك عام. الآيات والأحاديث ليست ملكًا لأحد. الخطوط مرخّصة برخصة SIL OFL، ومكتبة Chart.js برخصة MIT، والنسخة الرقمية من لسان العرب برخصتها. كلها مذكورة في صفحة المصادر، وتبقى على رخصها.</dd>
+      <dt>متجر التطبيقات</dt>
+      <dd>إن حمّلت كنف من App Store فاتفاقية الترخيص القياسية من Apple تسري أيضًا. هذه الشروط بينك وبين صانع كنف، لا بينك وبين Apple.</dd>
+      <dt>بلا ضمان</dt>
+      <dd>يُقدَّم كنف كما هو. لا يتحمل صانع كنف مسؤولية أي ضرر من استعماله، في حدود ما يسمح به النظام.</dd>
+      <dt>إيقاف الحساب</dt>
+      <dd>يجوز لصانع كنف إيقاف أي حساب يخالف هذه الشروط أو يسيء الاستعمال. ويمكنك حذف حسابك متى شئت من الإعدادات.</dd>
+      <dt>التغييرات والنظام</dt>
+      <dd>قد تتغير هذه الشروط، وتُنشر هنا. تخضع لأنظمة المملكة العربية السعودية.</dd>
+    </dl>
+    {% else %}
+    <dl>
+      <dt>Ownership</dt>
+      <dd>Kanaf belongs to Kanaf's maker alone: its name, logo, design, code, and every feature and idea in it, including the word trees, the Palm, the word explanations, the sounds and everything made for it. All rights reserved.</dd>
+      <dt>What you may do</dt>
+      <dd>Use Kanaf on your own devices, under a personal, non-commercial, non-transferable licence that can be withdrawn. No ownership passes to you.</dd>
+      <dt>What you may not do</dt>
+      <dd>Copy, sell, modify, decompile or reverse engineer Kanaf or any part of it, scrape its content, make an app derived from it, or use its name or logo, without written permission from Kanaf's maker.</dd>
+      <dt>Your content</dt>
+      <dd>Your notes and photos are yours. They're locked on your phone before they leave it, and the server keeps only locked bytes it can't open.</dd>
+      <dt>What isn't Kanaf's maker's</dt>
+      <dd>Lisan al-Arab by Ibn Manzur is in the public domain. Verses and hadith belong to no one. The fonts are under the SIL Open Font License, Chart.js under the MIT licence, and the digital copy of Lisan al-Arab under its own licence. All are listed on the Sources page and stay under their own licences.</dd>
+      <dt>App Store</dt>
+      <dd>If you got Kanaf from the App Store, Apple's Standard EULA also applies. These terms are between you and Kanaf's maker, not Apple.</dd>
+      <dt>No warranty</dt>
+      <dd>Kanaf is provided as it is. Kanaf's maker is not liable for any harm from using it, as far as the law allows.</dd>
+      <dt>Ending accounts</dt>
+      <dd>Kanaf's maker may close any account that breaks these terms or misuses Kanaf. You can delete your account any time in Settings.</dd>
+      <dt>Changes and law</dt>
+      <dd>These terms may change, and the new ones will be posted here. They are governed by the laws of Saudi Arabia.</dd>
+    </dl>
+    {% endif %}
+    <p class="sub"><a href="{{ url_for('terms_page') }}">{{ t('terms') }}</a> &nbsp; <a href="{{ url_for('privacy_page') }}">{{ t('privacy') }}</a> &nbsp; <a href="{{ url_for('home') }}">{{ t('back') }}</a></p>
+  </main>
+</body>
+</html>

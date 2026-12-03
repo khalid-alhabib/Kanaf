@@ -10,6 +10,9 @@ enum WidgetShare {
     private static var store: UserDefaults? { UserDefaults(suiteName: group) }
 
     static var streak: Int { store?.integer(forKey: "streak") ?? 0 }
+    /// False when the app hasn't shared a streak (or can't: an App Group needs a paid developer account).
+    /// The widget then shows only «دوّن», never a made-up 0.
+    static var known: Bool { store?.object(forKey: "streak") != nil }
     static var doneToday: Bool {
         guard let day = store?.string(forKey: "doneDay") else { return false }
         return day == today

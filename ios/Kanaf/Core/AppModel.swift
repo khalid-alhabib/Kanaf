@@ -39,7 +39,11 @@ final class AppModel {
     // "System Haptics" setting. Used where Apple uses them: a choice made, something done, something wrong.
     struct Haptic: Equatable { let kind: SensoryFeedback; let id = UUID() }
     var haptic: Haptic?
-    func buzz(_ kind: SensoryFeedback) { haptic = Haptic(kind: kind) }
+    /// A haptic, with its sound (or a chosen one: logging plays the three-note «done»).
+    func buzz(_ kind: SensoryFeedback, sound: Sounds.Sound? = nil) {
+        haptic = Haptic(kind: kind)
+        if let sound { Sounds.play(sound) } else { Sounds.play(for: kind) }
+    }
     /// «لمسات» hide on one page, picked at random each time the app opens (Today, Proof, Words or Numbers).
     let touchesPage: Int = {
         #if DEBUG
@@ -150,7 +154,7 @@ final class AppModel {
         token = nil
         home = nil
         stats = nil
-        Snapshot.clear()
+        Snapshot.clear(); forgetGroups()
         photos = [:]
         await Reminders.reschedule(loggedToday: true, streak: 0, lang: lang, cancelAll: true)
     }
@@ -166,6 +170,9 @@ final class AppModel {
             Strings.displayNames = state.names
             home = state
             if group != state.group { setGroup(state.group) }
+            groups = state.groups
+            if let g = state.group { savedHomes[g] = state }
+            Task { await fetchOtherGroups() }
             if !keysChecked { keysChecked = true; await E2E.register(api) }
             groupKeys = (try? await api.groupKeys()) ?? groupKeys
             openNotes(state.feed)
@@ -206,7 +213,7 @@ final class AppModel {
             if let me = home?.me, let mine = home?.players.first(where: { $0.name == me }) {
                 message = t("logged", Strings.player(me, lang), mine.streak)
             }
-            buzz(.success)
+            buzz(.success, sound: .done)
             confetti += 1
             if let words = Sayings.memorisation(habit.name) { celebration = words }
             return true
@@ -319,12 +326,31 @@ final class AppModel {
 
     // MARK: Groups of two
 
+    /// Your جيران, kept apart from `home` so the bar stays put while a group loads.
+    var groups: [HomeState.Group] = []
+
+    private func forgetGroups() { groups = []; savedHomes = [:]; savedStats = [:]; savedKeys = [:] }
+
+    /// Fetch the other groups' screens ahead, so switching to one is instant.
+    private func fetchOtherGroups() async {
+        for friend in groups where friend.id != group && savedHomes[friend.id] == nil {
+            if let state = try? await API(token: token, group: friend.id).state(save: false) { savedHomes[friend.id] = state }
+        }
+    }
+
+    /// Each group's last screen, so switching جار shows it at once, then refreshes behind.
+    private var savedHomes: [String: HomeState] = [:]
+    private var savedStats: [String: Stats] = [:]
+    private var savedKeys: [String: [E2E.Bundle]] = [:]
+
     func switchGroup(to partner: String) async {
         guard partner != group else { return }
         buzz(.selection)
+        if let g = group { savedHomes[g] = home; savedStats[g] = stats; savedKeys[g] = groupKeys }
         setGroup(partner)
-        stats = nil
-        groupKeys = []
+        home = savedHomes[partner]      // never another group's screen, even for a moment
+        stats = savedStats[partner]
+        groupKeys = savedKeys[partner] ?? []
         await reload()
         await loadStats()
     }
@@ -364,7 +390,7 @@ final class AppModel {
             E2E.forget()
             setGroup(nil)
             Keychain.delete(); token = nil; home = nil; stats = nil
-            Snapshot.clear(); photos = [:]
+            Snapshot.clear(); forgetGroups(); photos = [:]
             await Reminders.reschedule(loggedToday: true, streak: 0, lang: lang, cancelAll: true)
         } catch { handle(error) }
     }
