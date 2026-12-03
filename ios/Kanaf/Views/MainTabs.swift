@@ -10,7 +10,11 @@ struct MainTabs: View {
     @State private var tab = 0
     #endif
 
+    #if DEBUG
+    @State private var showTour = !Intro.toured || ProcessInfo.processInfo.environment["KANAF_TOUR"] != nil
+    #else
     @State private var showTour = !Intro.toured
+    #endif
 
     var body: some View {
         TabView(selection: $tab) {

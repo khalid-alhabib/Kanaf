@@ -58,6 +58,7 @@ struct TourView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var index = 0
+    private var mirrored: Bool { model.lang.isArabic }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -71,11 +72,16 @@ struct TourView: View {
 
             TabView(selection: $index) {
                 ForEach(Array(Intro.tour.enumerated()), id: \.offset) { i, page in
-                    IntroCard(page: page, big: true, active: index == i).tag(i)
+                    IntroCard(page: page, big: true, active: index == i)
+                        .scaleEffect(x: mirrored ? -1 : 1)      // turn each page's text back the right way
+                        .tag(i)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .always))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
+            // The paged view always runs left to right; mirror it in Arabic so the next page
+            // comes from the left and the first dot sits on the right, like turning a book's pages.
+            .scaleEffect(x: mirrored ? -1 : 1)
 
             Button {
                 if index < Intro.tour.count - 1 { withAnimation { index += 1 } } else { finish() }
