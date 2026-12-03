@@ -10,8 +10,13 @@ struct HomeState: Decodable {
     let nudges: [Nudge]
     let review: Review?
     let names: [String: String]
+    let groups: [Group]          // your جيران, up to 3: each is its own group of two
+    let group: String?           // the one you're looking at
+    let maxGroups: Int
 
-    enum CodingKeys: String, CodingKey { case me, players, score, habits, feed, nudges, review, names }
+    struct Group: Decodable, Hashable, Identifiable { let id: String; let name: String }
+
+    enum CodingKeys: String, CodingKey { case me, players, score, habits, feed, nudges, review, names, groups, group, maxGroups }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -23,6 +28,9 @@ struct HomeState: Decodable {
         nudges = try c.decodeIfPresent([Nudge].self, forKey: .nudges) ?? []
         review = try c.decodeIfPresent(Review.self, forKey: .review)
         names = try c.decodeIfPresent([String: String].self, forKey: .names) ?? [:]
+        groups = try c.decodeIfPresent([Group].self, forKey: .groups) ?? []
+        group = try c.decodeIfPresent(String.self, forKey: .group)
+        maxGroups = try c.decodeIfPresent(Int.self, forKey: .maxGroups) ?? 3
     }
 }
 
@@ -89,9 +97,10 @@ struct FeedItem: Decodable, Identifiable {
     let mine: Bool
     let note: String?      // nil for someone else's private log: the server never sends it
     let hasPhoto: Bool
+    var sealed: Bool? = nil   // end-to-end encrypted: only opened on the phones it was sealed for
 
     enum CodingKeys: String, CodingKey {
-        case id, player, habit, createdAt, mine, note, hasPhoto, isPrivate = "private"
+        case id, player, habit, createdAt, mine, note, hasPhoto, sealed, isPrivate = "private"
     }
 }
 

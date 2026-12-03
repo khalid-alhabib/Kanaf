@@ -42,6 +42,7 @@ struct ProofRow: View {
     let emoji: String
     let onDelete: () -> Void
     @State private var image: UIImage?
+    @State private var tried = false
 
     private var colorway: Colorway {
         .of(index: model.home?.players.firstIndex(where: { $0.name == item.player }) ?? 0)
@@ -84,13 +85,17 @@ struct ProofRow: View {
                 Group {
                     if let image {
                         Image(uiImage: image).resizable().scaledToFill()
+                    } else if item.sealed == true && tried {
+                        // Sealed for other phones (sent before this phone joined): it stays locked here.
+                        Palette.empty.overlay(Image(systemName: "lock.fill").foregroundStyle(.secondary))
+                            .accessibilityLabel(model.t("photo_locked"))
                     } else {
                         Palette.empty
                     }
                 }
                 .frame(width: 72, height: 72)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
-                .task { image = await model.photo(for: item.id) }
+                .task { image = await model.photo(for: item); tried = true }
             }
         }
         .padding(12)

@@ -83,25 +83,25 @@ def player_summary(player, logs):
     }
 
 
-def week_score(logs):
+def week_score(logs, players):
     """Days active since Monday, per player — the scoreboard in the middle."""
     today = clock.today()
     monday = today - timedelta(days=today.weekday())
     return [
         sum(1 for d in active_days(p, logs) if monday <= d <= today)
-        for p in config.PLAYERS
+        for p in players
     ]
 
 
-def chart_data(logs, days=30, weeks=12):
+def chart_data(logs, players, habit_names, days=30, weeks=12):
     """All the numbers the charts need, sent to the browser as JSON."""
     today = clock.today()
 
     # 1. Race chart: running total of logs per player over the last `days` days.
     window = [today - timedelta(days=i) for i in range(days - 1, -1, -1)]
-    per_day = {p: Counter(log_date(l) for l in logs if l["player"] == p) for p in config.PLAYERS}
+    per_day = {p: Counter(log_date(l) for l in logs if l["player"] == p) for p in players}
     race = {}
-    for p in config.PLAYERS:
+    for p in players:
         total, line = 0, []
         for d in window:
             total += per_day[p][d]
@@ -113,20 +113,20 @@ def chart_data(logs, days=30, weeks=12):
     heat_days = [start + timedelta(days=i) for i in range((today - start).days + 1)]
     heatmap = {
         p: [{"date": d.isoformat(), "count": per_day[p][d]} for d in heat_days]
-        for p in config.PLAYERS
+        for p in players
     }
 
     # 3. Habit split: how many times each player logged each habit (all time).
     # Every habit that has logs or is current, in the order they were added.
-    habit_names = [h["name"] for h in database.get_habits()]
+    habit_names = list(habit_names)
     habit_names += sorted({l["habit"] for l in logs} - set(habit_names))
     habit_counts = {
         p: [sum(1 for l in logs if l["player"] == p and l["habit"] == h) for h in habit_names]
-        for p in config.PLAYERS
+        for p in players
     }
 
     return {
-        "players": config.PLAYERS,
+        "players": list(players),
         "labels": [d.isoformat() for d in window],  # the browser formats these in its language
         "race": race,
         "heatmap": heatmap,
@@ -140,17 +140,21 @@ REVIEW_START = datetime(2026, 12, 3).date()   # the first two weeks end on 17 De
 REVIEW_DAYS = 14
 
 
-def two_week_review(logs, today=None):
-    """The last finished two weeks, for both players. Shown for the first 2 days after each period ends."""
+def two_week_review(logs, players, paired_at=None, today=None):
+    """The last finished two weeks since you became each other's جوار, for both of you.
+    Shown for the first 2 days after each period ends."""
+    if len(players) < 2:
+        return None
     today = today or clock.today()
-    passed = (today - REVIEW_START).days
+    review_start = datetime.fromisoformat(paired_at).date() if paired_at else REVIEW_START
+    passed = (today - review_start).days
     if passed < REVIEW_DAYS:
         return None
-    end = REVIEW_START + timedelta(days=(passed // REVIEW_DAYS) * REVIEW_DAYS - 1)   # last day of the period
+    end = review_start + timedelta(days=(passed // REVIEW_DAYS) * REVIEW_DAYS - 1)   # last day of the period
     start = end - timedelta(days=REVIEW_DAYS - 1)
     in_period = [l for l in logs if start <= log_date(l) <= end]
     players = []
-    for player in config.PLAYERS:
+    for player in players:
         mine = [l for l in in_period if l["player"] == player]
         days = sorted({log_date(l) for l in mine})
         longest = run = 0
@@ -161,5 +165,5 @@ def two_week_review(logs, today=None):
         players.append({"name": player, "days": len(days), "logs": len(mine), "longest": longest,
                         "top_habit": top[0][0] if top else None})
     return {"start": start.isoformat(), "end": end.isoformat(),
-            "weeks": ((end - REVIEW_START).days + 1) // 7,      # how long you've been each other's جوار
+            "weeks": ((end - review_start).days + 1) // 7,      # how long you've been each other's جوار
             "show": (today - end).days <= 2, "players": players}

@@ -1,5 +1,5 @@
 """
-Kanaf — a two-player habit tracker.
+Kanaf — a habit tracker for groups of two: you and your جار. Up to 3 جيران each, for now.
 
 Locally:   python app.py   then open http://127.0.0.1:5001
 Online:    deployed on Vercel (see README.md)
@@ -98,17 +98,50 @@ def security_headers(response):
         response.headers.setdefault(name, value)
     return response
 
-def habit_emoji():
-    return {h["name"]: h["emoji"] for h in database.get_habits(include_removed=True)}
+def my_partners():
+    """Your جيران (up to 3), looked up once per request."""
+    if "partners" not in g:
+        g.partners = database.partners(current_player()) if current_player() else []
+    return g.partners
 
 
-def private_habits():
-    """Every private category, removed ones too, so their old logs stay private."""
-    return {h["name"] for h in database.get_habits(include_removed=True) if h["private"]}
+def group():
+    """The group of two you're looking at: {"id", "paired_at"} of that جار, or None.
+    Chosen with ?with=<id> on the website, or the X-Kanaf-With header in the app; else your first."""
+    wanted = request.values.get("with") or request.headers.get("X-Kanaf-With")
+    found = my_partners()
+    return next((p for p in found if p["id"] == wanted), found[0] if found else None)
 
 
-def public_habits():
-    return [{"name": h["name"], "emoji": h["emoji"], "private": h["private"]} for h in database.get_habits()]
+def circle():
+    """You, then the جار of the group you're looking at."""
+    if not current_player():
+        return []
+    partner = group()
+    return [current_player()] + ([partner["id"]] if partner else [])
+
+
+def habit_emoji(people=None):
+    """Emoji for each category of these people (yours win if you share a name)."""
+    found = {}
+    for person in reversed(people or circle()):
+        found.update({h["name"]: h["emoji"] for h in database.get_habits(person, include_removed=True)})
+    return found
+
+
+def private_habits(person):
+    """One person's private categories, removed ones too, so their old logs stay private."""
+    return {h["name"] for h in database.get_habits(person, include_removed=True) if h["private"]}
+
+
+def private_pairs(people=None):
+    """"person|habit" for every private category in the circle, to mark private logs."""
+    return {f"{p}|{name}" for p in (people or circle()) for name in private_habits(p)}
+
+
+def public_habits(person=None):
+    person = person or current_player()
+    return [{"name": h["name"], "emoji": h["emoji"], "private": h["private"]} for h in database.get_habits(person)]
 PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 
 database.init_db()
@@ -119,14 +152,13 @@ database.merge_habit_spellings()
 #
 # A passkey is a key pair your phone makes and keeps behind Face ID / a fingerprint.
 # The server only stores the public half, so there's no password to leak or guess.
-# Creating one needs the SETUP_CODE once; after that, signing in is one tap.
-# Each passkey belongs to one player, so you can only press your own button.
+# Anyone can make an account: a name and a passkey. After that, signing in is one tap.
 
-SIGN_IN_ENABLED = bool(config.SETUP_CODE)
+SIGN_IN_ENABLED = True
 OPEN_ENDPOINTS = {"login", "logout", "static", "cron_remind",
                   "passkey_register_options", "passkey_register_verify",
                   "passkey_login_options", "passkey_login_verify", "set_language",
-                  "app_token", "link_redeem", "app_link_redeem", "sources_page"}
+                  "app_token", "link_redeem", "app_link_redeem", "sources_page", "privacy_page"}
 
 
 def hash_secret(text):
@@ -140,13 +172,14 @@ def require_sign_in():
     header = request.headers.get("Authorization", "")
     if header.startswith("Bearer ") and request.endpoint != "cron_remind":
         player = database.player_for_token(hash_secret(header[7:].strip()))
-        if player not in config.PLAYERS:
+        if not database.get_user(player):
             return jsonify(error="signed_out"), 401
-        g.api_player = player
+        g.api_player = g.viewer = player
         return
     if not SIGN_IN_ENABLED or request.endpoint in OPEN_ENDPOINTS:
         return
-    if session.get("player") not in config.PLAYERS:
+    g.viewer = session.get("player")
+    if not database.get_user(session.get("player")):
         if request.path.startswith("/api/"):
             return jsonify(error="signed_out"), 401
         return redirect(url_for("login", next=safe_next(request.full_path)))
@@ -157,7 +190,7 @@ def remember_language():
     """Keep each person's language, so the notifications they get are in it. Writes only on a change."""
     player = getattr(g, "api_player", None) or session.get("player")
     code = i18n.chosen_lang()
-    if player in config.PLAYERS and code and database.get_meta(f"lang:{player}") != code:
+    if player and code and database.get_meta(f"lang:{player}") != code and database.get_user(player):
         database.set_meta(f"lang:{player}", code)
 
 
@@ -201,10 +234,7 @@ def sign_in_as(player):
 def login():
     if not SIGN_IN_ENABLED:
         return redirect(url_for("home"))
-    # Only offer set-up to players who don't have their passkey yet. Once both do, it's gone.
-    taken = database.players_with_passkeys()
-    return render_template("login.html", players=[p for p in config.PLAYERS if p not in taken], guest=config.GUEST,
-                           next_page=safe_next(request.args.get("next")) or "/")
+    return render_template("login.html", next_page=safe_next(request.args.get("next")) or "/")
 
 
 @app.route("/logout")
@@ -215,36 +245,28 @@ def logout():
 
 @app.route("/passkey/register/options", methods=["POST"])
 def passkey_register_options():
-    """Step 1 of creating a passkey: check the setup code, then send the browser a challenge."""
+    """Step 1 of making an account: your name, then a challenge for your phone to make a passkey."""
     data = request.get_json(silent=True) or {}
-    player = data.get("player", "")
-    typed = data.get("setup_code", "")
-    if not SIGN_IN_ENABLED or player not in config.PLAYERS:
-        return jsonify(error=i18n.t("pick_name")), 400
-    if not hmac.compare_digest(typed.encode(), config.SETUP_CODE.encode()):  # safe string compare
-        return jsonify(error=i18n.t("bad_code")), 403
-    if player in database.players_with_passkeys():
-        return jsonify(error=i18n.t("already_set_up", name=i18n.player_label(player))), 403
-    guest_name = None
-    if player == config.GUEST:
-        # The guest names themselves: letters, spaces and . ' - only, up to 24.
-        guest_name = clean_guest_name(data.get("guest_name"))
-        if not guest_name:
-            return jsonify(error=i18n.t("bad_guest_name")), 400
+    name = clean_guest_name(data.get("name"))
+    if not name:
+        return jsonify(error=i18n.t("bad_guest_name")), 400
+    if too_many_signups():
+        return jsonify(error=i18n.t("signup_wait")), 429
+    handle = secrets.token_bytes(16)          # the passkey's user handle: random, never your name
 
     rp_id, _ = relying_party()
     options = webauthn.generate_registration_options(
         rp_id=rp_id,
         rp_name="Kanaf",
-        user_id=player.encode(),
-        user_name=player,
+        user_id=handle,
+        user_name=name,
+        user_display_name=name,
         authenticator_selection=AuthenticatorSelectionCriteria(
             resident_key=ResidentKeyRequirement.REQUIRED,  # lets you sign in without typing a name
             user_verification=UserVerificationRequirement.PREFERRED,
         ),
     )
-    session["register"] = {"player": player, "challenge": bytes_to_base64url(options.challenge),
-                           "guest_name": guest_name}
+    session["register"] = {"name": name, "challenge": bytes_to_base64url(options.challenge)}
     return Response(webauthn.options_to_json(options), mimetype="application/json")
 
 
@@ -266,14 +288,27 @@ def passkey_register_verify():
         app.logger.warning("Passkey registration failed: %s", error)
         return jsonify(error=i18n.t("couldnt_save")), 400
 
-    saved = database.add_passkey(bytes_to_base64url(verified.credential_id), pending["player"],
-                                 verified.credential_public_key, verified.sign_count)
-    if not saved:
-        return jsonify(error=i18n.t("already_set_up", name=i18n.player_label(pending["player"]))), 403
-    if pending.get("guest_name"):
-        database.set_meta("guest_name", pending["guest_name"])
-    sign_in_as(pending["player"])
+    user_id = database.new_user(pending["name"])
+    if not database.add_passkey(bytes_to_base64url(verified.credential_id), user_id,
+                                verified.credential_public_key, verified.sign_count):
+        database.delete_user(user_id)
+        return jsonify(error=i18n.t("couldnt_save")), 400
+    count_signup()
+    sign_in_as(user_id)
     return jsonify(ok=True)
+
+
+SIGNUPS_PER_HOUR = 30      # new accounts, from everyone together: slows down anyone making accounts in bulk
+
+
+def too_many_signups():
+    recent = [t for t in json.loads(database.get_meta("signups") or "[]") if t > now_text(-timedelta(hours=1))]
+    return len(recent) >= SIGNUPS_PER_HOUR
+
+
+def count_signup():
+    recent = [t for t in json.loads(database.get_meta("signups") or "[]") if t > now_text(-timedelta(hours=1))]
+    database.set_meta("signups", json.dumps(recent + [now_text()]))
 
 
 @app.route("/passkey/login/options", methods=["POST"])
@@ -292,7 +327,7 @@ def passkey_login_verify():
     challenge = session.pop("login_challenge", None)
     credential = request.get_json(silent=True) or {}
     saved = database.get_passkey(credential.get("id", ""))
-    if not challenge or not saved or saved["player"] not in config.PLAYERS:
+    if not challenge or not saved or not database.get_user(saved["player"]):
         return jsonify(error=i18n.t("unknown_passkey")), 400
     rp_id, origin = relying_party()
     try:
@@ -317,44 +352,55 @@ def passkey_login_verify():
 
 @app.route("/")
 def home():
-    logs = database.get_logs()
+    people = circle()
+    logs = database.get_logs(people)
+    sealed_ids = database.sealed_log_ids([item["id"] for item in logs[:12]])
     nudges = nudges_for(current_player()) if current_player() else []
     if nudges:
         database.mark_nudges_seen(current_player())  # shown once, then gone
     return render_template(
         "index.html",
-        players=[stats.player_summary(p, logs) for p in config.PLAYERS],
+        players=[stats.player_summary(p, logs) for p in people],
         habits=public_habits(),
-        habit_emoji=habit_emoji(),
-        score=stats.week_score(logs),
-        feed=logs[:12],
-        private_habits=private_habits(),
+        habit_emoji=habit_emoji(people),
+        score=stats.week_score(logs, people),
+        feed=[dict(item, sealed=item["id"] in sealed_ids) for item in logs[:12]],
+        private_habits=private_pairs(people),
+        groups=[{"id": p["id"], "name": i18n.display_name(p["id"])} for p in my_partners()],
+        group_id=people[1] if len(people) > 1 else None,
         today=clock.today(),
         me=current_player(),
         nudges=nudges,
     )
 
 
-def save_log(player, habit, note, photo_file):
+def save_log(player, habit, note, photo_file, sealed=None):
     """Check and save one log, then notify. Shared by the website and the iPhone app.
     Returns (http_status, message_key, streak)."""
     note = (note or "").strip()
-    # Never trust incoming data: check it's one of our players and habits.
-    if player not in config.PLAYERS or habit not in {h["name"] for h in database.get_habits()}:
+    # Never trust incoming data: you log only for yourself, and only your own categories.
+    if not player or player != current_player():
+        return 403, None, 0
+    if habit not in {h["name"] for h in database.get_habits(player)}:
         return 400, None, 0
-    if SIGN_IN_ENABLED and player != current_player():
-        return 403, None, 0  # you can only log for yourself
-    private = habit in private_habits()
-    emoji = habit_emoji().get(habit, "")
+    private = habit in private_habits(player)
+    emoji = habit_emoji([player]).get(habit, "")
     if not note and not private:
         return 400, "note_required", 0
 
     # A private log never keeps a photo, so there is nothing that could expose you.
     photo, mime = (None, None) if private else read_photo(photo_file)
-    database.add_log(player, habit, note[:280], photo, mime)
+    if sealed and private:
+        sealed = None
+    log_id = database.add_log(player, habit, note[:280], photo, mime)
+    if sealed:
+        database.save_sealed_photo(log_id, *sealed)
+        database.mark_has_photo(log_id)
 
-    streak = stats.current_streak(player, database.get_logs())
+    streak = stats.current_streak(player, database.get_logs([player]))
     days = f"Streak: {streak} day{'s' if streak != 1 else ''}"
+    if player not in config.PLAYERS:
+        return 200, "logged", streak    # the shared ntfy channel is only for the first pair; push comes later
     if private:
         # The notification goes to both phones, so it never includes the note.
         notify.send(f"{i18n.display_name(player)} stayed clean today {emoji}",
@@ -368,8 +414,8 @@ def save_log(player, habit, note, photo_file):
 @app.route("/log", methods=["POST"])
 def log():
     form = request.form
-    status, key, streak = save_log(form.get("player", ""), form.get("habit", ""), form.get("note", ""),
-                                   request.files.get("photo"))
+    # The website takes no photos: a photo is sealed on the iPhone, so the server never sees it.
+    status, key, streak = save_log(form.get("player", ""), form.get("habit", ""), form.get("note", ""), None)
     if status in (400, 403) and key is None:
         abort(status)
     if key == "note_required":
@@ -377,7 +423,8 @@ def log():
     else:
         flash(i18n.t("logged", habit=i18n.habit_label(form["habit"]),
                      player=i18n.player_label(form["player"]), n=streak), "ok")
-    return redirect(url_for("home"))  # redirect so refreshing doesn't log twice
+    back = {"with": form.get("with")} if form.get("with") else {}
+    return redirect(url_for("home", **back))  # redirect so refreshing doesn't log twice
 
 
 @app.route("/delete/<int:log_id>", methods=["POST"])
@@ -392,7 +439,7 @@ def delete(log_id):
 
 @app.route("/photo/<int:log_id>")
 def photo(log_id):
-    found = database.get_photo(log_id)
+    found = database.get_photo(log_id, circle())
     if not found:
         abort(404)
     data, mime = found
@@ -464,14 +511,15 @@ def new_link_code(player):
     return f"{code[:5]}-{code[5:]}"
 
 
-def redeem_link_code(typed):
-    """Returns the player the code belongs to, or None. Too many wrong codes locks redeeming for a while."""
+def redeem_link_code(typed, kind="link"):
+    """Returns the person the code belongs to, or None. Too many wrong codes locks redeeming for a while.
+    kind: "link" (sign in on another device) or "invite" (become their جار)."""
     failures = [t for t in json.loads(database.get_meta("link_failures") or "[]") if t > now_text(-timedelta(minutes=15))]
     if len(failures) >= LINK_MAX_FAILURES:
         return None
     code = "".join(ch for ch in (typed or "").upper() if ch in LINK_ALPHABET)
     saved = database.take_app_code(hash_secret(code)) if len(code) == 10 else None
-    if saved and saved["challenge"] == "link" and saved["expires_at"] >= now_text() and saved["player"] in config.PLAYERS:
+    if saved and saved["challenge"] == kind and saved["expires_at"] >= now_text() and database.get_user(saved["player"]):
         return saved["player"]
     database.set_meta("link_failures", json.dumps(failures + [now_text()]))
     return None
@@ -518,36 +566,46 @@ def app_signout():
 @app.route("/api/app/state")
 def app_state():
     """Everything the app's home screen needs, in one go."""
-    me = current_player()
-    logs = database.get_logs()
+    me_id = current_player()
+    people = circle()
+    logs = database.get_logs(people)
     feed = []
-    hidden = private_habits()
+    hidden = private_pairs(people)
+    sealed_ids = database.sealed_log_ids([item["id"] for item in logs[:30]])
     for item in logs[:30]:
-        private = item["habit"] in hidden
-        mine = item["player"] == me
+        private = f"{item['player']}|{item['habit']}" in hidden
+        mine = item["player"] == me_id
         feed.append({
             "id": item["id"], "player": item["player"], "habit": item["habit"],
             "created_at": item["created_at"], "private": private, "mine": mine,
             # A private note is only ever sent to its owner.
             "note": item["note"] if (mine or not private) else None,
             "has_photo": bool(item["has_photo"]) and not private,
+            "sealed": item["id"] in sealed_ids,
         })
     return jsonify(
-        me=me,
-        players=[stats.player_summary(p, logs) for p in config.PLAYERS],
-        score=stats.week_score(logs),
+        me=me_id,
+        players=[stats.player_summary(p, logs) for p in people],
+        score=stats.week_score(logs, people),
         habits=public_habits(),
         feed=feed,
-        nudges=nudges_for(me),
-        review=stats.two_week_review(logs),
-        names={p: i18n.display_name(p) for p in config.PLAYERS},
+        nudges=nudges_for(me_id),
+        review=stats.two_week_review(logs, people, group()["paired_at"] if group() else None),
+        names={p: i18n.display_name(p) for p in people},
+        groups=[{"id": p["id"], "name": i18n.display_name(p["id"])} for p in my_partners()],
+        group=people[1] if len(people) > 1 else None,
+        max_groups=database.MAX_PAIRS,
     )
 
 
 @app.route("/api/app/log", methods=["POST"])
 def app_log():
+    # Photos come only sealed (end to end). A plain "photo" field is ignored.
+    sealed = read_sealed(request.files.get("sealed"), request.form.get("envelopes"))
+    if sealed == "bad":
+        return jsonify(error="sealed_bad"), 400
     status, key, streak = save_log(current_player(), request.form.get("habit", ""),
-                                   request.form.get("note", ""), request.files.get("photo"))
+                                   request.form.get("note", ""), None, sealed)
     if status != 200:
         return jsonify(error=key or "not_allowed"), status
     return jsonify(ok=True, streak=streak)
@@ -565,15 +623,17 @@ def app_delete(log_id):
 NUDGE_GAP = timedelta(minutes=30)
 
 
-def other_player(player):
-    return next((p for p in config.PLAYERS if p != player), None)
+def other_player(player=None):
+    """The جار of the group you're looking at, or None."""
+    partner = group()
+    return partner["id"] if partner else None
 
 
 def send_nudge(sender, message=None):
     """Returns "sent", "wait" (nudged less than 30 minutes ago) or "no".
     message: your own words; without them, a random line of poetry goes instead."""
     message = " ".join((message or "").split())[:200] or None
-    target = other_player(sender)
+    target = other_player()
     if not sender or not target:
         return "no"
     last = database.last_nudge_time(sender)
@@ -581,6 +641,8 @@ def send_nudge(sender, message=None):
         return "wait"
     index = poetry.VERSES.index(poetry.pick("effort"))
     database.add_nudge(sender, target, index, message)
+    if target not in config.PLAYERS:
+        return "sent"          # shown in their app; phone push comes with Apple push notifications
     code = i18n.player_lang(target)              # the nudge reaches the target, in their language
     notify.send(i18n.t_in(code, "nudged_push", sender=i18n.display_name(sender, code), target=i18n.display_name(target, code)),
                 message or poetry.as_text(poetry.VERSES[index]), ["wave"])
@@ -606,13 +668,13 @@ def sources_page():
 
 @app.route("/nudge", methods=["POST"])
 def nudge():
-    me = current_player()
-    result = send_nudge(me, request.form.get("message"))
+    me_id = current_player()
+    result = send_nudge(me_id, request.form.get("message"))
     if result == "sent":
-        flash(i18n.t("nudged", name=i18n.player_label(other_player(me))), "ok")
+        flash(i18n.t("nudged", name=i18n.player_label(other_player(me_id))), "ok")
     elif result == "wait":
         flash(i18n.t("nudge_wait"), "error")
-    return redirect(url_for("home"))
+    return redirect(url_for("home", **{"with": request.form.get("with")} if request.form.get("with") else {}))
 
 
 def clean_guest_name(raw):
@@ -621,35 +683,232 @@ def clean_guest_name(raw):
     return name if re.fullmatch(r"[^\W\d_][\w .'-]{0,23}", name, re.UNICODE) else None
 
 
-def rename_guest(raw):
-    """Either of you can change the friend's name, once they've joined. Returns (ok, message)."""
-    if not database.get_meta("guest_name"):
+def rename_guest(raw, target=None):
+    """What you call one of your جيران. Only you see it. Returns (ok, message)."""
+    target = target or other_player()
+    if target not in {p["id"] for p in my_partners()}:
         return False, i18n.t("rename_wait")
     name = clean_guest_name(raw)
     if not name:
         return False, i18n.t("bad_guest_name")
-    database.set_meta("guest_name", name)
+    database.set_nickname(current_player(), target, name)
     return True, i18n.t("renamed", name=name)
 
 
 @app.route("/api/app/guest-name", methods=["POST"])
 def app_guest_name():
-    ok, message = rename_guest((request.get_json(silent=True) or {}).get("name"))
+    data = request.get_json(silent=True) or {}
+    ok, message = rename_guest(data.get("name"), data.get("with"))
     return (jsonify(ok=True, message=message), 200) if ok else (jsonify(error=message), 400)
 
 
 @app.route("/settings")
 def settings_page():
-    """Kept off the home page: your friend's name."""
-    name = database.get_meta("guest_name")
-    return render_template("settings.html", friend_joined=bool(name), friend_name=name or "")
+    """Kept off the home page: your جيران, invites, and deleting your account."""
+    return render_template("settings.html",
+                           friends=[{"id": p["id"], "name": i18n.display_name(p["id"])} for p in my_partners()],
+                           room=len(my_partners()) < database.MAX_PAIRS, invite=request.args.get("invite"))
 
 
 @app.route("/guest-name", methods=["POST"])
 def guest_name():
-    ok, message = rename_guest(request.form.get("name"))
+    ok, message = rename_guest(request.form.get("name"), request.form.get("with"))
     flash(message, "ok" if ok else "error")
     return redirect(url_for("settings_page"))
+
+
+# ---------- End-to-end encrypted photos ----------
+#
+# Each phone makes its own keys and keeps the private halves in its Keychain. The server gets only:
+#   identity  - a long-term X25519 public key        signing - a long-term Ed25519 public key
+#   spk       - a signed prekey, renewed every week   prekeys - one-time X25519 keys, each used once
+# To send a photo, the phone seals it with a fresh random key (AES-GCM), then wraps that key for every
+# phone in the group of two (both of yours and your جار's): X25519 with a fresh ephemeral key against
+# the phone's identity, signed prekey and a one-time prekey, through HKDF. The envelope is signed.
+# Forward secrecy: the one-time prekey is handed out once and its private half is deleted on the phone
+# after use, and old signed prekeys are deleted too. So someone who later steals a phone's keys, and has
+# every sealed photo the server ever kept, still can't open photos that phone no longer holds.
+
+def b64_key(value, size=32):
+    """A base64 public key of the right length, or None."""
+    try:
+        raw = base64.b64decode(value or "", validate=True)
+    except Exception:
+        return None
+    return value if len(raw) == size else None
+
+
+def valid_device_id(value):
+    return isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_-]{16,64}", value) is not None
+
+
+@app.route("/api/app/e2e/device", methods=["POST"])
+def app_e2e_device():
+    """Register this phone's public keys (or renew its signed prekey), and top up one-time prekeys."""
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    data = request.get_json(silent=True) or {}
+    device_id = data.get("device_id")
+    keys = {k: b64_key(data.get(k)) for k in ("identity", "signing", "spk")}
+    keys["spk_sig"] = b64_key(data.get("spk_sig"), 64)
+    keys["spk_id"] = data.get("spk_id")
+    if not valid_device_id(device_id) or not all(keys.values()) or not isinstance(keys["spk_id"], int):
+        return jsonify(error="keys_bad"), 400
+    try:   # the signed prekey must really be signed by this phone's signing key
+        Ed25519PublicKey.from_public_bytes(base64.b64decode(keys["signing"])).verify(
+            base64.b64decode(keys["spk_sig"]), base64.b64decode(keys["spk"]))
+    except Exception:
+        return jsonify(error="keys_bad"), 400
+    if not database.save_device(device_id, current_player(), keys):
+        return jsonify(error="device_taken"), 409
+    prekeys = [{"id": k["id"], "pub": k["pub"]} for k in (data.get("prekeys") or [])
+               if isinstance(k, dict) and isinstance(k.get("id"), int) and b64_key(k.get("pub"))]
+    return jsonify(ok=True, prekeys=database.add_prekeys(device_id, prekeys))
+
+
+@app.route("/api/app/e2e/device/remove", methods=["POST"])
+def app_e2e_device_remove():
+    database.remove_device((request.get_json(silent=True) or {}).get("device_id"), current_player())
+    return jsonify(ok=True)
+
+
+@app.route("/api/app/e2e/bundles")
+def app_e2e_bundles():
+    """Public keys of every phone in this group of two, to seal a photo for. Each takes a one-time prekey."""
+    return jsonify(devices=database.key_bundles(circle()))
+
+
+@app.route("/api/app/e2e/photo/<int:log_id>")
+def app_e2e_photo(log_id):
+    """The sealed photo and the key wrapped for this phone. Only the phone can open either."""
+    device_id = request.args.get("device", "")
+    if database.device_owner(device_id) != current_player():
+        return jsonify(error="not_yours"), 403
+    found = database.get_sealed_photo(log_id, device_id, circle())
+    if not found:
+        return jsonify(error="no_key"), 404
+    data, envelope = found
+    envelope = json.loads(envelope)
+    sender = database.device_keys(envelope.get("from", ""))   # to check the envelope's signature on the phone
+    return jsonify(data=base64.b64encode(data).decode(), envelope=envelope,
+                   sender_signing=sender["signing"] if sender else None)
+
+
+def read_sealed(file, envelopes_text):
+    """(bytes, {device_id: envelope json}) for a sealed photo, None for none, or "bad".
+    Every envelope must be for a phone in this group of two, and the sender's own phones get one too."""
+    if not file:
+        return None
+    data = file.read()
+    try:
+        envelopes = json.loads(envelopes_text or "")
+    except ValueError:
+        return "bad"
+    if not data or not isinstance(envelopes, dict) or not envelopes or len(envelopes) > 20:
+        return "bad"
+    allowed = set(circle())
+    for device_id, body in envelopes.items():
+        if not isinstance(body, dict) or database.device_owner(device_id) not in allowed or len(json.dumps(body)) > 2000:
+            return "bad"
+    return data, {d: json.dumps(b) for d, b in envelopes.items()}
+
+
+# ---------- Your جار: invite, accept, part ways; and deleting your account ----------
+
+INVITE_LIFETIME = timedelta(days=7)
+
+
+def new_invite():
+    """A code your friend types (or opens as a link) to become your جار. Works once, for 7 days."""
+    code = "".join(secrets.choice(LINK_ALPHABET) for _ in range(10))
+    database.save_app_code(hash_secret(code), current_player(), "invite", now_text(INVITE_LIFETIME))
+    return f"{code[:5]}-{code[5:]}"
+
+
+def accept_invite(typed):
+    """Returns "ok" or the reason it didn't work."""
+    if len(my_partners()) >= database.MAX_PAIRS:
+        return "invite_have_partner"
+    inviter = redeem_link_code(typed, kind="invite")
+    if not inviter or inviter == current_player():
+        return "invite_bad"
+    result = database.pair(current_player(), inviter)
+    return {"ok": "ok", "already": "invite_already", "full": "invite_taken"}.get(result, "invite_bad")
+
+
+@app.route("/api/app/invite", methods=["POST"])
+def app_invite():
+    if len(my_partners()) >= database.MAX_PAIRS:
+        return jsonify(error="invite_have_partner"), 400
+    code = new_invite()
+    return jsonify(code=code, link=url_for("join_page", code=code, _external=True), days=7)
+
+
+@app.route("/api/app/invite/accept", methods=["POST"])
+def app_invite_accept():
+    result = accept_invite((request.get_json(silent=True) or {}).get("code"))
+    return (jsonify(ok=True), 200) if result == "ok" else (jsonify(error=result), 400)
+
+
+@app.route("/api/app/partner/leave", methods=["POST"])
+def app_partner_leave():
+    target = (request.get_json(silent=True) or {}).get("with")
+    if target not in {p["id"] for p in my_partners()}:
+        return jsonify(error="not_yours"), 400
+    database.unpair(current_player(), target)
+    return jsonify(ok=True)
+
+
+@app.route("/api/app/account/delete", methods=["POST"])
+def app_account_delete():
+    """Apple asks that you can delete your account from inside the app. Everything goes, for good."""
+    database.delete_user(current_player())
+    return jsonify(ok=True)
+
+
+@app.route("/join/<code>")
+def join_page(code):
+    """An invite link. After signing in (or making an account), you land here and become their جار."""
+    result = accept_invite(code)
+    flash(i18n.t("invite_joined") if result == "ok" else i18n.t(result), "ok" if result == "ok" else "error")
+    return redirect(url_for("home"))
+
+
+@app.route("/invite", methods=["POST"])
+def invite_page():
+    if len(my_partners()) >= database.MAX_PAIRS:
+        flash(i18n.t("invite_have_partner"), "error")
+        return redirect(url_for("settings_page"))
+    return redirect(url_for("settings_page", invite=new_invite()))
+
+
+@app.route("/invite/accept", methods=["POST"])
+def invite_accept_page():
+    result = accept_invite(request.form.get("code"))
+    flash(i18n.t("invite_joined") if result == "ok" else i18n.t(result), "ok" if result == "ok" else "error")
+    return redirect(url_for("home" if result == "ok" else "settings_page"))
+
+
+@app.route("/partner/leave", methods=["POST"])
+def partner_leave_page():
+    target = request.form.get("with")
+    if target in {p["id"] for p in my_partners()}:
+        database.unpair(current_player(), target)
+    flash(i18n.t("partner_left"), "ok")
+    return redirect(url_for("settings_page"))
+
+
+@app.route("/account/delete", methods=["POST"])
+def account_delete_page():
+    if request.form.get("confirm") != "1":
+        abort(400)
+    database.delete_user(current_player())
+    session.clear()
+    return redirect(url_for("login"))
+
+
+@app.route("/privacy")
+def privacy_page():
+    return render_template("privacy.html")
 
 
 @app.route("/api/app/nudge", methods=["POST"])
@@ -671,8 +930,9 @@ def app_nudges_seen():
 MAX_HABITS = 12
 
 
-def change_habits(action, name, emoji="", private=False):
-    """Returns "ok", or the reason it was refused."""
+def change_habits(action, name, emoji="", private=False, owner=None):
+    """Your own categories. Returns "ok", or the reason it was refused."""
+    owner = owner or current_player()
     name = " ".join((name or "").split())[:30]
     emoji = (emoji or "").strip()[:8] or "⭐️"
     if not name:
@@ -681,13 +941,14 @@ def change_habits(action, name, emoji="", private=False):
         name = habit_names.canonical(name)      # حفظ قرآن، تلاوة، Quran ... are one habit
         if habit_names.leaves_faith(name, leaving=private):
             return "habit_sacred"               # Islam and its practices are never a habit to leave
-        if len(database.get_habits()) >= MAX_HABITS and name not in {h["name"] for h in database.get_habits()}:
+        mine = database.get_habits(owner)
+        if len(mine) >= MAX_HABITS and name not in {h["name"] for h in mine}:
             return "habit_limit"
-        database.add_habit(name, emoji, private)
+        database.add_habit(owner, name, emoji, private)
     else:
-        if len(database.get_habits()) <= 1:
+        if len(database.get_habits(owner)) <= 1:
             return "habit_last"
-        database.remove_habit(name)
+        database.remove_habit(owner, name)
     return "ok"
 
 
@@ -717,7 +978,11 @@ def app_habits(action):
 
 @app.route("/api/stats")
 def api_stats():
-    return jsonify(stats.chart_data(database.get_logs()))
+    people = circle()
+    mine = [h["name"] for p in people for h in database.get_habits(p)]
+    data = stats.chart_data(database.get_logs(people), people, list(dict.fromkeys(mine)))
+    data["names"] = {p: i18n.player_label(p) for p in people}
+    return jsonify(data)
 
 
 # ---------- The daily slacking check (Vercel calls this on a schedule) ----------
@@ -756,7 +1021,7 @@ def set_language(code):
     target = back.path if back.netloc == request.host and back.path.startswith("/") and not back.path.startswith("//") else url_for("home")
     response = redirect(target)
     if code in i18n.LANGUAGES:
-        if session.get("player") in config.PLAYERS:
+        if database.get_user(session.get("player")):
             database.set_meta(f"lang:{session['player']}", code)
         response.set_cookie(i18n.COOKIE, code, max_age=60 * 60 * 24 * 365, samesite="Lax", secure=ONLINE, httponly=True)
     return response

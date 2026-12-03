@@ -17,6 +17,30 @@ STRINGS = {
         "wordmark": "Kanaf",
         "habit_name": "Give the category a name.",
         "settings": "Settings",
+        "signup_wait": "Too many new accounts right now. Try again in a little while.",
+        "invite_have_partner": "You already have 3 جيران, the most for now.",
+        "invite_bad": "That invite didn't work. Ask for a new one.",
+        "invite_taken": "They already have 3 جيران.",
+        "invite_joined": "You're each other's جار now.",
+        "partner_left": "You've parted ways. Your logs stay yours.",
+        "invite_already": "You're already each other's جار.",
+        "invite_title": "Invite your جار",
+        "invite_make": "Make an invite",
+        "invite_share": "Send this code or link. It works once, for 7 days.",
+        "invite_enter": "Have an invite code?",
+        "invite_join": "Join",
+        "partner_leave": "Part ways",
+        "partner_leave_confirm": "You'll stop seeing each other's logs. Your own logs stay.",
+        "delete_account": "Delete my account",
+        "delete_account_confirm": "This deletes your account and everything in it, for good: logs, photos, categories.",
+        "privacy": "Privacy",
+        "your_name": "Your name",
+        "create_account": "Create account with a passkey",
+        "no_partner_yet": "Invite someone to be your جار, from Settings.",
+        "nickname_hint": "Only you see this name.",
+        "groups": "Your جيران",
+        "photos_in_app": "Photos are sent from the iPhone app, end to end encrypted.",
+        "photo_sealed": "🔒 Photo: open in the app",
         "friend_name": "Your friend's name",
         "rename": "Change name",
         "renamed": "Saved: {name}",
@@ -113,6 +137,30 @@ STRINGS = {
         "wordmark": "كنف",
         "habit_name": "اكتب اسمًا للفئة.",
         "settings": "الإعدادات",
+        "signup_wait": "حسابات جديدة كثيرة الآن. حاول بعد قليل.",
+        "invite_have_partner": "لديك 3 جيران، وهو الحد الآن.",
+        "invite_bad": "لم تنجح الدعوة. اطلب دعوة جديدة.",
+        "invite_taken": "لديه 3 جيران بالفعل.",
+        "invite_joined": "صرتما جارين.",
+        "partner_left": "افترقتما. سجلاتك باقية لك.",
+        "invite_already": "أنتما جاران بالفعل.",
+        "invite_title": "ادعُ جارك",
+        "invite_make": "أنشئ دعوة",
+        "invite_share": "أرسل هذا الرمز أو الرابط. يصلح مرة واحدة، لمدة 7 أيام.",
+        "invite_enter": "لديك رمز دعوة؟",
+        "invite_join": "انضمّ",
+        "partner_leave": "إنهاء الجيرة",
+        "partner_leave_confirm": "لن يرى أحدكما سجلات الآخر. سجلاتك باقية.",
+        "delete_account": "احذف حسابي",
+        "delete_account_confirm": "سيُحذف حسابك وكل ما فيه نهائيًا: السجلات والصور والفئات.",
+        "privacy": "الخصوصية",
+        "your_name": "اسمك",
+        "create_account": "أنشئ حسابًا بمفتاح مرور",
+        "no_partner_yet": "ادعُ شخصًا ليكون جارك، من الإعدادات.",
+        "nickname_hint": "هذا الاسم لا يراه غيرك.",
+        "groups": "جيرانك",
+        "photos_in_app": "الصور تُرسل من تطبيق الآيفون، مشفّرة من طرف إلى طرف.",
+        "photo_sealed": "🔒 صورة: افتحها في التطبيق",
         "friend_name": "اسم صديقك",
         "rename": "تغيير الاسم",
         "renamed": "تم الحفظ: {name}",
@@ -252,14 +300,17 @@ def habit_label(name):
     return HABITS_AR.get(name, name) if lang() == "ar" else name
 
 
-def display_name(name, code=None):
-    """The name people see: the guest's own chosen name, or "Guest" / "ضيف" until they set up.
+def display_name(user_id, code=None):
+    """The name a person chose for themselves (or their جار gave them).
     code: a language to use instead of this request's (notifications run outside a request)."""
-    import config, database
+    import database
     from flask import has_request_context
     arabic = (code or (lang() if has_request_context() else "en")) == "ar"
-    if name == config.GUEST:
-        return database.get_meta("guest_name") or ("ضيف" if arabic else "Guest")
+    from flask import g
+    viewer = g.get("viewer") if has_request_context() else None
+    user = database.get_user(user_id)
+    # What you call them (only you see it), else the name they chose.
+    name = (viewer and viewer != user_id and database.nickname(viewer, user_id)) or (user["name"] if user else (user_id or ""))
     return PLAYERS_AR.get(name, name) if (arabic and code) else name
 
 
@@ -293,5 +344,5 @@ def js_strings():
         "locale": "ar-u-nu-latn" if ar else "en",  # Arabic month names, Western digits
         "text": {k: STRINGS[lang()][k] for k in keys},
         "habits": HABITS_AR if ar else {},
-        "players": {p: player_label(p) for p in __import__("config").PLAYERS},
+        "players": {},          # filled in per page by the server, for the two people on it
     }

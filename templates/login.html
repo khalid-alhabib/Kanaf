@@ -44,32 +44,17 @@
       </form>
     </details>
 
-    <!-- First time: create your passkey. Disappears once both players have one. -->
-    {% if players %}
+    <!-- First time: your name and a passkey. That's the whole account. -->
     <details class="setup">
       <summary>{{ t('setup_summary') }}</summary>
       <form id="setup" class="login-form side-1">
-        <fieldset class="habits">
-          <legend class="visually-hidden">{{ t('who_are_you') }}</legend>
-          {% for name in players %}
-          <label class="chip">
-            <input type="radio" name="player" value="{{ name }}" required>
-            <span>{{ player_label(name) }}</span>
-          </label>
-          {% endfor %}
-        </fieldset>
-        {% if guest in players %}
         <label class="field">
-          <input type="text" name="guest_name" placeholder="{{ t('guest_name') }}" aria-label="{{ t('guest_name') }}" maxlength="24" autocomplete="given-name">
+          <input type="text" name="name" placeholder="{{ t('your_name') }}" aria-label="{{ t('your_name') }}" maxlength="24" autocomplete="given-name" required>
         </label>
-        {% endif %}
-        <label class="field">
-          <input type="password" name="setup_code" placeholder="{{ t('setup_code') }}" aria-label="{{ t('setup_code') }}" autocomplete="off" required>
-        </label>
-        <button type="submit" class="big-button">{{ t('create_passkey') }}</button>
+        <button type="submit" class="big-button">{{ t('create_account') }}</button>
       </form>
     </details>
-    {% endif %}
+    <p class="sources-link"><a href="{{ url_for('privacy_page') }}">{{ t('privacy') }}</a> &nbsp; <a href="{{ url_for('sources_page') }}">{{ t('sources') }}</a></p>
   </main>
 
   <script id="i18n" type="application/json">{{ js_strings | tojson }}</script>

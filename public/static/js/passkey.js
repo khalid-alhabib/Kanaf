@@ -69,11 +69,7 @@ document.getElementById("setup")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = new FormData(event.target);
   try {
-    const options = await post("/passkey/register/options", {
-      player: form.get("player"),
-      setup_code: form.get("setup_code"),
-      guest_name: form.get("guest_name") || "",
-    });
+    const options = await post("/passkey/register/options", { name: form.get("name") || "" });
     options.challenge = toBytes(options.challenge);
     options.user.id = toBytes(options.user.id);
     (options.excludeCredentials || []).forEach((c) => (c.id = toBytes(c.id)));

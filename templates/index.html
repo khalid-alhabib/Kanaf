@@ -57,12 +57,24 @@
     <!-- ===== The two sides ===== -->
     <section class="arena" aria-label="Log a habit">
 
+      {% if groups | length > 1 %}
+      <nav class="groups" aria-label="{{ t('groups') }}">
+        {% for gr in groups %}
+        <a href="{{ url_for('home', with=gr.id) }}" class="chip-link{% if gr.id == group_id %} on{% endif %}"
+           {% if gr.id == group_id %}aria-current="page"{% endif %}>{{ gr.name }}</a>
+        {% endfor %}
+      </nav>
+      {% endif %}
+      {% if players | length > 1 %}
       <div class="scoreboard" aria-label="Days active this week">
         <span class="score score-0">{{ score[0] }}</span>
         <span class="score-sep">:</span>
         <span class="score score-1">{{ score[1] }}</span>
         <span class="score-caption">{{ t('score_caption') }}</span>
       </div>
+      {% else %}
+      <p class="empty"><a href="{{ url_for('settings_page') }}">{{ t('no_partner_yet') }}</a></p>
+      {% endif %}
 
       {% for p in players %}
       <article class="side side-{{ loop.index0 }}">
@@ -87,12 +99,14 @@
         {% if me and me != p.name %}
         <p class="not-yours">{{ t('not_yours', name=player_label(p.name)) }}</p>
         <form action="{{ url_for('nudge') }}" method="post" class="nudge-form">
+          <input type="hidden" name="with" value="{{ group_id or '' }}">
           <input type="text" name="message" maxlength="200" dir="auto" placeholder="{{ t('nudge_message') }}" aria-label="{{ t('nudge_message') }}">
           <button type="submit" class="nudge-button">{{ t('nudge', name=player_label(p.name)) }}</button>
         </form>
         {% else %}
         <form class="log-form" action="{{ url_for('log') }}" method="post" enctype="multipart/form-data">
           <input type="hidden" name="player" value="{{ p.name }}">
+          <input type="hidden" name="with" value="{{ group_id or '' }}">
 
           <fieldset class="habits">
             <legend>{{ t('what_did') }}</legend>
@@ -111,13 +125,10 @@
                       placeholder="{{ t('proof_placeholder') }}"></textarea>
           </label>
 
-          {% set other = (players | rejectattr('name', 'equalto', p.name) | first).name %}
+          {% set other = ((players | rejectattr('name', 'equalto', p.name) | first) or {'name': ''}).name %}
           <p class="private-hint" hidden>{{ t('private_hint', other=player_label(other)) }}</p>
 
-          <label class="photo">
-            <input type="file" name="photo" accept="image/*">
-            <span class="photo-label">{{ t('add_photo') }}</span>
-          </label>
+          <p class="sub">{{ t('photos_in_app') }}</p>
 
           <button type="submit" class="big-button">{{ t('log_it') }}</button>
         </form>
@@ -154,7 +165,7 @@
         <li class="proof side-{{ side.index(item.player) if item.player in side else 0 }}">
           <span class="avatar" aria-hidden="true">{{ player_label(item.player)[0] }}</span>
           <div class="proof-body">
-            {% if item.habit in private_habits %}
+            {% if (item.player ~ '|' ~ item.habit) in private_habits %}
             {# Private: the note is only ever sent to its owner's own page. #}
             <p class="proof-head"><b>{{ player_label(item.player) }}</b> {{ t('stayed_clean') }} {{ habit_emoji.get(item.habit, '') }}</p>
             {% if me and me == item.player and item.note %}
@@ -164,6 +175,7 @@
             {% else %}
             <p class="proof-head"><b>{{ player_label(item.player) }}</b> {{ t('did') }} <b>{{ habit_label(item.habit) }}</b> {{ habit_emoji.get(item.habit, '') }}</p>
             <p class="proof-note">{{ item.note }}</p>
+            {% if item.sealed %}<p class="private-tag">{{ t('photo_sealed') }}</p>{% endif %}
             {% endif %}
             <div class="proof-meta">
               <span class="proof-time">{{ item.created_at | when }}</span>
@@ -174,7 +186,7 @@
               {% endif %}
             </div>
           </div>
-          {% if item.has_photo and item.habit not in private_habits %}
+          {% if item.has_photo and not item.sealed and (item.player ~ '|' ~ item.habit) not in private_habits %}
           <a class="proof-photo" href="{{ url_for('photo', log_id=item.id) }}" target="_blank">
             <img src="{{ url_for('photo', log_id=item.id) }}" alt="{{ t('photo_alt', name=player_label(item.player)) }}" loading="lazy">
           </a>

@@ -28,6 +28,7 @@ enum Snapshot {
 
 struct API {
     var token: String?
+    var group: String? = nil        // the جار of the group of two you're looking at
 
     private var session: URLSession {
         let config = URLSessionConfiguration.ephemeral   // no shared cookies or disk cache
@@ -44,11 +45,13 @@ struct API {
 
     private func send(_ path: String, method: String = "GET", body: Data? = nil,
                       contentType: String? = nil, authorized: Bool = true) async throws -> Data {
-        var request = URLRequest(url: Config.baseURL.appendingPathComponent(path))
+        let base = Config.baseURL.absoluteString.hasSuffix("/") ? Config.baseURL.absoluteString : Config.baseURL.absoluteString + "/"
+        var request = URLRequest(url: URL(string: base + path) ?? Config.baseURL.appendingPathComponent(path))
         request.httpMethod = method
         request.httpBody = body
         if let contentType { request.setValue(contentType, forHTTPHeaderField: "Content-Type") }
         if authorized, let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let group { request.setValue(group, forHTTPHeaderField: "X-Kanaf-With") }
         // So the server writes names and notifications in the language the app is showing.
         request.setValue(UserDefaults.standard.string(forKey: "lang") ?? "en", forHTTPHeaderField: "X-Kanaf-Lang")
 
@@ -121,9 +124,9 @@ struct API {
         _ = try await send("api/app/nudge", method: "POST", body: body, contentType: "application/json")
     }
 
-    /// Change your friend's name. Returns the server's confirmation, already in your language.
-    func renameGuest(_ name: String) async throws -> String {
-        let body = try JSONSerialization.data(withJSONObject: ["name": name])
+    /// What you call one of your جيران (only you see it). Returns the server's confirmation, in your language.
+    func renameGuest(_ name: String, with partner: String?) async throws -> String {
+        let body = try JSONSerialization.data(withJSONObject: ["name": name, "with": partner ?? ""])
         let data = try await send("api/app/guest-name", method: "POST", body: body, contentType: "application/json")
         return (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["message"] as? String ?? ""
     }
@@ -141,12 +144,66 @@ struct API {
         UIImage(data: try await send("photo/\(id)"))
     }
 
+    // MARK: Groups of two
+
+    func invite() async throws -> (code: String, link: String) {
+        let reply = try JSONSerialization.jsonObject(with: try await send("api/app/invite", method: "POST")) as? [String: Any]
+        return (reply?["code"] as? String ?? "", reply?["link"] as? String ?? "")
+    }
+
+    func acceptInvite(_ code: String) async throws {
+        _ = try await send("api/app/invite/accept", method: "POST",
+                           body: try JSONSerialization.data(withJSONObject: ["code": code]), contentType: "application/json")
+    }
+
+    func leave(_ partner: String) async throws {
+        _ = try await send("api/app/partner/leave", method: "POST",
+                           body: try JSONSerialization.data(withJSONObject: ["with": partner]), contentType: "application/json")
+    }
+
+    func deleteAccount() async throws {
+        _ = try await send("api/app/account/delete", method: "POST")
+    }
+
+    // MARK: End-to-end encrypted photos
+
+    /// Returns how many one-time prekeys the server holds for this phone.
+    func registerDevice(_ body: [String: Any]) async throws -> Int {
+        let data = try await send("api/app/e2e/device", method: "POST",
+                                  body: try JSONSerialization.data(withJSONObject: body), contentType: "application/json")
+        return (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["prekeys"] as? Int ?? 0
+    }
+
+    func removeDevice(_ id: String) async {
+        _ = try? await send("api/app/e2e/device/remove", method: "POST",
+                            body: try? JSONSerialization.data(withJSONObject: ["device_id": id]), contentType: "application/json")
+    }
+
+    func keyBundles() async throws -> [E2E.Bundle] {
+        struct Reply: Decodable { let devices: [E2E.Bundle] }
+        return try JSONDecoder().decode(Reply.self, from: try await send("api/app/e2e/bundles")).devices
+    }
+
+    /// A sealed photo, opened on this phone.
+    func sealedPhoto(id: Int) async throws -> Data {
+        struct Reply: Decodable {
+            let data: String; let envelope: E2E.Envelope; let senderSigning: String?
+            enum CodingKeys: String, CodingKey { case data, envelope, senderSigning = "sender_signing" }
+        }
+        let raw = try await send("api/app/e2e/photo/\(id)?device=\(E2E.deviceID)")
+        let reply = try JSONDecoder().decode(Reply.self, from: raw)
+        guard let sealed = Data(base64Encoded: reply.data), let signer = reply.senderSigning else { throw E2E.Failure.badKey }
+        return try E2E.open(sealed, envelope: reply.envelope, senderSigning: signer)
+    }
+
     func delete(id: Int) async throws {
         _ = try await send("api/app/delete/\(id)", method: "POST")
     }
 
-    /// Save a log. Sent as a form with an optional JPEG, like the website does.
+    /// Save a log. A photo is sealed on this phone first: the server only ever gets locked bytes.
     func log(habit: String, note: String, jpeg: Data?) async throws {
+        var sealed: (Data, [String: E2E.Envelope])?
+        if let jpeg { sealed = try E2E.seal(jpeg, for: try await keyBundles()) }
         let boundary = "kanaf-\(UUID().uuidString)"
         var body = Data()
         func field(_ name: String, _ value: String) {
@@ -154,10 +211,11 @@ struct API {
         }
         field("habit", habit)
         field("note", note)
-        if let jpeg {
-            body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"proof.jpg\"\r\n")
-            body.append("Content-Type: image/jpeg\r\n\r\n")
-            body.append(jpeg)
+        if let (bytes, envelopes) = sealed {
+            field("envelopes", String(decoding: try JSONEncoder().encode(envelopes), as: UTF8.self))
+            body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"sealed\"; filename=\"sealed.bin\"\r\n")
+            body.append("Content-Type: application/octet-stream\r\n\r\n")
+            body.append(bytes)
             body.append("\r\n")
         }
         body.append("--\(boundary)--\r\n")

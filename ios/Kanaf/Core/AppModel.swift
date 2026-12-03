@@ -51,7 +51,11 @@ final class AppModel {
     }
 
     var isSignedIn: Bool { token != nil }
-    var api: API { API(token: token) }
+    var api: API { API(token: token, group: group) }
+    /// The جار of the group of two you're looking at. Kept between launches.
+    var group: String? = UserDefaults.standard.string(forKey: "group") {
+        didSet { UserDefaults.standard.set(group, forKey: "group") }
+    }
 
     init() {
         lang = Lang(rawValue: UserDefaults.standard.string(forKey: "lang") ?? "") ?? .en
@@ -126,7 +130,10 @@ final class AppModel {
     }
 
     func signOut() async {
+        await api.removeDevice(E2E.deviceID)
         await api.signOut()
+        E2E.forget()                 // this phone's photo keys and opened photos go too
+        group = nil
         Keychain.delete()
         token = nil
         home = nil
@@ -146,6 +153,8 @@ final class AppModel {
             let state = try await api.state()
             Strings.displayNames = state.names
             home = state
+            if group != state.group { group = state.group }
+            if !keysChecked { keysChecked = true; Task { await E2E.register(api) } }
             if let latest = state.nudges.first {
                 nudge = latest
                 await api.markNudgesSeen()
@@ -198,6 +207,7 @@ final class AppModel {
         do {
             try await api.delete(id: item.id)
             photos[item.id] = nil
+            OpenedPhotos.remove(item.id)
             message = t("deleted")
             await reload()
         } catch {
@@ -205,20 +215,83 @@ final class AppModel {
         }
     }
 
-    func photo(for id: Int) async -> UIImage? {
+    /// A photo: opened here before (kept on this phone), or opened now from its sealed copy.
+    /// Old photos from before encryption still come plain, from the first two of you only.
+    func photo(for item: FeedItem) async -> UIImage? {
+        let id = item.id
         if let cached = photos[id] { return cached }
-        let image = try? await api.photo(id: id)
+        var image: UIImage?
+        if item.sealed == true {
+            if let kept = OpenedPhotos.load(id) {
+                image = UIImage(data: kept)
+            } else if let opened = try? await api.sealedPhoto(id: id) {
+                OpenedPhotos.save(opened, id: id)
+                image = UIImage(data: opened)
+            }
+        } else {
+            image = try? await api.photo(id: id)
+        }
         photos[id] = image
         return image
+    }
+
+    private var keysChecked = false
+
+    // MARK: Groups of two
+
+    func switchGroup(to partner: String) async {
+        guard partner != group else { return }
+        group = partner
+        stats = nil
+        await reload()
+        await loadStats()
+    }
+
+    func invite() async -> (code: String, link: String)? {
+        do { return try await api.invite() } catch APIError.server(let key) { message = t(key) } catch { handle(error) }
+        return nil
+    }
+
+    func acceptInvite(_ code: String) async -> Bool {
+        do {
+            try await api.acceptInvite(code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased())
+            message = t("invite_joined")
+            group = nil
+            await reload()
+            if let newest = home?.groups.last?.id { await switchGroup(to: newest) }
+            return true
+        } catch APIError.server(let key) { message = t(key) } catch { handle(error) }
+        return false
+    }
+
+    func leave(_ partner: String) async {
+        do {
+            try await api.leave(partner)
+            if group == partner { group = nil }
+            message = t("partner_left")
+            await reload()
+        } catch { handle(error) }
+    }
+
+    /// Everything goes, for good, then this phone signs out.
+    func deleteAccount() async {
+        do {
+            try await api.deleteAccount()
+            E2E.forget()
+            group = nil
+            Keychain.delete(); token = nil; home = nil; stats = nil
+            Snapshot.clear(); photos = [:]
+            await Reminders.reschedule(loggedToday: true, streak: 0, lang: lang, cancelAll: true)
+        } catch { handle(error) }
     }
 
     func loadStats() async {
         do { stats = try await api.stats() } catch { handle(error) }
     }
 
-    func renameGuest(_ name: String) async {
+    func renameGuest(_ name: String, partner: String? = nil) async {
         do {
-            message = try await api.renameGuest(name)
+            message = try await api.renameGuest(name, with: partner ?? group)
             await reload()
         } catch APIError.server(let key) { message = t(key) } catch { handle(error) }
     }

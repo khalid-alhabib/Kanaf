@@ -5,7 +5,8 @@
 // Phrases and names in this device's language (English or Arabic), from the page.
 const I18N = JSON.parse(document.getElementById("i18n").textContent);
 const T = I18N.text;
-const playerLabel = (name) => I18N.players[name] || name;
+let NAMES = {};                                     // filled from /api/stats: each id's name
+const playerLabel = (name) => NAMES[name] || I18N.players[name] || name;
 const habitLabel = (name) => I18N.habits[name] || name;
 const formatDay = (iso, options) => new Date(iso + "T12:00").toLocaleDateString(I18N.locale, options);
 const logCount = (n) => (n === 1 ? T.log_count_one : T.logs_count.replace("{n}", n));
@@ -115,6 +116,7 @@ Chart.defaults.plugins.legend.labels.pointStyle = "rectRounded";
 fetch("/api/stats")
   .then((response) => response.json())
   .then((data) => {
+    NAMES = data.names || {};
     drawRace(data);
     drawHabits(data);
     drawHeatmaps(data);

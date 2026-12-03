@@ -54,6 +54,7 @@
 		ED739D4D8DE1254A1A74C6C9 /* LogSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86BB3FAEC6B178390F46E8E2 /* LogSheet.swift */; };
 		FADA665E9080C27A5ECFA56B /* Confetti.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8256495B5725CA68B940722A /* Confetti.swift */; };
 		FD0C22E36C5AC51A7B19BEC8 /* Dates.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B9155AB1F08CD128BF8545 /* Dates.swift */; };
+		FD1A24849B796CD22F48369F /* E2E.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D49A5C5692CBFC4D5858B48 /* E2E.swift */; };
 		FD1A9A6CEEDB45D9674D0BA1 /* Intro.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEFF0F875FD803FD8CB85180 /* Intro.swift */; };
 /* End PBXBuildFile section */
 
@@ -109,6 +110,7 @@
 		6284B98CF247E21CAFFDB9F4 /* Neighbourhood.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Neighbourhood.swift; sourceTree = "<group>"; };
 		730CF3F506E2A29E5AEC6441 /* LICENSES-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSES-OFL.txt"; sourceTree = "<group>"; };
 		770CAD8ADA34FE25A2C409A9 /* ProofWall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofWall.swift; sourceTree = "<group>"; };
+		7D49A5C5692CBFC4D5858B48 /* E2E.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = E2E.swift; sourceTree = "<group>"; };
 		7E51E2663DE37CE7483885D5 /* KanafApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanafApp.swift; sourceTree = "<group>"; };
 		7F72C9D0B46C0F0B20B9FF76 /* NumbersPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumbersPage.swift; sourceTree = "<group>"; };
 		8256495B5725CA68B940722A /* Confetti.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Confetti.swift; sourceTree = "<group>"; };
@@ -212,6 +214,7 @@
 				AE873E37D72F2FC436CB76D8 /* API.swift */,
 				CE2C271A863FB74099E2B479 /* AppModel.swift */,
 				9470DCB06C479A29FAF7979F /* Config.swift */,
+				7D49A5C5692CBFC4D5858B48 /* E2E.swift */,
 				BB68A0C28D9DDCADF79AFF3C /* Keychain.swift */,
 				C172EAAEE5ADEEABA406C64E /* Learned.swift */,
 				25FE65C58D44CDC44A8BFA03 /* Lisan.swift */,
@@ -420,6 +423,7 @@
 				FADA665E9080C27A5ECFA56B /* Confetti.swift in Sources */,
 				2871BCE268C40D4DC70FC347 /* Config.swift in Sources */,
 				FD0C22E36C5AC51A7B19BEC8 /* Dates.swift in Sources */,
+				FD1A24849B796CD22F48369F /* E2E.swift in Sources */,
 				FD1A9A6CEEDB45D9674D0BA1 /* Intro.swift in Sources */,
 				B5D477BFD31DB3B40D42C4A5 /* KanafApp.swift in Sources */,
 				98671174EF41F72F5879BD73 /* Keychain.swift in Sources */,

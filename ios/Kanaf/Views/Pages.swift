@@ -293,6 +293,7 @@ struct SettingsPage: View {
                 Section {
                     Button(model.t("sign_out"), role: .destructive) { confirmSignOut = true }
                         .font(KFont.text(17, model.lang))
+                    DeleteAccountButton().font(KFont.text(17, model.lang))
                 }
             }
             .navigationTitle(model.lang.isArabic ? "الإعدادات" : "Settings")

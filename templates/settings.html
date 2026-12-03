@@ -16,16 +16,51 @@
   <main class="login sources">
     <div class="login-lid"></div>
     <h1>{{ t('settings') }}</h1>
-    {% if friend_joined %}
-    <form class="rename" method="post" action="{{ url_for('guest_name') }}">
-      <label for="friend">{{ t('friend_name') }}</label>
-      <input id="friend" name="name" maxlength="24" required value="{{ friend_name }}">
-      <button type="submit">{{ t('rename') }}</button>
+
+    {% for f in friends %}
+    <section class="rename">
+      <form method="post" action="{{ url_for('guest_name') }}">
+        <input type="hidden" name="with" value="{{ f.id }}">
+        <label for="friend-{{ loop.index }}">{{ t('friend_name') }}</label>
+        <input id="friend-{{ loop.index }}" name="name" maxlength="24" required value="{{ f.name }}">
+        <p class="sub">{{ t('nickname_hint') }}</p>
+        <button type="submit">{{ t('rename') }}</button>
+      </form>
+      <form method="post" action="{{ url_for('partner_leave_page') }}">
+        <input type="hidden" name="with" value="{{ f.id }}">
+        <p class="sub">{{ t('partner_leave_confirm') }}</p>
+        <button type="submit">{{ t('partner_leave') }}</button>
+      </form>
+    </section>
+    {% endfor %}
+
+    {% if room %}
+    <section class="rename">
+      <label>{{ t('invite_title') }}</label>
+      {% if invite %}
+      <p class="sub">{{ t('invite_share') }}</p>
+      <p class="link-code">{{ invite }}</p>
+      <p class="sub"><a href="{{ url_for('join_page', code=invite, _external=True) }}">{{ url_for('join_page', code=invite, _external=True) }}</a></p>
+      {% else %}
+      <form method="post" action="{{ url_for('invite_page') }}"><button type="submit">{{ t('invite_make') }}</button></form>
+      {% endif %}
+    </section>
+    <form class="rename" method="post" action="{{ url_for('invite_accept_page') }}">
+      <label for="code">{{ t('invite_enter') }}</label>
+      <input id="code" name="code" maxlength="11" placeholder="ABCDE-FGHJK" autocapitalize="characters" spellcheck="false" required>
+      <button type="submit">{{ t('invite_join') }}</button>
     </form>
     {% else %}
-    <p class="sub">{{ t('rename_wait') }}</p>
+    <p class="sub">{{ t('invite_have_partner') }}</p>
     {% endif %}
-    <p class="sub"><a href="{{ url_for('home') }}">{{ t('back') }}</a></p>
+
+    <form class="rename danger" method="post" action="{{ url_for('account_delete_page') }}">
+      <p class="sub">{{ t('delete_account_confirm') }}</p>
+      <label><input type="checkbox" name="confirm" value="1" required> {{ t('delete_account') }}</label>
+      <button type="submit">{{ t('delete_account') }}</button>
+    </form>
+
+    <p class="sub"><a href="{{ url_for('privacy_page') }}">{{ t('privacy') }}</a> &nbsp; <a href="{{ url_for('home') }}">{{ t('back') }}</a></p>
   </main>
 </body>
 </html>

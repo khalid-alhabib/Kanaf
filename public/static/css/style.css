@@ -389,7 +389,13 @@ textarea { width: 100%; }
 .missed-one small { display:block; font-weight:400; opacity:.7; font-size:12px; }
 .rename { display:flex; flex-direction:column; gap:10px; margin:16px 0; text-align:start; }
 .rename label { font-weight:700; }
+.rename.danger button { color:#b3261e; }
 .sources-link { text-align:center; font-size:13px; opacity:.7; margin:32px 0 8px; }
 .sources dl { text-align:start; margin:8px 0 16px; }
 .sources dt { font-weight:700; margin-top:14px; }
 .sources dd { margin:2px 0 0; opacity:.8; font-size:14px; line-height:1.5; }
+
+/* Groups of two: switch between your جيران */
+.groups { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:0 0 12px; }
+.chip-link { padding:6px 14px; border-radius:999px; border:1px solid currentColor; opacity:.6; text-decoration:none; color:inherit; }
+.chip-link.on { opacity:1; font-weight:700; }

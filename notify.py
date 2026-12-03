@@ -46,9 +46,12 @@ def check_for_slackers(ignore_hour=False):
     if database.get_meta("last_reminder") == today:
         return []  # already done today
 
-    logs = database.get_logs()
+    # The shared ntfy channel belongs to the first pair; everyone else gets the app's own reminders.
+    logs = database.get_logs(config.PLAYERS)
     called_out = []
     for player in config.PLAYERS:
+        if not database.get_user(player):
+            continue
         summary = stats.player_summary(player, logs)
         if summary["done_today"]:
             continue
