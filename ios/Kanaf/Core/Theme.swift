@@ -69,20 +69,39 @@ enum AyahGreen {
     static let grey = Color(light: 0x6B7570, dark: 0xA3ADA8)
 }
 
+/// The text size chosen in Settings, on top of the iPhone's own. Observable, so every view that
+/// draws text redraws the moment the bar moves, without rebuilding the app.
+@Observable
+final class TextScale {
+    static let shared = TextScale()
+    static let range: ClosedRange<Double> = 0.85...1.3
+    var value: Double {
+        didSet { UserDefaults.standard.set(value, forKey: "textScale") }
+    }
+    private init() {
+        let saved = UserDefaults.standard.double(forKey: "textScale")
+        value = saved == 0 ? 1 : min(max(saved, Self.range.lowerBound), Self.range.upperBound)
+    }
+}
+
 enum KFont {
+    private static var scale: CGFloat { CGFloat(TextScale.shared.value) }
+
     static func logo(_ size: CGFloat) -> Font { .custom("ArefRuqaa-Bold", fixedSize: size) }
 
     static func title(_ size: CGFloat, _ lang: Lang) -> Font {
-        lang.isArabic ? .custom("ArefRuqaa-Bold", size: size * 1.05, relativeTo: .title)
+        let size = size * scale
+        return lang.isArabic ? .custom("ArefRuqaa-Bold", size: size * 1.05, relativeTo: .title)
                       : .custom("BarlowCondensed-ExtraBold", size: size, relativeTo: .title)
     }
 
     static func text(_ size: CGFloat, _ lang: Lang, bold: Bool = false) -> Font {
-        lang.isArabic ? .custom(bold ? "IBMPlexSansArabic-SemiBold" : "IBMPlexSansArabic-Medium", size: size, relativeTo: .body)
+        let size = size * scale
+        return lang.isArabic ? .custom(bold ? "IBMPlexSansArabic-SemiBold" : "IBMPlexSansArabic-Medium", size: size, relativeTo: .body)
                       : .system(size: size, weight: bold ? .semibold : .regular)
     }
 
-    static func number(_ size: CGFloat) -> Font { .custom("BarlowCondensed-ExtraBold", fixedSize: size) }
+    static func number(_ size: CGFloat) -> Font { .custom("BarlowCondensed-ExtraBold", fixedSize: size * scale) }
 }
 
 

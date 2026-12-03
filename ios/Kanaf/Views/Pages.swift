@@ -204,6 +204,25 @@ struct SettingsPage: View {
 
     @AppStorage("mathFacts") private var mathFacts = false   // for math lovers; off for everyone else
 
+    /// حجم الخط: a small A, a bar, a large A. Text everywhere follows as you slide.
+    private struct TextSizeBar: View {
+        @Environment(AppModel.self) private var model
+        @Bindable private var scale = TextScale.shared
+        var body: some View {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(model.lang.isArabic ? "حجم الخط" : "Text size").font(KFont.text(15, model.lang))
+                HStack(spacing: 12) {
+                    Image(systemName: "textformat.size.smaller").foregroundStyle(.secondary)
+                    Slider(value: $scale.value, in: TextScale.range, step: 0.05).tint(AyahGreen.green)
+                    Image(systemName: "textformat.size.larger").foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(model.lang.isArabic ? "حجم الخط" : "Text size")
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -213,6 +232,7 @@ struct SettingsPage: View {
                     NavigationLink { SourcesView() } label: {
                         Label(model.lang.isArabic ? "المصادر" : "Sources", systemImage: "books.vertical")
                     }
+                    TextSizeBar()
                     Toggle(isOn: $mathFacts) {
                         Label(model.lang.isArabic ? "حقائق رياضية" : "Math facts", systemImage: "function")
                     }
