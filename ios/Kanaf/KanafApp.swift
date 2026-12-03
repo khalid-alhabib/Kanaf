@@ -15,6 +15,7 @@ struct KanafApp: App {
                 .environment(\.layoutDirection, model.lang.isArabic ? .rightToLeft : .leftToRight)
                 .environment(\.locale, model.lang.locale)
                 .tint(Palette.ink)
+                .preferredColorScheme(model.theme.scheme)
                 // The tour is a layer above the app, outside the rebuild above: a language switch
                 // must neither show it nor stop it opening (a full-screen cover did both).
                 .overlay {
@@ -25,6 +26,7 @@ struct KanafApp: App {
                             .environment(\.locale, model.lang.locale)
                             .tint(Palette.ink)
                             .background(Color(.systemBackground).ignoresSafeArea())
+                            .preferredColorScheme(model.theme.scheme)
                             .transition(.move(edge: .bottom))
                     }
                 }

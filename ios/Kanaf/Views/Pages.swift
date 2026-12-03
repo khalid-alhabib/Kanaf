@@ -250,6 +250,13 @@ struct SettingsPage: View {
                         Label(model.lang.isArabic ? "حقائق رياضية" : "Math facts", systemImage: "function")
                     }
                     .tint(AyahGreen.green)
+                    Picker(selection: Binding(get: { model.theme }, set: { model.theme = $0 })) {
+                        ForEach(AppModel.Theme.allCases, id: \.self) { mode in
+                            Text(model.t("theme_\(mode.rawValue)")).tag(mode)
+                        }
+                    } label: {
+                        Label(model.t("theme"), systemImage: "circle.lefthalf.filled")
+                    }
                     Toggle(isOn: Binding(get: { soundsOn }, set: { soundsOn = $0; Sounds.on = $0; if $0 { Sounds.play(.chime) } })) {
                         Label(model.lang.isArabic ? "الأصوات" : "Sounds", systemImage: "speaker.wave.2")
                     }

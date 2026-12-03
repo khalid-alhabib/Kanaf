@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}"{% if theme %} data-theme="{{ theme }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,6 +16,16 @@
   <main class="login sources">
     <div class="login-lid"></div>
     <h1>{{ t('settings') }}</h1>
+
+    <section class="rename">
+      <p>{{ t('theme') }}</p>
+      <nav class="groups" aria-label="{{ t('theme') }}">
+        {% for mode, key in [('auto', 'theme_auto'), ('light', 'theme_light'), ('dark', 'theme_dark')] %}
+        {% set on = (theme or 'auto') == mode %}
+        <a href="{{ url_for('set_theme', mode=mode) }}" class="chip-link{% if on %} on{% endif %}"{% if on %} aria-current="true"{% endif %}>{{ t(key) }}</a>
+        {% endfor %}
+      </nav>
+    </section>
 
     {% for f in friends %}
     <section class="rename">

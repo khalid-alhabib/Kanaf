@@ -157,7 +157,7 @@ SIGN_IN_ENABLED = True
 OPEN_ENDPOINTS = {"login", "logout", "static", "cron_remind",
                   "passkey_register_options", "passkey_register_verify",
                   "passkey_login_options", "passkey_login_verify", "set_language",
-                  "app_token", "link_redeem", "app_link_redeem", "sources_page", "privacy_page", "terms_page"}
+                  "app_token", "link_redeem", "app_link_redeem", "sources_page", "privacy_page", "terms_page", "set_theme"}
 
 
 def hash_secret(text):
@@ -1034,11 +1034,28 @@ def set_language(code):
     return response
 
 
+THEMES = ("light", "dark")      # فاتح, داكن; no cookie means follow the device
+
+
+@app.route("/theme/<mode>")
+def set_theme(mode):
+    """فاتح, داكن or تلقائي (auto) for this device, then back to the same page."""
+    back = urlsplit(request.referrer or "")
+    target = back.path if back.netloc == request.host and back.path.startswith("/") and not back.path.startswith("//") else url_for("home")
+    response = redirect(target)
+    if mode in THEMES:
+        response.set_cookie("theme", mode, max_age=60 * 60 * 24 * 365, samesite="Lax", secure=ONLINE, httponly=True)
+    else:
+        response.delete_cookie("theme")
+    return response
+
+
 @app.context_processor
 def language_helpers():
     """Makes t(), the name helpers and the language available inside every template."""
     return {"t": i18n.t, "habit_label": i18n.habit_label, "player_label": i18n.player_label,
-            "long_date": i18n.long_date, "lang": i18n.lang(), "js_strings": i18n.js_strings()}
+            "long_date": i18n.long_date, "lang": i18n.lang(), "js_strings": i18n.js_strings(),
+            "theme": request.cookies.get("theme") if request.cookies.get("theme") in THEMES else None}
 
 
 @app.template_filter("when")

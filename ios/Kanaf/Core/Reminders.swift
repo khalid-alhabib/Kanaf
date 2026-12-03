@@ -11,8 +11,9 @@ enum Reminders {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
     }
 
-    static func reschedule(loggedToday: Bool, streak: Int, lang: Lang, cancelAll: Bool = false) async {
+    static func reschedule(loggedToday: Bool, streak: Int, lang: Lang, freezes: Int = 0, cancelAll: Bool = false) async {
         let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["kanaf-freeze"])
         center.removePendingNotificationRequests(withIdentifiers: (0..<nights).map { "kanaf-night-\($0)" })
         center.removePendingNotificationRequests(withIdentifiers: (0..<nights).map { "kanaf-word-\($0)" })
         if cancelAll { return }
@@ -29,7 +30,11 @@ enum Reminders {
             let content = UNMutableNotificationContent()
             content.title = "كنف"
             let line: String
-            if night == 0 && streak > 0 {
+            if night == 0 && streak > 0 && freezes > 0 {
+                // A freeze would save it tonight: say so, so it isn't spent without knowing.
+                line = lang.isArabic ? "لم تسجّل اليوم: سيُستعمل تجميد منتصف الليل ليحفظ سلسلتك (\(streak) يوم). سجّل الآن لتبقيه."
+                                     : "No log today: a freeze will be used at midnight to save your \(streak)-day streak. Log now to keep it."
+            } else if night == 0 && streak > 0 {
                 line = lang.isArabic ? "سلسلتك \(streak) يوم تنتهي منتصف الليل. سجّل الآن."
                                      : "Your \(streak)-day streak ends at midnight. Log it now."
             } else {
@@ -41,6 +46,20 @@ enum Reminders {
             let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
             let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
             try? await center.add(UNNotificationRequest(identifier: "kanaf-night-\(night)", content: content, trigger: trigger))
+        }
+        // Not logged today and a freeze will be spent: tell them in the morning that it was.
+        if !loggedToday && streak > 0 && freezes > 0,
+           let tomorrow = calendar.date(byAdding: .day, value: 1, to: Date()),
+           let fire = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: tomorrow) {
+            let content = UNMutableNotificationContent()
+            content.title = lang.isArabic ? "❄️ حُفظت سلسلتك" : "❄️ Your streak was saved"
+            content.body = lang.isArabic
+                ? "استُعمل تجميد أمس. بقي لك \(freezes - 1). سجّل اليوم حتى لا تنقطع."
+                : "A freeze was used yesterday. \(freezes - 1) left. Log today so it doesn't break."
+            content.sound = .default
+            let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
+            try? await center.add(UNNotificationRequest(identifier: "kanaf-freeze", content: content,
+                trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
         }
         await scheduleWords(center, lang: lang)
     }

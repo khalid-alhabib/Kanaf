@@ -291,8 +291,9 @@ html[lang="ar"] .score-sep { font-family: "Barlow Condensed", "Arial Narrow", sa
 
 /* ---------- Dark mode: follows the phone's or computer's setting ---------- */
 /* Same two colorways (mint + lilac lid, peach + butter lid), just turned down for the dark. */
+/* Dark: follows the device, unless the person picked فاتح or داكن (html data-theme). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  html:not([data-theme="light"]) {
     --paper: #17151f;
     --surface: #211e2b;
     --ink: #ece8f4;
@@ -312,12 +313,37 @@ html[lang="ar"] .score-sep { font-family: "Barlow Condensed", "Arial Narrow", sa
     --p0-h1: #1b4640; --p0-h2: #1f7466; --p0-h3: #2aa592; --p0-h4: #7fd0be;
     --p1-h1: #4d2f20; --p1-h2: #80472a; --p1-h3: #c4622f; --p1-h4: #f6b48a;
   }
-  .name { color: var(--c); }                 /* the deep shade is too dark to read as text here */
-  .status.todo { color: var(--c); }
-  .scoreboard { box-shadow: 0 0 0 1px var(--rule); }
-  .toast, .tooltip { box-shadow: 0 0 0 1px var(--rule); }
-  img { opacity: 0.92; }                     /* photos slightly softer at night */
+  html:not([data-theme="light"]) .name { color: var(--c); }                 /* the deep shade is too dark to read as text here */
+  html:not([data-theme="light"]) .status.todo { color: var(--c); }
+  html:not([data-theme="light"]) .scoreboard { box-shadow: 0 0 0 1px var(--rule); }
+  html:not([data-theme="light"]) .toast, html:not([data-theme="light"]) .tooltip { box-shadow: 0 0 0 1px var(--rule); }
+  html:not([data-theme="light"]) img { opacity: 0.92; }                     /* photos slightly softer at night */
 }
+  html[data-theme="dark"] {
+    --paper: #17151f;
+    --surface: #211e2b;
+    --ink: #ece8f4;
+    --muted: #a7a1b8;
+    --rule: #363144;
+    --empty: #2a2636;
+    --inverse: #0c0b11;
+    --good: #6cc77f;
+    --bad: #ff8fa3;
+
+    /* Player 1: Seaglass at night */
+    --p0: #3cc3ad;  --p0-deep: #17907e;  --p0-tint: #142b28;  --p0-lid: #6f5fa8;  --p0-soft: #a8e0d1;
+    /* Player 2: Peach Sorbet at night */
+    --p1: #ee8f55;  --p1-deep: #c4622f;  --p1-tint: #31221b;  --p1-lid: #9c8236;  --p1-soft: #f9c3a2;
+
+    /* Heatmap: brighter means more, so busy days glow on the dark background */
+    --p0-h1: #1b4640; --p0-h2: #1f7466; --p0-h3: #2aa592; --p0-h4: #7fd0be;
+    --p1-h1: #4d2f20; --p1-h2: #80472a; --p1-h3: #c4622f; --p1-h4: #f6b48a;
+  }
+  html[data-theme="dark"] .name { color: var(--c); }                 /* the deep shade is too dark to read as text here */
+  html[data-theme="dark"] .status.todo { color: var(--c); }
+  html[data-theme="dark"] .scoreboard { box-shadow: 0 0 0 1px var(--rule); }
+  html[data-theme="dark"] .toast, html[data-theme="dark"] .tooltip { box-shadow: 0 0 0 1px var(--rule); }
+  html[data-theme="dark"] img { opacity: 0.92; }                     /* photos slightly softer at night */
 
 /* ---------- The logo: كنف in Ruqaa, in both languages ---------- */
 .logo { font-family: "Aref Ruqaa", serif; font-weight: 700; letter-spacing: normal; line-height: 1.3; }
@@ -402,3 +428,5 @@ textarea { width: 100%; }
 
 /* Graphs always read left to right, in Arabic too: the standard of math today. */
 .chart-box, .heatmaps, .heatmap { direction: ltr; }
+html[data-theme="light"] { color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }

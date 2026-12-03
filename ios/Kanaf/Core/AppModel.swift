@@ -55,6 +55,17 @@ final class AppModel {
     var signInError: String?
     var photos: [Int: UIImage] = [:]
 
+    /// المظهر: follow the iPhone (nil), or always فاتح or داكن. Saved on this phone.
+    enum Theme: String, CaseIterable { case auto, light, dark
+        var scheme: ColorScheme? { self == .light ? .light : self == .dark ? .dark : nil }
+    }
+    var theme: Theme = Theme(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "") ?? .auto {
+        didSet { UserDefaults.standard.set(theme.rawValue, forKey: "theme"); buzz(.selection) }
+    }
+
+    /// The newest log seen from a جار, per group, so their new logs give a buzz when they arrive.
+    private var seenLog: [String: Int] = [:]
+
     var lang: Lang {
         didSet {
             UserDefaults.standard.set(lang.rawValue, forKey: "lang")
@@ -171,7 +182,16 @@ final class AppModel {
             home = state
             if group != state.group { setGroup(state.group) }
             groups = state.groups
-            if let g = state.group { savedHomes[g] = state }
+            if let g = state.group {
+                savedHomes[g] = state
+                // Your جار logged since you last looked: a success buzz (and chime), like seeing it happen.
+                let theirs = state.feed.filter { $0.player != state.me }.map(\.id).max() ?? 0
+                if let seen = seenLog[g], theirs > seen {
+                    buzz(.success)
+                    if let who = state.feed.first(where: { $0.id == theirs }) { message = t("friend_logged", Strings.player(who.player, lang)) }
+                }
+                seenLog[g] = theirs
+            }
             Task { await fetchOtherGroups() }
             if !keysChecked { keysChecked = true; await E2E.register(api) }
             groupKeys = (try? await api.groupKeys()) ?? groupKeys
@@ -181,7 +201,14 @@ final class AppModel {
                 await api.markNudgesSeen()
             }
             if let me = state.players.first(where: { $0.name == state.me }) {
-                await Reminders.reschedule(loggedToday: me.doneToday, streak: me.streak, lang: lang)
+                // A freeze saved the streak: say so once, the first time the app opens after.
+                let today = Date().formatted(.iso8601.year().month().day())
+                if me.justFrozen == true, UserDefaults.standard.string(forKey: "frozenShown") != today {
+                    UserDefaults.standard.set(today, forKey: "frozenShown")
+                    message = t("freeze_used", me.streak, me.freezes ?? 0)
+                    buzz(.warning)
+                }
+                await Reminders.reschedule(loggedToday: me.doneToday, streak: me.streak, lang: lang, freezes: me.freezes ?? 0)
                 WidgetShare.save(streak: me.streak, doneToday: me.doneToday)
             }
         } catch {
