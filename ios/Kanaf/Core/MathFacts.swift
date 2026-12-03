@@ -37,7 +37,7 @@ enum MathFacts {
         Fact(tag: "Lin Alg", en: "A square matrix is invertible ⇔ det A ≠ 0 ⇔ its columns are linearly independent.",
              ar: "المصفوفة المربعة قابلة للعكس ⇔ det A ≠ 0 ⇔ أعمدتها مستقلة خطيًا."),
         Fact(tag: "Lin Alg", en: "det(AB) = det(A)·det(B). Determinants multiply.",
-             ar: "det(AB) = det(A)·det(B)، فالمحددات تتضارب."),
+             ar: "det(AB) = det(A)·det(B)، فمحدد حاصل الضرب يساوي حاصل ضرب المحددات."),
         Fact(tag: "Lin Alg", en: "Av = λv: an eigenvector is only stretched by A, never turned. λ is how much.",
              ar: "Av = λv: المتجه الذاتي تمدّه A ولا تديره، و λ مقدار المدّ."),
         Fact(tag: "Lin Alg", en: "Rank–nullity: rank(A) + nullity(A) = number of columns of A.",
