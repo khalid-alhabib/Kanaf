@@ -77,16 +77,18 @@ struct LogSheet: View {
         .sensoryFeedback(.impact(weight: .light), trigger: photo != nil) { _, new in new }
         // Camera or Photos. The camera asks permission; Photos uses Apple's private picker, which needs none:
         // Kanaf only ever gets the one photo you choose, never your library.
-        .confirmationDialog(model.t("add_photo"), isPresented: $choosingSource, titleVisibility: .visible) {
-            if CameraPicker.available {
-                Button(model.t("photo_camera")) {
-                    Task {
-                        if await CameraPicker.permission() { showCamera = true } else { cameraDenied = true; model.buzz(.warning) }
-                    }
+        .kanafAsk($choosingSource, title: model.t("add_photo"), actions: (CameraPicker.available ? [
+            AskAction(title: model.t("photo_camera")) {
+                Task {
+                    try? await Task.sleep(for: .milliseconds(450))     // let the question close first
+                    if await CameraPicker.permission() { showCamera = true } else { cameraDenied = true; model.buzz(.warning) }
                 }
-            }
-            Button(model.t("photo_library")) { showLibrary = true }
-        }
+            },
+        ] : []) + [
+            AskAction(title: model.t("photo_library")) {
+                Task { try? await Task.sleep(for: .milliseconds(450)); showLibrary = true }
+            },
+        ])
         .photosPicker(isPresented: $showLibrary, selection: $pickedItem, matching: .images)
         .fullScreenCover(isPresented: $showCamera) {
             CameraPicker(image: $photo).ignoresSafeArea()

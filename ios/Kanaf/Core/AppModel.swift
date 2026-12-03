@@ -49,8 +49,18 @@ final class AppModel {
     var haptic: Haptic?
     /// A haptic. Success is Kanaf's own rising pattern (Core Haptics); the rest are Apple's standard ones.
     func buzz(_ kind: SensoryFeedback) {
+        messageKind = kind
         if kind == .success && SuccessHaptic.supported { SuccessHaptic.play() } else { haptic = Haptic(kind: kind) }
     }
+
+    /// The big one, for logging and adding a habit: an explosion you can feel.
+    func celebrate() {
+        messageKind = .success
+        if SuccessHaptic.supported { SuccessHaptic.explode() } else { haptic = Haptic(kind: .success) }
+    }
+
+    /// How the next message banner looks: green, amber, red or plain. Set by the haptic that comes with it.
+    var messageKind: SensoryFeedback?
     /// «لمسات» hide on one page, picked at random each time the app opens (Today, Proof, Words or Numbers).
     let touchesPage: Int = {
         #if DEBUG
@@ -250,7 +260,7 @@ final class AppModel {
             if let me = home?.me, let mine = home?.players.first(where: { $0.name == me }) {
                 message = t("logged", Strings.player(me, lang), mine.streak)
             }
-            buzz(.success)
+            celebrate()
             confetti += 1
             if let words = Sayings.memorisation(habit.name) { celebration = words }
             return true
@@ -264,8 +274,8 @@ final class AppModel {
     func changeHabit(_ action: String, name: String, emoji: String = "", isPrivate: Bool = false) async {
         do {
             try await api.changeHabit(action, name: name, emoji: emoji, isPrivate: isPrivate)
-            await reload()
-            buzz(action == "add" ? .success : .impact(weight: .light))
+            await refreshAll()          // every page: Today, Proof, Numbers, and your other groups
+            if action == "add" { celebrate() } else { buzz(.impact(weight: .light)) }
             if action == "add" && isPrivate { leavingHabit = name }
             if action == "add" && !isPrivate, let words = Sayings.memorisation(name) { celebration = words }
         } catch APIError.server(let key) {
@@ -282,7 +292,7 @@ final class AppModel {
             OpenedPhotos.remove(item.id)
             E2E.forgetLog(item.id); notes[item.id] = nil
             message = t("deleted"); buzz(.impact(weight: .medium))
-            await reload()
+            await refreshAll()
         } catch {
             handle(error)
         }
@@ -435,6 +445,9 @@ final class AppModel {
     /// Pull down on any page: names, logs, notes, photos and charts all come fresh.
     func refreshAll() async {
         photos = [:]
+        // Other groups' saved pages are out of date too (your habits show in every group): fetch them again.
+        if let g = group { savedHomes = savedHomes.filter { $0.key == g } } else { savedHomes = [:] }
+        savedStats = [:]
         await reload()
         await loadStats()
     }

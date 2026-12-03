@@ -90,11 +90,10 @@ struct NeighbourhoodSection: View {
                 Button(model.t("invite_join")) { Task { await model.acceptInvite(code) } }
                 Button(model.lang.isArabic ? "إلغاء" : "Cancel", role: .cancel) {}
             }
-            .confirmationDialog(model.t("partner_leave_confirm"),
-                                isPresented: Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }),
-                                titleVisibility: .visible) {
-                Button(model.t("partner_leave"), role: .destructive) { if let l = leaving { Task { await model.leave(l.id) } } }
-            }
+            .kanafAsk(Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }),
+                      title: model.t("partner_leave_confirm"), actions: [
+                AskAction(title: model.t("partner_leave"), destructive: true) { if let l = leaving { Task { await model.leave(l.id) } } },
+            ])
         }
     }
 }
@@ -116,8 +115,8 @@ struct DeleteAccountButton: View {
 
     var body: some View {
         Button(model.t("delete_account"), role: .destructive) { asking = true }
-            .confirmationDialog(model.t("delete_account_confirm"), isPresented: $asking, titleVisibility: .visible) {
-                Button(model.t("delete_account"), role: .destructive) { Task { await model.deleteAccount() } }
-            }
+            .kanafAsk($asking, title: model.t("delete_account_confirm"), actions: [
+                AskAction(title: model.t("delete_account"), destructive: true) { Task { await model.deleteAccount() } },
+            ])
     }
 }

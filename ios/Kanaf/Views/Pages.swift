@@ -311,6 +311,8 @@ struct SettingsPage: View {
             }
             #if DEBUG
             .task {
+                if ProcessInfo.processInfo.environment["KANAF_ASK"] != nil { try? await Task.sleep(for: .seconds(1.5)); confirmSignOut = true }
+                if ProcessInfo.processInfo.environment["KANAF_TOAST"] != nil { try? await Task.sleep(for: .seconds(1.5)); model.message = model.t("deleted"); model.buzz(.success) }
                 guard ProcessInfo.processInfo.environment["KANAF_ADD"] != nil else { return }
                 try? await Task.sleep(for: .seconds(1.5))
                 addingHabit = true
@@ -322,10 +324,9 @@ struct SettingsPage: View {
             } message: {
                 Text((linkCode ?? "") + "\n\n" + model.t("link_hint"))
             }
-            .confirmationDialog(model.t("sign_out_confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {
-                Button(model.t("sign_out"), role: .destructive) { Task { await model.signOut() } }
-                Button(model.t("cancel"), role: .cancel) {}
-            }
+            .kanafAsk($confirmSignOut, title: model.t("sign_out_confirm"), actions: [
+                AskAction(title: model.t("sign_out"), destructive: true) { Task { await model.signOut() } },
+            ])
         }
     }
 }

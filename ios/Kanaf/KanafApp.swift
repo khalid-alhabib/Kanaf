@@ -65,24 +65,101 @@ struct RootView: View {
     }
 }
 
-/// A short message that fades away, like the website's toasts.
+/// A message, Duolingo style: a coloured banner that slides up from the bottom, just above the tab bar.
+/// Green for done, amber for "not yet", red for something wrong; plain otherwise. Tap to close.
 struct Toast: View {
     @Environment(AppModel.self) private var model
 
+    private var style: (color: Color, icon: String) {
+        switch model.messageKind {
+        case .success: return (AyahGreen.green, "checkmark.circle.fill")
+        case .warning: return (Color.orange, "exclamationmark.circle.fill")
+        case .error: return (Color.red, "xmark.circle.fill")
+        default: return (Palette.inverse, "info.circle.fill")
+        }
+    }
+
     var body: some View {
         if let text = model.message {
-            Text(text)
-                .font(KFont.text(15, model.lang, bold: true))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 18).padding(.vertical, 12)
-                .background(Palette.inverse, in: RoundedRectangle(cornerRadius: 14))
-                .padding(.horizontal, 20).padding(.bottom, 24)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .task(id: text) {
-                    try? await Task.sleep(for: .seconds(3))
-                    withAnimation { model.message = nil }
-                }
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: style.icon).font(.title2)
+                Text(text)
+                    .font(KFont.text(16, model.lang, bold: true))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 18).padding(.vertical, 16)
+            .background(style.color, in: RoundedRectangle(cornerRadius: 20))
+            .background(style.color.opacity(0.55), in: RoundedRectangle(cornerRadius: 20).offset(y: 5))   // the chunky lid
+            .padding(.horizontal, 14)
+            .padding(.bottom, model.isSignedIn ? 76 : 16)       // sits just above the tab bar
+            .onTapGesture { withAnimation(.spring(response: 0.35)) { model.message = nil } }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .accessibilityAddTraits(.isStaticText)
+            .task(id: text) {
+                try? await Task.sleep(for: .seconds(3.5))
+                withAnimation(.spring(response: 0.35)) { model.message = nil }
+            }
+            .onDisappear { model.messageKind = nil }
         }
+    }
+}
+
+/// A question, Duolingo style: a short sheet that rises from the bottom, with big chunky buttons.
+struct AskAction: Identifiable {
+    let id = UUID()
+    let title: String
+    var destructive = false
+    let run: () -> Void
+}
+
+struct AskSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    var message: String?
+    let actions: [AskAction]
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Text(title)
+                .font(KFont.title(24, model.lang))
+                .multilineTextAlignment(.center)
+            if let message {
+                Text(message).font(KFont.text(15, model.lang)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            }
+            ForEach(actions) { action in
+                Button {
+                    dismiss()
+                    action.run()
+                } label: {
+                    Text(action.title)
+                        .font(KFont.title(20, model.lang))
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .foregroundStyle(.white)
+                        .background(action.destructive ? Color.red : AyahGreen.green, in: RoundedRectangle(cornerRadius: 16))
+                        .background((action.destructive ? Color.red : AyahGreen.green).opacity(0.55),
+                                    in: RoundedRectangle(cornerRadius: 16).offset(y: 5))
+                        .padding(.bottom, 5)
+                }
+                .buttonStyle(PressDown())
+            }
+            Button(model.t("cancel")) { dismiss() }
+                .font(KFont.text(17, model.lang, bold: true))
+                .foregroundStyle(.secondary)
+                .padding(.top, 2)
+        }
+        .padding(.horizontal, 22).padding(.top, 26).padding(.bottom, 8)
+        .presentationDetents([.height(CGFloat(150 + (message == nil ? 0 : 44) + 64 * actions.count))])
+        .presentationDragIndicator(.visible)
+        .sensoryFeedback(.impact(weight: .light), trigger: true)
+    }
+}
+
+extension View {
+    /// Ask with a bottom sheet instead of a box in the middle of the screen.
+    func kanafAsk(_ isPresented: Binding<Bool>, title: String, message: String? = nil, actions: [AskAction]) -> some View {
+        sheet(isPresented: isPresented) { AskSheet(title: title, message: message, actions: actions) }
     }
 }

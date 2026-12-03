@@ -26,13 +26,10 @@ struct ProofWall: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .confirmationDialog(model.t("delete_confirm"), isPresented: Binding(
-            get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }), titleVisibility: .visible) {
-            Button(model.t("delete"), role: .destructive) {
-                if let item = toDelete { Task { await model.delete(item) } }
-            }
-            Button(model.t("cancel"), role: .cancel) {}
-        }
+        .kanafAsk(Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
+                  title: model.t("delete_confirm"), actions: [
+            AskAction(title: model.t("delete"), destructive: true) { if let item = toDelete { Task { await model.delete(item) } } },
+        ])
     }
 }
 
