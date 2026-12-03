@@ -59,7 +59,7 @@ struct LeavingView: View {
             if reduceMotion { fallen = true; grown = true; return }
             withAnimation(.easeIn(duration: 1.4).delay(0.3)) { fallen = true }
             withAnimation(.spring(response: 0.7, dampingFraction: 0.55).delay(1.3)) { grown = true }
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            model.buzz(.success)
         }
         .transition(.opacity)
     }

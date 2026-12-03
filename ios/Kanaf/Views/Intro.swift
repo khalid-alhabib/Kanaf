@@ -77,6 +77,7 @@ struct TourView: View {
                         .tag(i)
                 }
             }
+            .sensoryFeedback(.selection, trigger: index)
             .tabViewStyle(.page(indexDisplayMode: .always))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
             // The paged view always runs left to right; mirror it in Arabic so the next page

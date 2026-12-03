@@ -54,7 +54,7 @@ struct API {
         if let group { request.setValue(group, forHTTPHeaderField: "X-Kanaf-With") }
         if authorized, token != nil { request.setValue(E2E.deviceID, forHTTPHeaderField: "X-Kanaf-Device") }
         // So the server writes names and notifications in the language the app is showing.
-        request.setValue(UserDefaults.standard.string(forKey: "lang") ?? "en", forHTTPHeaderField: "X-Kanaf-Lang")
+        request.setValue(UserDefaults.standard.string(forKey: "lang") ?? "ar", forHTTPHeaderField: "X-Kanaf-Lang")
 
         let data: Data, response: URLResponse
         do { (data, response) = try await session.data(for: request) } catch { throw APIError.network }

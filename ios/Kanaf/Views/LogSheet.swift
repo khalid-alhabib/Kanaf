@@ -69,6 +69,8 @@ struct LogSheet: View {
         }
         .presentationDetents([.large])
         .onAppear { if habit == nil { habit = home.habits.first } }
+        .sensoryFeedback(.selection, trigger: habit)
+        .sensoryFeedback(.impact(weight: .light), trigger: photo != nil) { _, new in new }
         .onChange(of: pickedItem) { _, item in
             Task {
                 if let data = try? await item?.loadTransferable(type: Data.self) { photo = UIImage(data: data) }

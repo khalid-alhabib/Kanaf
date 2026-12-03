@@ -29,6 +29,9 @@ struct KanafApp: App {
                     }
                 }
                 .animation(.easeInOut(duration: 0.35), value: model.showTour)
+                // Every haptic the app asks for plays here, once.
+                .sensoryFeedback(trigger: model.haptic) { _, new in new?.kind }
+                .sensoryFeedback(.selection, trigger: model.lang)
         }
     }
 }

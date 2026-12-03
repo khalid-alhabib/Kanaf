@@ -275,15 +275,15 @@ def chosen_lang():
 
 
 def lang():
-    """This device's language: from the app's header or the site's cookie, English by default."""
-    return chosen_lang() or "en"
+    """This device's language: from the app's header or the site's cookie. Arabic by default: Kanaf is for Saudis."""
+    return chosen_lang() or "ar"
 
 
 def player_lang(player):
     """The language a person last used, so their notifications come in it."""
     import database
     saved = database.get_meta(f"lang:{player}")
-    return saved if saved in LANGUAGES else "en"
+    return saved if saved in LANGUAGES else "ar"
 
 
 def t_in(code, key, **values):
@@ -305,7 +305,7 @@ def display_name(user_id, code=None):
     code: a language to use instead of this request's (notifications run outside a request)."""
     import database
     from flask import has_request_context
-    arabic = (code or (lang() if has_request_context() else "en")) == "ar"
+    arabic = (code or (lang() if has_request_context() else "ar")) == "ar"
     from flask import g
     viewer = g.get("viewer") if has_request_context() else None
     user = database.get_user(user_id)

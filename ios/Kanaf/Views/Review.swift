@@ -132,9 +132,9 @@ struct QuizView: View {
         withAnimation { picked = choice }
         if choice == q.answer {
             correct += 1
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            model.buzz(.success)
         } else {
-            UINotificationFeedbackGenerator().notificationOccurred(.error)
+            model.buzz(.error)
         }
     }
 }

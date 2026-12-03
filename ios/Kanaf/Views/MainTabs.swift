@@ -19,6 +19,7 @@ struct MainTabs: View {
             SettingsPage().pageIntro(4)
                 .tabItem { Label(model.lang.isArabic ? "الإعدادات" : "Settings", systemImage: "gearshape") }.tag(4)
         }
+        .sensoryFeedback(.selection, trigger: model.tab)
         .modifier(AdaptiveTabs())
         #if DEBUG
         .overlay {   // every palm stage at once, for checking the drawing

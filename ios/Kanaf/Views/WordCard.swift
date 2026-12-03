@@ -73,6 +73,7 @@ struct WordTree: View {
                     LeafView(leaf: leaf)
                         .frame(width: leafSize.width, height: leafSize.height)
                         .onTapGesture { picked = leaf }
+                        .sensoryFeedback(.selection, trigger: picked == leaf) { _, new in new }
                         .popover(isPresented: Binding(get: { picked == leaf }, set: { if !$0 { picked = nil } })) {
                             UsagePopover(leaf: leaf, example: Lisan.shared.example(for: leaf.w, day: entry.day))
                                 .presentationCompactAdaptation(.popover)

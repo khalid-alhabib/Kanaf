@@ -32,6 +32,14 @@ final class AppModel {
         #endif
     }()
     var leavingHabit: String?
+
+    // MARK: Haptics
+    //
+    // Apple's own haptics (SwiftUI sensoryFeedback), played once by the root view. They follow the iPhone's
+    // "System Haptics" setting. Used where Apple uses them: a choice made, something done, something wrong.
+    struct Haptic: Equatable { let kind: SensoryFeedback; let id = UUID() }
+    var haptic: Haptic?
+    func buzz(_ kind: SensoryFeedback) { haptic = Haptic(kind: kind) }
     /// «لمسات» hide on one page, picked at random each time the app opens (Today, Proof, Words or Numbers).
     let touchesPage: Int = {
         #if DEBUG
@@ -62,7 +70,7 @@ final class AppModel {
     }
 
     init() {
-        lang = Lang(rawValue: UserDefaults.standard.string(forKey: "lang") ?? "") ?? .en
+        lang = Lang(rawValue: UserDefaults.standard.string(forKey: "lang") ?? "") ?? .ar   // Kanaf is for Saudis: Arabic first
         #if DEBUG
         // Testing only: KANAF_DEBUG_TOKEN skips sign-in in the Simulator. Never in release builds.
         leavingHabit = ProcessInfo.processInfo.environment["KANAF_LEAVING"]   // preview the quit moment
@@ -176,7 +184,7 @@ final class AppModel {
 
     func log(habit: Habit, note: String, photo: UIImage?) async -> Bool {
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty && !habit.isPrivate { message = t("note_required"); return false }
+        if trimmed.isEmpty && !habit.isPrivate { message = t("note_required"); buzz(.warning); return false }
         // A private log never sends a photo.
         let jpeg = habit.isPrivate ? nil : photo.flatMap { Self.shrink($0) }
         do {
@@ -187,7 +195,7 @@ final class AppModel {
             // Checked safety number changed (a new phone, or someone in between)? Don't send until checked again.
             if let partner = group, let checked = E2E.verified(partner),
                checked != E2E.safetyNumber(bundles, me: me, them: partner) {
-                message = t("safety_changed", Strings.player(partner, lang))
+                message = t("safety_changed", Strings.player(partner, lang)); buzz(.warning)
                 return false
             }
             if habit.isPrivate { bundles = bundles.filter { $0.owner == me } }   // a private note: only your own phones
@@ -198,7 +206,7 @@ final class AppModel {
             if let me = home?.me, let mine = home?.players.first(where: { $0.name == me }) {
                 message = t("logged", Strings.player(me, lang), mine.streak)
             }
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            buzz(.success)
             confetti += 1
             if let words = Sayings.memorisation(habit.name) { celebration = words }
             return true
@@ -213,10 +221,11 @@ final class AppModel {
         do {
             try await api.changeHabit(action, name: name, emoji: emoji, isPrivate: isPrivate)
             await reload()
+            buzz(action == "add" ? .success : .impact(weight: .light))
             if action == "add" && isPrivate { leavingHabit = name }
             if action == "add" && !isPrivate, let words = Sayings.memorisation(name) { celebration = words }
         } catch APIError.server(let key) {
-            message = t(key)
+            message = t(key); buzz(.warning)
         } catch {
             handle(error)
         }
@@ -228,7 +237,7 @@ final class AppModel {
             photos[item.id] = nil
             OpenedPhotos.remove(item.id)
             E2E.forgetLog(item.id); notes[item.id] = nil
-            message = t("deleted")
+            message = t("deleted"); buzz(.impact(weight: .medium))
             await reload()
         } catch {
             handle(error)
@@ -301,7 +310,7 @@ final class AppModel {
     func markVerified() {
         guard let partner = group, let number = safetyNumber else { return }
         E2E.markVerified(partner, number: number)
-        message = t("safety_match")
+        message = t("safety_match"); buzz(.success)
         safetyTick += 1
     }
 
@@ -312,6 +321,7 @@ final class AppModel {
 
     func switchGroup(to partner: String) async {
         guard partner != group else { return }
+        buzz(.selection)
         setGroup(partner)
         stats = nil
         groupKeys = []
@@ -320,19 +330,20 @@ final class AppModel {
     }
 
     func invite() async -> (code: String, link: String)? {
-        do { return try await api.invite() } catch APIError.server(let key) { message = t(key) } catch { handle(error) }
+        do { let made = try await api.invite(); buzz(.success); return made }
+        catch APIError.server(let key) { message = t(key); buzz(.warning) } catch { handle(error) }
         return nil
     }
 
     func acceptInvite(_ code: String) async -> Bool {
         do {
             try await api.acceptInvite(code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased())
-            message = t("invite_joined")
+            message = t("invite_joined"); buzz(.success)
             setGroup(nil)
             await reload()
             if let newest = home?.groups.last?.id { await switchGroup(to: newest) }
             return true
-        } catch APIError.server(let key) { message = t(key) } catch { handle(error) }
+        } catch APIError.server(let key) { message = t(key); buzz(.warning) } catch { handle(error) }
         return false
     }
 
@@ -341,7 +352,7 @@ final class AppModel {
             try await api.leave(partner)
             E2E.unverify(partner)
             if group == partner { setGroup(nil) }
-            message = t("partner_left")
+            message = t("partner_left"); buzz(.impact(weight: .medium))
             await reload()
         } catch { handle(error) }
     }
@@ -372,8 +383,9 @@ final class AppModel {
     func renameGuest(_ name: String, partner: String? = nil) async {
         do {
             message = try await api.renameGuest(name, with: partner ?? group)
+            buzz(.success)
             await refreshAll()          // the new name shows on every page at once
-        } catch APIError.server(let key) { message = t(key) } catch { handle(error) }
+        } catch APIError.server(let key) { message = t(key); buzz(.warning) } catch { handle(error) }
     }
 
     func sendNudge(words: String? = nil) async {
@@ -381,15 +393,16 @@ final class AppModel {
             try await api.nudge(message: words)
             let other = home?.players.first(where: { $0.name != home?.me })?.name ?? ""
             message = t("nudged", Strings.player(other, lang))
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            buzz(.impact(weight: .medium))
         } catch APIError.server(let key) where key == "wait" {
-            message = t("nudge_wait")
+            message = t("nudge_wait"); buzz(.warning)
         } catch {
             handle(error)
         }
     }
 
     private func handle(_ error: Error) {
+        if case APIError.signedOut = error {} else { buzz(.error) }
         switch error {
         case APIError.signedOut:
             Keychain.delete(); token = nil; home = nil

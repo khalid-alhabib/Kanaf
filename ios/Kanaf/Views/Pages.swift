@@ -223,6 +223,7 @@ struct SettingsPage: View {
                 HStack(spacing: 12) {
                     Image(systemName: "textformat.size.smaller").foregroundStyle(.secondary)
                     Slider(value: $scale.value, in: TextScale.range, step: 0.05).tint(AyahGreen.green)
+                        .sensoryFeedback(.selection, trigger: scale.value)
                     Image(systemName: "textformat.size.larger").foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
