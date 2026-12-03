@@ -35,11 +35,27 @@ enum Sayings {
     )
 
     /// Which celebration a habit gets, if any.
+    /// قرآن، قران، القرآن الكريم، حفظ قرآن، تلاوة، Quran, Qur'an ... and حديث، أحاديث، hadith ...
+    /// Same rules as the server (habit_names.py): spelling, تشكيل, "ال" and capitals don't matter.
     static func memorisation(_ habit: String) -> (verse: Saying, hadith: Saying)? {
-        let name = Lisan.key(habit).lowercased()
-        if name.contains("قران") || name.contains("quran") { return quran }
-        if name.contains("حديث") || name.contains("احاديث") || name.contains("hadith") { return hadith }
+        let words = Set(normalisedWords(habit))
+        if !words.isDisjoint(with: quranWords) { return quran }
+        if !words.isDisjoint(with: hadithWords) { return hadith }
         return nil
+    }
+    private static let quranWords: Set<String> = ["قران", "قرءان", "تلاوه", "تلاوت", "quran", "quraan", "koran", "tilawa", "tilawah"]
+    private static let hadithWords: Set<String> = ["حديث", "احاديث", "hadith", "hadiths", "ahadith", "hadeeth"]
+
+    static func normalisedWords(_ text: String) -> [String] {
+        let plain = Lisan.key(text).lowercased()
+            .replacingOccurrences(of: "ٱ", with: "ا")
+            .replacingOccurrences(of: "ة", with: "ه")
+            .replacingOccurrences(of: "ؤ", with: "و")
+            .replacingOccurrences(of: "ئ", with: "ي")
+            .replacingOccurrences(of: "['’`ʼ]", with: "", options: .regularExpression)
+        return plain.split(whereSeparator: { !$0.isLetter }).map { word in
+            word.hasPrefix("ال") && word.count > 4 ? String(word.dropFirst(2)) : String(word)
+        }
     }
 
     // MARK: Leaving a bad habit

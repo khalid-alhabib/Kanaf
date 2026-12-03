@@ -201,12 +201,18 @@ struct SettingsPage: View {
     @State private var linkCode: String?
 
 
+    @AppStorage("mathFacts") private var mathFacts = false   // for math lovers; off for everyone else
+
     var body: some View {
         NavigationStack {
             List {
                 Section {
                     Button(model.t("language")) { model.lang = model.lang.isArabic ? .en : .ar }
                     Button(model.lang.isArabic ? "عرض الجولة مرة أخرى" : "Show the tour again") { Intro.reset() }
+                    Toggle(isOn: $mathFacts) {
+                        Label(model.lang.isArabic ? "حقائق رياضية" : "Math facts", systemImage: "function")
+                    }
+                    .tint(AyahGreen.green)
                     Button(model.t("reminders_on")) {
                         Task {
                             if await Reminders.requestPermission() { await model.reload() }

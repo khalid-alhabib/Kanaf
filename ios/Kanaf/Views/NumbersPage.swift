@@ -1,16 +1,17 @@
 import Charts
 import SwiftUI
 
-/// Numbers: a fact for the math lover, then two simple charts.
+/// Numbers: two simple charts, and a math fact for those who turn them on in Settings.
 struct NumbersPage: View {
     @Environment(AppModel.self) private var model
     @State private var fact = MathFacts.random()
+    @AppStorage("mathFacts") private var mathFacts = false   // turned on in Settings
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    factCard
+                    if mathFacts { factCard }
                     if let stats = model.stats {
                         panel(model.t("whos_ahead"), model.t("race_sub")) { race(stats) }
                         panel(model.t("habits_title"), model.t("habits_sub")) { habits(stats) }
