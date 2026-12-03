@@ -28,10 +28,6 @@ struct SignInView: View {
                 .accessibilityLabel("Kanaf")
                 .padding(.top, 18)
 
-            Text(model.t("signin_sub"))
-                .font(KFont.text(16, model.lang))
-                .foregroundStyle(Palette.muted)
-                .padding(.top, 4)
 
             if let error = model.signInError {
                 Text(error)
@@ -41,10 +37,8 @@ struct SignInView: View {
             }
 
             // Main way in: a one-time code from a device that's already signed in. Nothing opens.
-            Text(model.t("link_have_code"))
-                .font(KFont.text(15, model.lang, bold: true))
-                .padding(.top, 22)
             TextField("ABCDE-FGHJK", text: $code)
+                .accessibilityLabel(model.t("link_title"))
                 .font(.system(size: 28, weight: .bold, design: .monospaced))
                 .multilineTextAlignment(.center)
                 .textInputAutocapitalization(.characters)
@@ -54,6 +48,7 @@ struct SignInView: View {
                 .background(Palette.surface, in: RoundedRectangle(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.rule, lineWidth: 1.5))
                 .environment(\.layoutDirection, .leftToRight)
+                .padding(.top, 26)
                 .onSubmit { Task { await model.signIn(code: code) } }
             BigButton(title: model.t("link_enter"), colorway: .of(index: 0), busy: model.isSigningIn) {
                 Task { await model.signIn(code: code) }
@@ -61,17 +56,14 @@ struct SignInView: View {
             .disabled(code.filter { $0.isLetter || $0.isNumber }.count < 10)
             .padding(.top, 12)
 
-            Text(model.t("link_where"))
-                .font(KFont.text(14, model.lang))
-                .foregroundStyle(Palette.muted)
-                .padding(.top, 12)
 
             // Only if you have no other device signed in: this one opens a short web sheet.
             Button(model.t("signin_passkey_instead")) {
                 Task { await model.signIn(using: webAuthenticationSession) }
             }
             .font(KFont.text(14, model.lang))
-            .padding(.top, 8)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 14)
 
             Spacer()
             Spacer()

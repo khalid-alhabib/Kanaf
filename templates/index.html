@@ -27,7 +27,7 @@
       <form action="{{ url_for('link_new') }}" method="post" class="link-form">
         <button type="submit" class="signout">{{ t('link_device') }}</button>
       </form>
-      <a class="signout" href="{{ url_for('logout') }}">{{ t('sign_out', name=player_label(me)) }}</a>
+      <a class="signout" href="{{ url_for('logout') }}">{{ t('sign_out') }}</a>
       {% endif %}
     </nav>
   </header>
@@ -122,19 +122,16 @@
     <section class="stats" aria-label="Stats">
       <div class="panel panel-wide">
         <h3>{{ t('whos_ahead') }}</h3>
-        <p class="sub">{{ t('race_sub') }}</p>
         <div class="chart-box chart-tall"><canvas id="raceChart"></canvas></div>
       </div>
 
       <div class="panel">
         <h3>{{ t('weeks_title') }}</h3>
-        <p class="sub">{{ t('weeks_sub') }}</p>
         <div id="heatmaps" class="heatmaps"></div>
       </div>
 
       <div class="panel">
         <h3>{{ t('habits_title') }}</h3>
-        <p class="sub">{{ t('habits_sub') }}</p>
         <div class="chart-box"><canvas id="habitChart"></canvas></div>
       </div>
     </section>

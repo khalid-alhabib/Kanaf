@@ -23,8 +23,6 @@
       <a class="lang-switch" href="{{ url_for('set_language', code='en' if lang == 'ar' else 'ar') }}"
          lang="{{ 'en' if lang == 'ar' else 'ar' }}">{{ t('switch_to') }}</a>
     </div>
-    <p class="sub">{{ t('signin_sub') }}</p>
-
     <p id="message" class="login-error" role="alert" hidden></p>
     {% for message in get_flashed_messages() %}
     <p class="login-error" role="alert">{{ message }}</p>
@@ -34,13 +32,12 @@
       <button type="button" id="sign-in" class="big-button">{{ t('signin_button') }}</button>
     </div>
 
-    <!-- Already signed in on another device? Use its one-time code: no passkey, no extra window. -->
+    <!-- A one-time code from a signed-in device: no passkey, no extra window. -->
     <details class="setup">
       <summary>{{ t('link_have_code') }}</summary>
       <form action="{{ url_for('link_redeem') }}" method="post" class="login-form side-0">
         <label class="field">
-          <span class="field-label">{{ t('link_title') }}</span>
-          <input type="text" name="code" required autocomplete="one-time-code" autocapitalize="characters"
+          <input type="text" name="code" aria-label="{{ t('link_title') }}" required autocomplete="one-time-code" autocapitalize="characters"
                  spellcheck="false" placeholder="ABCDE-FGHJK" maxlength="11">
         </label>
         <button type="submit" class="big-button">{{ t('link_enter') }}</button>
@@ -53,7 +50,7 @@
       <summary>{{ t('setup_summary') }}</summary>
       <form id="setup" class="login-form side-1">
         <fieldset class="habits">
-          <legend>{{ t('who_are_you') }}</legend>
+          <legend class="visually-hidden">{{ t('who_are_you') }}</legend>
           {% for name in players %}
           <label class="chip">
             <input type="radio" name="player" value="{{ name }}" required>
@@ -63,13 +60,11 @@
         </fieldset>
         {% if guest in players %}
         <label class="field">
-          <span class="field-label">{{ t('guest_name') }}</span>
-          <input type="text" name="guest_name" maxlength="24" autocomplete="given-name">
+          <input type="text" name="guest_name" placeholder="{{ t('guest_name') }}" aria-label="{{ t('guest_name') }}" maxlength="24" autocomplete="given-name">
         </label>
         {% endif %}
         <label class="field">
-          <span class="field-label">{{ t('setup_code') }}</span>
-          <input type="password" name="setup_code" autocomplete="off" required>
+          <input type="password" name="setup_code" placeholder="{{ t('setup_code') }}" aria-label="{{ t('setup_code') }}" autocomplete="off" required>
         </label>
         <button type="submit" class="big-button">{{ t('create_passkey') }}</button>
       </form>

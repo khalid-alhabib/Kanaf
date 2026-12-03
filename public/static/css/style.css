@@ -355,3 +355,4 @@ html[lang="ar"] .heatmap-name { font-size: 1.1rem; }
 .link-form button { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
 .link-code { font: 800 2.6rem/1.2 "Barlow Condensed", ui-monospace, monospace; letter-spacing: 0.08em;
   text-align: center; margin: 12px 0; user-select: all; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
