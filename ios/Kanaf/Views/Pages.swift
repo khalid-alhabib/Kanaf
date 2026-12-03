@@ -19,6 +19,9 @@ struct TodayView: View {
                 if let nudge = model.nudge {
                     NudgeCard(nudge: nudge) { withAnimation { model.nudge = nil } }
                 }
+                if let review = model.home?.review, review.show {
+                    ReviewCard(review: review)
+                }
                 if let home = model.home {
                     Scoreboard(score: home.score)
                         .clipShape(Capsule())
@@ -81,20 +84,23 @@ struct WordsPage: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    if Learned.reviewDue {
+                        NavigationLink {
+                            QuizView(questions: Question.make(from: Learned.entries))
+                        } label: {
+                            Label(model.lang.isArabic ? "مراجعة الأسبوع جاهزة" : "Your weekly review is ready",
+                                  systemImage: "sparkles")
+                                .font(KFont.text(17, model.lang, bold: true))
+                                .frame(maxWidth: .infinity, minHeight: 50)
+                        }
+                        .buttonStyle(.borderedProminent).tint(AyahGreen.green)
+                    }
                     if let entry = Lisan.shared.today {
                         WordOfDayCard(entry: entry)
+                            .onAppear { Learned.markToday() }
                     }
                     ChallengeCard()
                     SayingCard(saying: Sayings.ofToday)
-                    WordsCard(words: Poetry.ofToday)
-                    NavigationLink {
-                        AllRootsView()
-                    } label: {
-                        Label(model.lang.isArabic ? "كل الجذور" : "Every root", systemImage: "character.book.closed")
-                            .font(KFont.text(17, model.lang, bold: true))
-                            .frame(maxWidth: .infinity, minHeight: 50)
-                    }
-                    .buttonStyle(.bordered)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 30)
@@ -102,6 +108,16 @@ struct WordsPage: View {
                 .frame(maxWidth: .infinity)
             }
             .navigationTitle(model.lang.isArabic ? "كلمات" : "Words")
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    NavigationLink { MyWordsView() } label: {
+                        Label(model.lang.isArabic ? "كلماتي" : "My words", systemImage: "bookmark")
+                    }
+                    NavigationLink { AllRootsView() } label: {
+                        Label(model.lang.isArabic ? "كل الجذور" : "Every root", systemImage: "character.book.closed")
+                    }
+                }
+            }
         }
     }
 }

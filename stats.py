@@ -106,3 +106,33 @@ def chart_data(logs, days=30, weeks=12):
         "heatmap": heatmap,
         "habits": {"names": habit_names, "counts": habit_counts},
     }
+
+
+# ---------- Two-week review ----------
+
+REVIEW_START = datetime(2026, 12, 3).date()   # the first two weeks end on 17 December 2026
+REVIEW_DAYS = 14
+
+
+def two_week_review(logs, today=None):
+    """The last finished two weeks, for both players. Shown for the first 2 days after each period ends."""
+    today = today or clock.today()
+    passed = (today - REVIEW_START).days
+    if passed < REVIEW_DAYS:
+        return None
+    end = REVIEW_START + timedelta(days=(passed // REVIEW_DAYS) * REVIEW_DAYS - 1)   # last day of the period
+    start = end - timedelta(days=REVIEW_DAYS - 1)
+    in_period = [l for l in logs if start <= log_date(l) <= end]
+    players = []
+    for player in config.PLAYERS:
+        mine = [l for l in in_period if l["player"] == player]
+        days = sorted({log_date(l) for l in mine})
+        longest = run = 0
+        for i, day in enumerate(days):
+            run = run + 1 if i and (day - days[i - 1]).days == 1 else 1
+            longest = max(longest, run)
+        top = Counter(l["habit"] for l in mine).most_common(1)
+        players.append({"name": player, "days": len(days), "logs": len(mine), "longest": longest,
+                        "top_habit": top[0][0] if top else None})
+    return {"start": start.isoformat(), "end": end.isoformat(),
+            "show": (today - end).days <= 2, "players": players}

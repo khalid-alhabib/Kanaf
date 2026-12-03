@@ -8,8 +8,9 @@ struct HomeState: Decodable {
     let habits: [Habit]
     let feed: [FeedItem]
     let nudges: [Nudge]
+    let review: Review?
 
-    enum CodingKeys: String, CodingKey { case me, players, score, habits, feed, nudges }
+    enum CodingKeys: String, CodingKey { case me, players, score, habits, feed, nudges, review }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -19,6 +20,24 @@ struct HomeState: Decodable {
         habits = try c.decode([Habit].self, forKey: .habits)
         feed = try c.decode([FeedItem].self, forKey: .feed)
         nudges = try c.decodeIfPresent([Nudge].self, forKey: .nudges) ?? []
+        review = try c.decodeIfPresent(Review.self, forKey: .review)
+    }
+}
+
+/// The last two weeks, for both of you. Shown for two days after each fortnight ends.
+struct Review: Decodable {
+    let start: String
+    let end: String
+    let show: Bool
+    let players: [Row]
+
+    struct Row: Decodable, Identifiable {
+        let name: String
+        let days: Int
+        let logs: Int
+        let longest: Int
+        let topHabit: String?
+        var id: String { name }
     }
 }
 

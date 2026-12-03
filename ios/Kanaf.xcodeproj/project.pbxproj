@@ -16,6 +16,7 @@
 		25422D5460504870FF60FA72 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A942EA8BFA5F4844138E2AB /* Models.swift */; };
 		2871BCE268C40D4DC70FC347 /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9470DCB06C479A29FAF7979F /* Config.swift */; };
 		308889746264A3F4C4905982 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6224D5416069D05BC5C02389 /* Theme.swift */; };
+		7E53DFAEAC15940D5B33F223 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 566F230F486A3C6E439C75C0 /* Review.swift */; };
 		80B5AD2E6DA880006B871ED0 /* IBMPlexSansArabic-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 11A5B19C74D2F7B940713FAC /* IBMPlexSansArabic-SemiBold.ttf */; };
 		8E09F187DE30C6518453D469 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DF0146C9A7B2191A8E02629 /* SignInView.swift */; };
 		90E2B613B3F5D6F06F018C54 /* Poetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C77C01D3E13551086F2AC6B1 /* Poetry.swift */; };
@@ -25,6 +26,7 @@
 		98C9DED43355DD8DC3DC0570 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2C271A863FB74099E2B479 /* AppModel.swift */; };
 		B5C173B1B8223A82EF8B6ABC /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A19BF03DB3755311283749A0 /* Assets.xcassets */; };
 		B5D477BFD31DB3B40D42C4A5 /* KanafApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E51E2663DE37CE7483885D5 /* KanafApp.swift */; };
+		BE70397CB02A0A45F6F756CB /* Learned.swift in Sources */ = {isa = PBXBuildFile; fileRef = C172EAAEE5ADEEABA406C64E /* Learned.swift */; };
 		C38AEFE6D92E942E27DA2F92 /* Pages.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD283C3C1BC43E3C60EB1439 /* Pages.swift */; };
 		CAD3E2B4BA902A24023BDE03 /* lisan.sqlite in Resources */ = {isa = PBXBuildFile; fileRef = F5E0426057C54BF54BFE6713 /* lisan.sqlite */; };
 		D806E33392D05A2AD6A34424 /* WordsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949E255DC84B8D22A3CAEF22 /* WordsCard.swift */; };
@@ -47,6 +49,7 @@
 		42BF7DB472A2EB9F507C7047 /* Pieces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pieces.swift; sourceTree = "<group>"; };
 		4D8CFD49926C5D09A2E60B89 /* WordCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordCard.swift; sourceTree = "<group>"; };
 		4DF0146C9A7B2191A8E02629 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
+		566F230F486A3C6E439C75C0 /* Review.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Review.swift; sourceTree = "<group>"; };
 		5EA66D0004AA17579E778BF6 /* MainTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabs.swift; sourceTree = "<group>"; };
 		6224D5416069D05BC5C02389 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		730CF3F506E2A29E5AEC6441 /* LICENSES-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSES-OFL.txt"; sourceTree = "<group>"; };
@@ -62,6 +65,7 @@
 		AE873E37D72F2FC436CB76D8 /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
 		BB68A0C28D9DDCADF79AFF3C /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
 		BD283C3C1BC43E3C60EB1439 /* Pages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pages.swift; sourceTree = "<group>"; };
+		C172EAAEE5ADEEABA406C64E /* Learned.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Learned.swift; sourceTree = "<group>"; };
 		C77C01D3E13551086F2AC6B1 /* Poetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Poetry.swift; sourceTree = "<group>"; };
 		CE24A652E8609C7A14CEB0D6 /* ArefRuqaa-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ArefRuqaa-Bold.ttf"; sourceTree = "<group>"; };
 		CE2C271A863FB74099E2B479 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
@@ -108,6 +112,7 @@
 				BD283C3C1BC43E3C60EB1439 /* Pages.swift */,
 				42BF7DB472A2EB9F507C7047 /* Pieces.swift */,
 				770CAD8ADA34FE25A2C409A9 /* ProofWall.swift */,
+				566F230F486A3C6E439C75C0 /* Review.swift */,
 				4DF0146C9A7B2191A8E02629 /* SignInView.swift */,
 				4D8CFD49926C5D09A2E60B89 /* WordCard.swift */,
 				949E255DC84B8D22A3CAEF22 /* WordsCard.swift */,
@@ -122,6 +127,7 @@
 				CE2C271A863FB74099E2B479 /* AppModel.swift */,
 				9470DCB06C479A29FAF7979F /* Config.swift */,
 				BB68A0C28D9DDCADF79AFF3C /* Keychain.swift */,
+				C172EAAEE5ADEEABA406C64E /* Learned.swift */,
 				25FE65C58D44CDC44A8BFA03 /* Lisan.swift */,
 				0A942EA8BFA5F4844138E2AB /* Models.swift */,
 				C77C01D3E13551086F2AC6B1 /* Poetry.swift */,
@@ -240,6 +246,7 @@
 				2871BCE268C40D4DC70FC347 /* Config.swift in Sources */,
 				B5D477BFD31DB3B40D42C4A5 /* KanafApp.swift in Sources */,
 				98671174EF41F72F5879BD73 /* Keychain.swift in Sources */,
+				BE70397CB02A0A45F6F756CB /* Learned.swift in Sources */,
 				13E970EEF03AB4633D6445F1 /* Lisan.swift in Sources */,
 				ED739D4D8DE1254A1A74C6C9 /* LogSheet.swift in Sources */,
 				1011F4894B9A49BD201CA445 /* MainTabs.swift in Sources */,
@@ -249,6 +256,7 @@
 				90E2B613B3F5D6F06F018C54 /* Poetry.swift in Sources */,
 				218D95D55477CF2B1DD82D77 /* ProofWall.swift in Sources */,
 				DEFE18C14CB84A35ED53D8C6 /* Reminders.swift in Sources */,
+				7E53DFAEAC15940D5B33F223 /* Review.swift in Sources */,
 				E89483EC748186A4565118F2 /* Sayings.swift in Sources */,
 				984C08CCD5B065C3CED395F6 /* SignIn.swift in Sources */,
 				8E09F187DE30C6518453D469 /* SignInView.swift in Sources */,

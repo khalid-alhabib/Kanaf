@@ -453,6 +453,7 @@ def app_state():
         habits=public_habits(),
         feed=feed,
         nudges=nudges_for(me),
+        review=stats.two_week_review(logs),
     )
 
 
