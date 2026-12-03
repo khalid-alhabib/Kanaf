@@ -12,6 +12,9 @@ struct LanguageTextField: UIViewRepresentable {
         let field = Field()
         field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
         field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        // Never grow with the text: a growing field widened the whole sheet past the screen,
+        // which stopped it scrolling and pushed Cancel and Add out of reach.
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         field.returnKeyType = .done
         field.delegate = context.coordinator
         return field
@@ -22,6 +25,11 @@ struct LanguageTextField: UIViewRepresentable {
         field.language = language
         field.textAlignment = language == "ar" ? .right : .natural
         if field.text != text { field.text = text }
+    }
+
+    /// Take the width we're offered, whatever is typed.
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: Field, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 200, height: max(uiView.intrinsicContentSize.height, 34))
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }

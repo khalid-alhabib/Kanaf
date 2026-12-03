@@ -261,6 +261,13 @@ struct SettingsPage: View {
             }
             .navigationTitle(model.lang.isArabic ? "الإعدادات" : "Settings")
             .sheet(isPresented: $addingHabit) { AddHabitSheet() }
+            #if DEBUG
+            .task {
+                guard ProcessInfo.processInfo.environment["KANAF_ADD"] != nil else { return }
+                try? await Task.sleep(for: .seconds(1.5))
+                addingHabit = true
+            }
+            #endif
 
             .alert(model.t("link_title"), isPresented: Binding(get: { linkCode != nil }, set: { if !$0 { linkCode = nil } })) {
                 Button("OK") { linkCode = nil }
@@ -278,7 +285,11 @@ struct SettingsPage: View {
 struct AddHabitSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    #if DEBUG
+    @State private var name = ProcessInfo.processInfo.environment["KANAF_ADD"] ?? ""
+    #else
     @State private var name = ""
+    #endif
     @State private var emoji = "⭐️"
     @State private var isPrivate = false   // a habit to quit is private: the other person sees only "stayed clean"
     private let emojis = ["⭐️", "📖", "🕌", "🏋️", "🏃", "💻", "🥗", "💧", "😴", "✍️", "🧠", "🛡️"]
@@ -324,6 +335,7 @@ struct AddHabitSheet: View {
                     }
                 }
             }
+            .scrollDismissesKeyboard(.interactively)     // drag down to put the keyboard away
             .navigationTitle(model.lang.isArabic ? "فئة جديدة" : "New category")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
