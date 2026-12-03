@@ -180,33 +180,22 @@ struct SettingsPage: View {
     @State private var addingHabit = false
     @State private var linkCode: String?
 
-    /// «لمسات» — the small decisions behind Kanaf. Every line here must stay true.
-    private var made: [(String, String, String)] {   // symbol, English, Arabic
-        [("lock.shield", "\"Stayed clean\" stays private: your friend never sees what from, or your note.",
-          "«صمود» يبقى سرًّا: لا يرى صديقك ممّ صمدت ولا ملاحظتك."),
-         ("person.badge.key", "No passwords. A passkey with Face ID, kept only on this iPhone.",
-          "لا كلمات سر. مفتاح مرور ببصمة الوجه، محفوظ على هذا الجوال فقط."),
-         ("network.badge.shield.half.filled", "TLS 1.3 with fresh keys each time. No ads, no trackers.",
-          "TLS 1.3 بمفاتيح جديدة في كل مرة. لا إعلانات ولا متتبّعات."),
-         ("textformat.123", "We write 1 2 3, not ١ ٢ ٣: 0–9 are the Arabic numerals, the ones that are ours.",
-          "نكتب 1 2 3 لا ١ ٢ ٣: فالأرقام 0–9 هي الأرقام العربية، أرقامنا."),
-         ("pencil.and.scribble", "Titles in Ruqaa, reading text in Plex, so it's clear on a small screen.",
-          "العناوين بخط الرقعة، والنصوص ببلكس لتبقى واضحة على الشاشة الصغيرة."),
-         ("character.book.closed", "Every word comes from Lisan al-Arab, Ibn Manzur's dictionary (d. 1311). Rare and familiar words take turns, one a day.",
-          "كل كلمة من لسان العرب لابن منظور (ت 711هـ). تتناوب الكلمات النادرة والمألوفة، كلمة كل يوم."),
-         ("leaf", "Each leaf of the tree is a real word from the entry. Its type is read from its pattern (وزن).",
-          "كل ورقة في الشجرة كلمة واردة في المادة، ونوعها مأخوذ من وزنها."),
-         ("checkmark.shield", "Hadith only from al-Bukhari and Muslim. Unknown poets say «مجهول», and stories without a sound chain say so.",
-          "الأحاديث من البخاري ومسلم فقط. وما جُهل قائله كُتب «مجهول»، وما لم يصحّ سنده نُبّه عليه."),
-         ("paintpalette", "The greens of the Words page, green with white and green with grey, are inspired by Ayah, the Quran app.",
-          "ألوان صفحة الكلمات، الأخضر مع الأبيض والأخضر مع الرمادي، مستوحاة من تطبيق آية للقرآن الكريم."),
-         ("sun.max", "Kanaf follows your iPhone: light by day, dark by night, and your text size.",
-          "كنف يتبع جوالك: فاتح نهارًا وداكن ليلًا، وبحجم الخط الذي تختاره.")]
-    }
+    @State private var showTouches = false
+    @Namespace private var touchesSpace
 
     var body: some View {
         NavigationStack {
             List {
+                // «لمسات»: a small glowing cloud that opens into its own page.
+                Section {
+                    Button { showTouches = true } label: {
+                        TouchesCloud().zoomSource("touches", touchesSpace)
+                    }
+                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                }
+
                 Section {
                     Button(model.t("language")) { model.lang = model.lang.isArabic ? .en : .ar }
                     Button(model.t("reminders_on")) {
@@ -239,16 +228,6 @@ struct SettingsPage: View {
                     Text(model.lang.isArabic ? "اسحب لليسار للحذف. السجلات القديمة تبقى." : "Swipe to remove. Old logs stay.")
                 }
 
-                Section(model.lang.isArabic ? "لمسات" : "Little touches") {
-                    ForEach(made, id: \.0) { item in
-                        Label {
-                            Text(model.lang.isArabic ? item.2 : item.1).font(KFont.text(15, model.lang))
-                        } icon: {
-                            Image(systemName: item.0).foregroundStyle(Colorway.of(index: 0).deep)
-                        }
-                    }
-                }
-
                 Section {
                     Button {
                         Task { linkCode = await model.makeLinkCode() }
@@ -265,6 +244,9 @@ struct SettingsPage: View {
             }
             .navigationTitle(model.lang.isArabic ? "الإعدادات" : "Settings")
             .sheet(isPresented: $addingHabit) { AddHabitSheet() }
+            .navigationDestination(isPresented: $showTouches) {
+                TouchesPage().zoomDestination("touches", touchesSpace)
+            }
             .alert(model.t("link_title"), isPresented: Binding(get: { linkCode != nil }, set: { if !$0 { linkCode = nil } })) {
                 Button("OK") { linkCode = nil }
             } message: {

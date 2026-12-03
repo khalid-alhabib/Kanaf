@@ -138,7 +138,7 @@ enum Strings {
     ]
 
     static let habitsAr = ["Gym": "النادي", "Reading": "القراءة", "Coding": "البرمجة", "Run": "الجري", "Stayed clean": "صمود"]
-    static let playersAr = ["Khalid": "خالد"]
+    static let playersAr = ["Khalid": "خالد", "Guest": "ضيف"]   // a guest who typed a name keeps it
     /// Names people chose for themselves (the guest types theirs at sign-up). Filled from the server.
     nonisolated(unsafe) static var displayNames: [String: String] = [:]
 
@@ -153,7 +153,8 @@ enum Strings {
     }
 
     static func player(_ name: String, _ lang: Lang) -> String {
-        let shown = displayNames[name] ?? name
+        // The guest slot's internal id is "Bader"; until the guest types a name it shows as Guest / ضيف.
+        let shown = displayNames[name] ?? (name == "Khalid" ? name : "Guest")
         return lang.isArabic ? playersAr[shown] ?? shown : shown
     }
     static func habit(_ name: String, _ lang: Lang) -> String { lang.isArabic ? habitsAr[name] ?? name : name }
