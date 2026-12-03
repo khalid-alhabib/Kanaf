@@ -26,6 +26,10 @@ STRINGS = {
         "link_have_code": "Have a code?",
         "link_enter": "Sign in",
         "link_bad": "Code didn't work.",
+        "slack_title": "{name} hasn't logged today",
+        "slack_body": "{name} hasn't logged anything today.",
+        "slack_streak": " The {n}-day streak ends at midnight.",
+        "nudged": "{sender} nudged {target} 👋",
         "nudge": "Nudge {name} 👋",
         "nudged": "{name} has been nudged.",
         "nudge_wait": "You nudged a moment ago. Give it half an hour.",
@@ -105,6 +109,10 @@ STRINGS = {
         "link_have_code": "معك رمز؟",
         "link_enter": "دخول",
         "link_bad": "لم ينجح الرمز.",
+        "slack_title": "{name} لم يدوّن اليوم",
+        "slack_body": "{name} لم يدوّن شيئًا اليوم.",
+        "slack_streak": " وتنقطع سلسلته ({n}) عند منتصف الليل.",
+        "nudged": "{sender} نبّه {target} 👋",
         "nudge": "نبّه {name} 👋",
         "nudged": "تم تنبيه {name}.",
         "nudge_wait": "نبّهت قبل قليل. انتظر نصف ساعة.",
@@ -180,10 +188,33 @@ MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو",
              "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
 
 
+HEADER = "X-Kanaf-Lang"   # the iPhone app says which language it is showing
+
+
+def chosen_lang():
+    """The language this request asked for, or None if it didn't say."""
+    from flask import has_request_context
+    if not has_request_context():
+        return None
+    chosen = request.headers.get(HEADER) or request.cookies.get(COOKIE)
+    return chosen if chosen in LANGUAGES else None
+
+
 def lang():
-    """This device's language: from its cookie, English by default."""
-    chosen = request.cookies.get(COOKIE, "en")
-    return chosen if chosen in LANGUAGES else "en"
+    """This device's language: from the app's header or the site's cookie, English by default."""
+    return chosen_lang() or "en"
+
+
+def player_lang(player):
+    """The language a person last used, so their notifications come in it."""
+    import database
+    saved = database.get_meta(f"lang:{player}")
+    return saved if saved in LANGUAGES else "en"
+
+
+def t_in(code, key, **values):
+    """Like t(), but in a given language (for notifications, which have no device to ask)."""
+    return STRINGS[code][key].format(**values)
 
 
 def t(key, **values):
@@ -195,14 +226,15 @@ def habit_label(name):
     return HABITS_AR.get(name, name) if lang() == "ar" else name
 
 
-def display_name(name):
-    """The name people see: the guest's own chosen name, or "Guest" until they set up."""
+def display_name(name, code=None):
+    """The name people see: the guest's own chosen name, or "Guest" / "ضيف" until they set up.
+    code: a language to use instead of this request's (notifications run outside a request)."""
     import config, database
     from flask import has_request_context
+    arabic = (code or (lang() if has_request_context() else "en")) == "ar"
     if name == config.GUEST:
-        arabic = has_request_context() and lang() == "ar"   # nightly reminders run outside a request
         return database.get_meta("guest_name") or ("ضيف" if arabic else "Guest")
-    return name
+    return PLAYERS_AR.get(name, name) if (arabic and code) else name
 
 
 def player_label(name):

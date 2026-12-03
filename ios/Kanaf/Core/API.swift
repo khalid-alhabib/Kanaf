@@ -39,6 +39,8 @@ struct API {
         request.httpBody = body
         if let contentType { request.setValue(contentType, forHTTPHeaderField: "Content-Type") }
         if authorized, let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        // So the server writes names and notifications in the language the app is showing.
+        request.setValue(UserDefaults.standard.string(forKey: "lang") ?? "en", forHTTPHeaderField: "X-Kanaf-Lang")
 
         let data: Data, response: URLResponse
         do { (data, response) = try await session.data(for: request) } catch { throw APIError.network }

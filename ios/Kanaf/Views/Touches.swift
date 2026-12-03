@@ -17,7 +17,7 @@ enum Touches {
       "كل كلمة من لسان العرب لابن منظور (ت 711هـ). تتناوب الكلمات النادرة والمألوفة، كلمة كل يوم."),
      ("leaf", "Each leaf of the tree is a real word from the entry. Its type is read from its pattern (وزن).",
       "كل ورقة في الشجرة كلمة واردة في المادة، ونوعها مأخوذ من وزنها."),
-     ("checkmark.shield", "Hadith from al-Bukhari and Muslim, or with a sound chain. Unknown poets say «مجهول», and stories without a sound chain say so.",
+     ("checkmark.shield", "Hadith from al-Bukhari and Muslim, or with a sahih chain. Unknown poets say «مجهول», and stories whose chain isn't sahih say so.",
       "الأحاديث من البخاري ومسلم أو بإسناد صحيح. وما جُهل قائله كُتب «مجهول»، وما لم يصحّ سنده نُبّه عليه."),
      ("lightbulb", "Tips on habits are ideas from well-known books, retold in our own words and credited.",
       "نصائح العادات أفكار من كتب معروفة، نرويها بكلماتنا وننسبها إلى أصحابها."),

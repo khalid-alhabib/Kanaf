@@ -42,11 +42,11 @@ enum Reminders {
             let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
             try? await center.add(UNNotificationRequest(identifier: "kanaf-night-\(night)", content: content, trigger: trigger))
         }
-        await scheduleWords(center)
+        await scheduleWords(center, lang: lang)
     }
 
     /// 8 am: today's word, and a saying on eloquence. A word a day.
-    private static func scheduleWords(_ center: UNUserNotificationCenter) async {
+    private static func scheduleWords(_ center: UNUserNotificationCenter, lang: Lang) async {
         let calendar = Calendar.current
         for day in 0..<nights {
             guard let date = calendar.date(byAdding: .day, value: day, to: Date()),
@@ -55,8 +55,10 @@ enum Reminders {
             let all = Sayings.eloquence
             let saying = all[(Lisan.todayIndex + day) % all.count]
             let content = UNMutableNotificationContent()
-            content.title = "كلمة اليوم: \(entry.leaves.first?.w ?? entry.root)"
-            content.body = (entry.meanings.first.map { "\($0.w): \($0.m)" } ?? "تعلّم كلمة كل يوم.")
+            // Labels in the app's language; the word, its meaning and the saying stay in Arabic.
+            let word = entry.leaves.first?.w ?? entry.root
+            content.title = lang.isArabic ? "كلمة اليوم: \(word)" : "Word of the day: \(word)"
+            content.body = (entry.meanings.first.map { "\($0.w): \($0.m)" } ?? (lang.isArabic ? "تعلّم كلمة كل يوم." : "Learn a word a day."))
                 + "\n\n\(saying.text)\n— \(saying.source)"
             content.sound = .default
             let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)

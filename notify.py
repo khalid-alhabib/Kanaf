@@ -52,11 +52,13 @@ def check_for_slackers(ignore_hour=False):
         summary = stats.player_summary(player, logs)
         if summary["done_today"]:
             continue
-        message = f"{i18n.display_name(player)} hasn't logged anything today."
+        code = i18n.player_lang(player)          # written in the language this person uses
+        name = i18n.display_name(player, code)
+        message = i18n.t_in(code, "slack_body", name=name)
         if summary["streak"]:
-            message += f" Their {summary['streak']}-day streak ends at midnight."
+            message += i18n.t_in(code, "slack_streak", n=summary["streak"])
         message += "\n\n" + poetry.as_text(poetry.pick("effort"))
-        send(f"{player} is slacking", message, ["eyes"])
+        send(i18n.t_in(code, "slack_title", name=name), message, ["eyes"])
         called_out.append(player)
 
     database.set_meta("last_reminder", today)

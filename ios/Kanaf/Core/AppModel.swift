@@ -27,7 +27,10 @@ final class AppModel {
     var photos: [Int: UIImage] = [:]
 
     var lang: Lang {
-        didSet { UserDefaults.standard.set(lang.rawValue, forKey: "lang") }
+        didSet {
+            UserDefaults.standard.set(lang.rawValue, forKey: "lang")
+            Task { await reload() }   // reschedules notifications, and tells the server, in the new language
+        }
     }
 
     var isSignedIn: Bool { token != nil }

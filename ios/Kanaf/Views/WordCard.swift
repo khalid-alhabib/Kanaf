@@ -277,9 +277,9 @@ struct StoryView: View {
             Text("وأصلُ ذلك " + story + ".")
                 .font(.custom("IBMPlexSansArabic-Medium", size: 16, relativeTo: .body))
                 .arabicBlock()
-            // Any story without a sound chain says so plainly, in the reader's language.
+            // Any story whose chain is not sahih says so plainly, in the reader's language.
             Label(model.lang.isArabic ? "رواية لغوية يذكرها ابن منظور، ولم يثبت لها سند صحيح"
-                                      : "A story Ibn Manzur tells; it has no sound chain of narration",
+                                      : "A story Ibn Manzur tells; its chain is not sahih",
                   systemImage: "exclamationmark.triangle")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.orange)

@@ -147,6 +147,15 @@ def require_sign_in():
         return redirect(url_for("login", next=safe_next(request.full_path)))
 
 
+@app.before_request
+def remember_language():
+    """Keep each person's language, so the notifications they get are in it. Writes only on a change."""
+    player = getattr(g, "api_player", None) or session.get("player")
+    code = i18n.chosen_lang()
+    if player in config.PLAYERS and code and database.get_meta(f"lang:{player}") != code:
+        database.set_meta(f"lang:{player}", code)
+
+
 @app.after_request
 def no_caching_pages(response):
     """Don't let the browser keep copies of pages or data. Otherwise, after signing out,
@@ -565,7 +574,9 @@ def send_nudge(sender):
         return "wait"
     index = poetry.VERSES.index(poetry.pick("effort"))
     database.add_nudge(sender, target, index)
-    notify.send(f"{i18n.display_name(sender)} nudged {i18n.display_name(target)} 👋", poetry.as_text(poetry.VERSES[index]), ["wave"])
+    code = i18n.player_lang(target)              # the nudge reaches the target, in their language
+    notify.send(i18n.t_in(code, "nudged", sender=i18n.display_name(sender, code), target=i18n.display_name(target, code)),
+                poetry.as_text(poetry.VERSES[index]), ["wave"])
     return "sent"
 
 
@@ -691,6 +702,8 @@ def set_language(code):
     target = back.path if back.netloc == request.host and back.path.startswith("/") and not back.path.startswith("//") else url_for("home")
     response = redirect(target)
     if code in i18n.LANGUAGES:
+        if session.get("player") in config.PLAYERS:
+            database.set_meta(f"lang:{session['player']}", code)
         response.set_cookie(i18n.COOKIE, code, max_age=60 * 60 * 24 * 365, samesite="Lax", secure=ONLINE, httponly=True)
     return response
 
