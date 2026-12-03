@@ -64,3 +64,6 @@ draw(size: 1024, background: rgb(0x1F2623), stroke: green, head1: green, head2: 
 draw(size: 1024, background: nil, stroke: white, head1: white, head2: rgb(0xFFFFFF, 0.6), markWidth: 0.755, out: "\(dir)/icon-tinted-1024.png")
 // The big logo on the design's pale ground, to compare with the original.
 draw(size: 1024, background: rgb(0xF3F8F2), stroke: green, head1: green, head2: mint, markWidth: 0.8, out: "\(dir)/logo-preview.png")
+// The mark alone on a clear background, for inside the app (the mission screen): light and dark.
+draw(size: 1024, background: nil, stroke: green, head1: green, head2: mint, markWidth: 0.96, out: "\(dir)/mark-light.png")
+draw(size: 1024, background: nil, stroke: mint, head1: mint, head2: pale, markWidth: 0.96, out: "\(dir)/mark-dark.png")

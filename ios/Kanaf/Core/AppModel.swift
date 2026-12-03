@@ -34,6 +34,14 @@ final class AppModel {
     var leavingHabit: String?
     /// The «دوّن» sheet, open from Today or straight from the widget (kanaf://log).
     var showLog = false
+    /// Kanaf's mission: once, the first time you sign in.
+    var showMission: Bool = {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["KANAF_MISSION"] != nil { return true }
+        if ProcessInfo.processInfo.environment["KANAF_NOTOUR"] != nil { return false }
+        #endif
+        return !MissionView.seen
+    }()
 
     func open(_ url: URL) {
         guard url.scheme == "kanaf", url.host == "log", isSignedIn else { return }

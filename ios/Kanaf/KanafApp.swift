@@ -32,6 +32,18 @@ struct KanafApp: App {
                     }
                 }
                 .animation(.easeInOut(duration: 0.35), value: model.showTour)
+                // Above the tour: the mission comes first, once.
+                .overlay {
+                    if model.showMission && model.isSignedIn {
+                        MissionView()
+                            .environment(model)
+                            .environment(\.layoutDirection, model.lang.isArabic ? .rightToLeft : .leftToRight)
+                            .environment(\.locale, model.lang.locale)
+                            .preferredColorScheme(model.theme.scheme)
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.easeInOut(duration: 0.35), value: model.showMission)
                 // Every haptic the app asks for plays here, once.
                 .sensoryFeedback(trigger: model.haptic) { _, new in new?.kind }
                 .sensoryFeedback(.selection, trigger: model.lang)

@@ -58,6 +58,7 @@
 		E8C14C9BBCF113F4FB883A2C /* BarlowCondensed-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F30C92E8D89AA382ABB627C /* BarlowCondensed-ExtraBold.ttf */; };
 		E917BE60707E104C9DC7A756 /* JiranBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37569FDB5EEA8431C47545BF /* JiranBar.swift */; };
 		ED739D4D8DE1254A1A74C6C9 /* LogSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86BB3FAEC6B178390F46E8E2 /* LogSheet.swift */; };
+		F3333223AB02D92D00C61616 /* Mission.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9403C85C44C27E956D7F905E /* Mission.swift */; };
 		FADA665E9080C27A5ECFA56B /* Confetti.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8256495B5725CA68B940722A /* Confetti.swift */; };
 		FD0C22E36C5AC51A7B19BEC8 /* Dates.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B9155AB1F08CD128BF8545 /* Dates.swift */; };
 		FD1A24849B796CD22F48369F /* E2E.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D49A5C5692CBFC4D5858B48 /* E2E.swift */; };
@@ -125,6 +126,7 @@
 		86BB3FAEC6B178390F46E8E2 /* LogSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogSheet.swift; sourceTree = "<group>"; };
 		8A1661FBF32761EEBD2FA83C /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
 		8D125A098D19B28E86F1D803 /* ArefRuqaa-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ArefRuqaa-Regular.ttf"; sourceTree = "<group>"; };
+		9403C85C44C27E956D7F905E /* Mission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mission.swift; sourceTree = "<group>"; };
 		9470DCB06C479A29FAF7979F /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
 		949E255DC84B8D22A3CAEF22 /* WordsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordsCard.swift; sourceTree = "<group>"; };
 		954A770B03E1EED8CE7BF27D /* Touches.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Touches.swift; sourceTree = "<group>"; };
@@ -200,6 +202,7 @@
 				5B38CC06B6F686F81777FC7C /* Leaving.swift */,
 				86BB3FAEC6B178390F46E8E2 /* LogSheet.swift */,
 				5EA66D0004AA17579E778BF6 /* MainTabs.swift */,
+				9403C85C44C27E956D7F905E /* Mission.swift */,
 				6284B98CF247E21CAFFDB9F4 /* Neighbourhood.swift */,
 				7F72C9D0B46C0F0B20B9FF76 /* NumbersPage.swift */,
 				BD283C3C1BC43E3C60EB1439 /* Pages.swift */,
@@ -456,6 +459,7 @@
 				13E970EEF03AB4633D6445F1 /* Lisan.swift in Sources */,
 				ED739D4D8DE1254A1A74C6C9 /* LogSheet.swift in Sources */,
 				1011F4894B9A49BD201CA445 /* MainTabs.swift in Sources */,
+				F3333223AB02D92D00C61616 /* Mission.swift in Sources */,
 				25422D5460504870FF60FA72 /* Models.swift in Sources */,
 				34DDD8A3120C7CE30632F8E3 /* Neighbourhood.swift in Sources */,
 				9C9C47B18862609EB097EB53 /* NumbersPage.swift in Sources */,
