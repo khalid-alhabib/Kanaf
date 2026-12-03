@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-/// Lock Screen and Home Screen widget: «دوّن» in Ruqaa and your streak. Tapping it opens the app.
+/// Lock Screen and Home Screen widget: «دوّن» in Ruqaa and your streak. Tapping it opens «دوّن» to log a habit.
 /// It shows only a number, nothing about your habits, so it is safe on a locked phone.
 struct KanafEntry: TimelineEntry {
     let date: Date
@@ -76,6 +76,7 @@ struct KanafWidget: Widget {
         StaticConfiguration(kind: "KanafWidget", provider: KanafProvider()) { entry in
             KanafWidgetView(entry: entry)
                 .containerBackground(for: .widget) { Color.clear }
+                .widgetURL(URL(string: "kanaf://log"))   // tap: open straight to logging a habit
         }
         .configurationDisplayName("دوّن")
         .description("سلسلتك في كنف")

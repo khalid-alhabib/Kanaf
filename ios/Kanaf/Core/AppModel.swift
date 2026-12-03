@@ -32,6 +32,14 @@ final class AppModel {
         #endif
     }()
     var leavingHabit: String?
+    /// The «دوّن» sheet, open from Today or straight from the widget (kanaf://log).
+    var showLog = false
+
+    func open(_ url: URL) {
+        guard url.scheme == "kanaf", url.host == "log", isSignedIn else { return }
+        tab = 0
+        showLog = true
+    }
 
     // MARK: Haptics
     //

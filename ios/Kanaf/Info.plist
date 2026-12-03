@@ -51,5 +51,16 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>io.github.khalid-alhabib.kanaf</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>kanaf</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

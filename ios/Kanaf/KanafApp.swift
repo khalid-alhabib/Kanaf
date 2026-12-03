@@ -16,6 +16,7 @@ struct KanafApp: App {
                 .environment(\.locale, model.lang.locale)
                 .tint(Palette.ink)
                 .preferredColorScheme(model.theme.scheme)
+                .onOpenURL { model.open($0) }          // the widget: straight to «دوّن»
                 // The tour is a layer above the app, outside the rebuild above: a language switch
                 // must neither show it nor stop it opening (a full-screen cover did both).
                 .overlay {

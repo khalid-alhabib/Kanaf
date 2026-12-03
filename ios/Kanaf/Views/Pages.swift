@@ -5,7 +5,6 @@ import SwiftUI
 struct TodayView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var showLog = false
 
     var body: some View {
         ScrollView {
@@ -35,7 +34,7 @@ struct TodayView: View {
                     layout {
                         ForEach(Array(home.players.enumerated()), id: \.element.id) { index, player in
                             PlayerCard(player: player, colorway: .of(index: index), isMe: home.me == player.name,
-                                       otherSignedIn: home.me != nil) { showLog = true }
+                                       otherSignedIn: home.me != nil) { model.showLog = true }
                                 .clipShape(RoundedRectangle(cornerRadius: 22))
                         }
                     }
@@ -49,7 +48,7 @@ struct TodayView: View {
             .frame(maxWidth: .infinity)
         }
         .refreshable { await model.refreshAll() }
-        .sheet(isPresented: $showLog) {
+        .sheet(isPresented: Binding(get: { model.showLog }, set: { model.showLog = $0 })) {
             if let home = model.home { LogSheet(home: home) }
         }
     }
