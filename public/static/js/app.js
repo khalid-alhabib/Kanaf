@@ -2,6 +2,14 @@
 // 1) show the chosen photo's name, 2) fade the toast, 3) draw the charts.
 
 // Read colors from the CSS variables in style.css, so colors live in one place.
+// Phrases and names in this device's language (English or Arabic), from the page.
+const I18N = JSON.parse(document.getElementById("i18n").textContent);
+const T = I18N.text;
+const playerLabel = (name) => I18N.players[name] || name;
+const habitLabel = (name) => I18N.habits[name] || name;
+const formatDay = (iso, options) => new Date(iso + "T12:00").toLocaleDateString(I18N.locale, options);
+const logCount = (n) => (n === 1 ? T.log_count_one : T.logs_count.replace("{n}", n));
+
 const css = getComputedStyle(document.documentElement);
 const v = (name) => css.getPropertyValue(name).trim();
 const COLORS = [v("--p0"), v("--p1")];
@@ -22,7 +30,7 @@ document.querySelectorAll(".photo input").forEach((input) => {
   input.addEventListener("change", () => {
     const label = input.nextElementSibling;
     const file = input.files[0];
-    label.textContent = file ? `📷 ${file.name}` : "📷 Add a photo (optional)";
+    label.textContent = file ? `📷 ${file.name}` : T.add_photo;
     input.parentElement.classList.toggle("has-file", Boolean(file));
   });
 });
@@ -50,7 +58,7 @@ document.querySelectorAll(".log-form").forEach((form) => {
     if (!input.files[0]) return; // no photo: submit normally
     event.preventDefault();
     button.disabled = true;
-    button.textContent = "Uploading…";
+    button.textContent = T.uploading;
     try {
       const small = await shrink(input.files[0]);
       const list = new DataTransfer();
@@ -72,7 +80,7 @@ document.querySelectorAll(".log-form").forEach((form) => {
   const update = () => {
     const isPrivate = Boolean(form.querySelector('input[name="habit"]:checked')?.hasAttribute("data-private"));
     note.required = !isPrivate;
-    note.placeholder = isPrivate ? "Optional, only you will see it" : placeholder;
+    note.placeholder = isPrivate ? T.private_placeholder : placeholder;
     photo.hidden = isPrivate;
     hint.hidden = !isPrivate;
     if (isPrivate) photo.querySelector("input").value = ""; // drop any chosen photo
@@ -84,7 +92,7 @@ document.querySelectorAll(".log-form").forEach((form) => {
 // ---------- 1c. Ask before deleting a log ----------
 document.querySelectorAll(".delete-form").forEach((form) => {
   form.addEventListener("submit", (event) => {
-    if (!confirm("Delete this log? This can't be undone.")) event.preventDefault();
+    if (!confirm(T.delete_confirm)) event.preventDefault();
   });
 });
 
@@ -97,7 +105,7 @@ document.querySelectorAll(".toast").forEach((toast) => {
 // ---------- 3. Charts ----------
 Chart.defaults.font.family = v("--body");
 Chart.defaults.color = v("--muted");
-Chart.defaults.plugins.tooltip.backgroundColor = v("--ink");
+Chart.defaults.plugins.tooltip.backgroundColor = v("--inverse");
 Chart.defaults.plugins.tooltip.padding = 10;
 Chart.defaults.plugins.tooltip.cornerRadius = 8;
 Chart.defaults.plugins.tooltip.boxPadding = 4;
@@ -138,9 +146,9 @@ function drawRace(data) {
   new Chart(document.getElementById("raceChart"), {
     type: "line",
     data: {
-      labels: data.labels,
+      labels: data.labels.map((iso) => formatDay(iso, { month: "short", day: "numeric" })),
       datasets: data.players.map((name, i) => ({
-        label: name,
+        label: playerLabel(name),
         data: data.race[name],
         borderColor: COLORS[i],
         backgroundColor: COLORS[i],
@@ -188,9 +196,9 @@ function drawHabits(data) {
   new Chart(document.getElementById("habitChart"), {
     type: "bar",
     data: {
-      labels: data.habits.names,
+      labels: data.habits.names.map(habitLabel),
       datasets: data.players.map((name, i) => ({
-        label: name,
+        label: playerLabel(name),
         data: data.habits.counts[name],
         backgroundColor: COLORS[i],
         borderRadius: 4,
@@ -219,15 +227,15 @@ function drawHeatmaps(data) {
   data.players.forEach((name, i) => {
     const wrap = document.createElement("div");
     wrap.innerHTML = `<p class="heatmap-name"></p><div class="heat-grid"></div>`;
-    wrap.querySelector(".heatmap-name").textContent = name;
+    wrap.querySelector(".heatmap-name").textContent = playerLabel(name);
     const grid = wrap.querySelector(".heat-grid");
 
     data.heatmap[name].forEach(({ date, count }) => {
       const cell = document.createElement("div");
       cell.className = "heat-cell";
       cell.style.background = HEAT[i][Math.min(count, 4)];
-      const day = new Date(date + "T12:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-      const text = `${day}: ${count} log${count === 1 ? "" : "s"}`;
+      const day = formatDay(date, { weekday: "short", month: "short", day: "numeric" });
+      const text = `${day}: ${logCount(count)}`;
       cell.setAttribute("aria-label", text);
       cell.addEventListener("mouseenter", () => { tooltip.textContent = text; tooltip.hidden = false; });
       cell.addEventListener("mousemove", (e) => {
@@ -244,6 +252,13 @@ function drawHeatmaps(data) {
   // Legend: less → more
   const key = document.createElement("div");
   key.className = "heat-key";
-  key.innerHTML = "Less " + HEAT[0].map((c) => `<i style="background:${c}"></i>`).join("") + " More";
+  // Built element by element (no inline HTML styles), so the strict security policy allows it.
+  key.append(`${T.less} `);
+  HEAT[0].forEach((color) => {
+    const swatch = document.createElement("i");
+    swatch.style.background = color;
+    key.append(swatch);
+  });
+  key.append(` ${T.more}`);
   box.appendChild(key);
 }

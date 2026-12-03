@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,44 +11,51 @@
   <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kanaf">
-  <meta name="theme-color" content="#f5f2fa">
+  <meta name="theme-color" content="#f5f2fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17151f" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
 </head>
 <body class="login-page">
   <main class="login">
     <div class="login-lid"></div>
-    <h1 class="wordmark">Kanaf</h1>
-    <p class="sub">Sign in with the passkey on this device: Face ID, Touch ID or your fingerprint.</p>
+    <div class="login-top">
+      <h1 class="wordmark">{{ t('wordmark') }}</h1>
+      <a class="lang-switch" href="{{ url_for('set_language', code='en' if lang == 'ar' else 'ar') }}"
+         lang="{{ 'en' if lang == 'ar' else 'ar' }}">{{ t('switch_to') }}</a>
+    </div>
+    <p class="sub">{{ t('signin_sub') }}</p>
 
     <p id="message" class="login-error" role="alert" hidden></p>
 
     <div class="login-form side-0">
-      <button type="button" id="sign-in" class="big-button">Sign in with passkey</button>
+      <button type="button" id="sign-in" class="big-button">{{ t('signin_button') }}</button>
     </div>
 
     <!-- First time: create your passkey. Disappears once both players have one. -->
     {% if players %}
     <details class="setup">
-      <summary>First time? Set up your passkey (one per person, for good)</summary>
+      <summary>{{ t('setup_summary') }}</summary>
       <form id="setup" class="login-form side-1">
         <fieldset class="habits">
-          <legend>Who are you?</legend>
+          <legend>{{ t('who_are_you') }}</legend>
           {% for name in players %}
           <label class="chip">
             <input type="radio" name="player" value="{{ name }}" required>
-            <span>{{ name }}</span>
+            <span>{{ player_label(name) }}</span>
           </label>
           {% endfor %}
         </fieldset>
         <label class="field">
-          <span class="field-label">Setup code</span>
+          <span class="field-label">{{ t('setup_code') }}</span>
           <input type="password" name="setup_code" autocomplete="off" required>
         </label>
-        <button type="submit" class="big-button">Create passkey</button>
+        <button type="submit" class="big-button">{{ t('create_passkey') }}</button>
       </form>
     </details>
     {% endif %}
   </main>
 
+  <script id="i18n" type="application/json">{{ js_strings | tojson }}</script>
   <script src="{{ url_for('static', filename='js/passkey.js') }}"></script>
 </body>
 </html>

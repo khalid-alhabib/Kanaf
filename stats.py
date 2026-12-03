@@ -97,7 +97,7 @@ def chart_data(logs, days=30, weeks=12):
 
     return {
         "players": config.PLAYERS,
-        "labels": [f"{d:%b} {d.day}" for d in window],
+        "labels": [d.isoformat() for d in window],  # the browser formats these in its language
         "race": race,
         "heatmap": heatmap,
         "habits": {"names": config.HABIT_NAMES, "counts": habit_counts},

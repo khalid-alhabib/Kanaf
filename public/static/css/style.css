@@ -9,6 +9,11 @@
   src: url("../fonts/figtree-latin-500-normal.woff2") format("woff2"); }
 @font-face { font-family: "Figtree"; font-weight: 700; font-display: swap;
   src: url("../fonts/figtree-latin-700-normal.woff2") format("woff2"); }
+/* Arabic: Aref Ruqaa (SIL Open Font License, see fonts/aref-ruqaa-OFL.txt) */
+@font-face { font-family: "Aref Ruqaa"; font-weight: 400; font-display: swap;
+  src: url("../fonts/aref-ruqaa-arabic-regular.woff2") format("woff2"); }
+@font-face { font-family: "Aref Ruqaa"; font-weight: 700 800; font-display: swap;
+  src: url("../fonts/aref-ruqaa-arabic-bold.woff2") format("woff2"); }
 
 /* ---------- Design tokens: change colors here ---------- */
 /* Calm, color-blocked "water bottle" palette: each player gets a two-tone colorway.
@@ -29,6 +34,10 @@
   /* Heatmap steps, light to dark (1, 2, 3, 4+ logs in a day) */
   --p0-h1: #c6ebe2; --p0-h2: #7fd0be; --p0-h3: #2aa592; --p0-h4: #0b6f63;
   --p1-h1: #fcdcc8; --p1-h2: #f6b48a; --p1-h3: #ee8f55; --p1-h4: #b9532a;
+
+  --inverse: #2e2a3d;   /* dark chips on the page: scoreboard, toasts, tooltips */
+  --good: #2d7a3e;      /* "done today" */
+  --bad: #a8324a;       /* errors */
 
   --display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --body: "Figtree", system-ui, sans-serif;
@@ -65,7 +74,7 @@ h2, h3 { margin: 0; }
 .side-1 { --c: var(--p1); --c-deep: var(--p1-deep); --c-tint: var(--p1-tint); --c-lid: var(--p1-lid); --c-soft: var(--p1-soft); }
 /* The "lid": a thick contrasting band on top, like a bottle cap */
 .arena .side { background: var(--c-tint); border-top: 16px solid var(--c-lid); }
-.arena .side-1 { text-align: right; }
+.arena .side-1 { text-align: end; }
 
 .name { font: 800 2.4rem/1 var(--display); color: var(--c-deep); }
 
@@ -81,14 +90,14 @@ h2, h3 { margin: 0; }
 .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 0.95rem; }
 .side-1 .facts { justify-content: flex-end; }
 .status { font-weight: 700; }
-.status.done { color: #2d7a3e; }
+.status.done { color: var(--good); }
 .status.todo { color: var(--c-deep); }
 
 /* The scoreboard sits on the seam between the two sides */
 .scoreboard {
   position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 2;
   display: grid; grid-template-columns: auto auto auto; align-items: center; column-gap: 10px;
-  background: var(--ink); color: #fff;
+  background: var(--inverse); color: #fff;
   padding: 10px 22px 8px; border-radius: 0 0 16px 16px;
   text-align: center;
 }
@@ -99,7 +108,7 @@ h2, h3 { margin: 0; }
 .score-caption { grid-column: 1 / -1; font-size: 0.75rem; opacity: 0.75; }
 
 /* ---------- The log form ---------- */
-.log-form { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; text-align: left; }
+.log-form { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; text-align: start; }
 .habits { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .habits legend, .field-label { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; padding: 0; }
 .chip input { position: absolute; opacity: 0; pointer-events: none; }
@@ -164,7 +173,7 @@ textarea:focus { outline: none; border-color: var(--c); box-shadow: 0 0 0 3px co
 .proofs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .proof {
   display: flex; gap: 14px; align-items: flex-start;
-  background: var(--surface); border: 1px solid var(--rule); border-left: 5px solid var(--c);
+  background: var(--surface); border: 1px solid var(--rule); border-inline-start: 5px solid var(--c);
   border-radius: 12px; padding: 14px 16px;
 }
 .avatar {
@@ -183,17 +192,17 @@ textarea:focus { outline: none; border-color: var(--c); box-shadow: 0 0 0 3px co
 /* ---------- Toast + tooltip ---------- */
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10;
-  background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 12px;
+  background: var(--inverse); color: #fff; padding: 12px 20px; border-radius: 12px;
   font-weight: 500; box-shadow: 0 8px 24px rgba(46, 42, 61, 0.25);
   animation: toast-in 220ms ease-out;
 }
-.toast-error { background: #a8324a; }
+.toast-error { background: var(--bad); }
 .toast.hide { opacity: 0; transition: opacity 400ms; }
 @keyframes toast-in { from { transform: translate(-50%, 12px); opacity: 0; } }
 
 .tooltip {
   position: fixed; z-index: 20; pointer-events: none;
-  background: var(--ink); color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 0.85rem;
+  background: var(--inverse); color: #fff; padding: 6px 10px; border-radius: 8px; font-size: 0.85rem;
 }
 
 /* ---------- Phones ---------- */
@@ -201,7 +210,7 @@ textarea:focus { outline: none; border-color: var(--c); box-shadow: 0 0 0 3px co
   .arena { grid-template-columns: 1fr; }
   .scoreboard { position: static; transform: none; border-radius: 0; justify-content: center; grid-template-columns: auto auto auto; }
   .side { padding: 22px 18px; }
-  .arena .side-1 { text-align: left; }
+  .arena .side-1 { text-align: start; }
   .side-1 .streak, .side-1 .facts { justify-content: flex-start; }
   .stats { grid-template-columns: 1fr; }
   .wordmark { font-size: 1.7rem; }
@@ -220,7 +229,7 @@ textarea:focus { outline: none; border-color: var(--c); box-shadow: 0 0 0 3px co
   font: inherit; padding: 12px; border: 1.5px solid var(--rule); border-radius: 10px; background: var(--surface);
 }
 .login-form input:focus { outline: none; border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent); }
-.login-error { color: #a8324a; font-weight: 700; }
+.login-error { color: var(--bad); font-weight: 700; }
 
 /* ---------- Passkey sign-in ---------- */
 .signout { color: var(--muted); font-size: 0.85rem; }
@@ -236,8 +245,60 @@ textarea:focus { outline: none; border-color: var(--c); box-shadow: 0 0 0 3px co
   background: none; border: none; padding: 0; cursor: pointer;
   font: inherit; color: var(--muted); text-decoration: underline;
 }
-.delete-button:hover { color: #a8324a; }
+.delete-button:hover { color: var(--bad); }
 
 /* ---------- Private "stayed clean" logs ---------- */
 .private-hint, .private-tag { margin: 0; color: var(--muted); font-size: 0.85rem; }
 .photo[hidden] { display: none; }
+
+/* ---------- Language switch ---------- */
+.topbar-links { display: flex; align-items: baseline; gap: 14px; }
+.lang-switch { color: var(--ink); font-weight: 700; font-size: 0.9rem; text-decoration: none;
+  border: 1.5px solid var(--rule); border-radius: 999px; padding: 2px 12px; }
+.lang-switch:hover { border-color: var(--muted); }
+.lang-switch:lang(ar) { font-family: "Aref Ruqaa", serif; font-size: 1.05rem; }
+.lang-switch:lang(en) { font-family: "Figtree", system-ui, sans-serif; }
+.login-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* ---------- Arabic: Ruqaa everywhere, numbers keep the clear Latin font ---------- */
+html[lang="ar"] {
+  --display: "Aref Ruqaa", serif;
+  --body: "Aref Ruqaa", serif;
+}
+html[lang="ar"] body { font-size: 18px; line-height: 1.7; }
+html[lang="ar"] .wordmark { letter-spacing: normal; line-height: 1.3; } /* spacing would break joined letters */
+html[lang="ar"] .name { line-height: 1.4; }
+html[lang="ar"] .big-button { letter-spacing: normal; line-height: 1.3; }
+html[lang="ar"] .streak-num,
+html[lang="ar"] .score,
+html[lang="ar"] .score-sep { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; }
+
+/* ---------- Dark mode: follows the phone's or computer's setting ---------- */
+/* Same two colorways (mint + lilac lid, peach + butter lid), just turned down for the dark. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #17151f;
+    --surface: #211e2b;
+    --ink: #ece8f4;
+    --muted: #a7a1b8;
+    --rule: #363144;
+    --empty: #2a2636;
+    --inverse: #0c0b11;
+    --good: #6cc77f;
+    --bad: #ff8fa3;
+
+    /* Player 1: Seaglass at night */
+    --p0: #3cc3ad;  --p0-deep: #17907e;  --p0-tint: #142b28;  --p0-lid: #6f5fa8;  --p0-soft: #a8e0d1;
+    /* Player 2: Peach Sorbet at night */
+    --p1: #ee8f55;  --p1-deep: #c4622f;  --p1-tint: #31221b;  --p1-lid: #9c8236;  --p1-soft: #f9c3a2;
+
+    /* Heatmap: brighter means more, so busy days glow on the dark background */
+    --p0-h1: #1b4640; --p0-h2: #1f7466; --p0-h3: #2aa592; --p0-h4: #7fd0be;
+    --p1-h1: #4d2f20; --p1-h2: #80472a; --p1-h3: #c4622f; --p1-h4: #f6b48a;
+  }
+  .name { color: var(--c); }                 /* the deep shade is too dark to read as text here */
+  .status.todo { color: var(--c); }
+  .scoreboard { box-shadow: 0 0 0 1px var(--rule); }
+  .toast, .tooltip { box-shadow: 0 0 0 1px var(--rule); }
+  img { opacity: 0.92; }                     /* photos slightly softer at night */
+}

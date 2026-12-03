@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,14 +11,20 @@
   <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Kanaf">
-  <meta name="theme-color" content="#f5f2fa">
+  <meta name="theme-color" content="#f5f2fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17151f" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
 </head>
 <body>
 
   <header class="topbar">
-    <h1 class="wordmark">Kanaf</h1>
-    <p class="date">{{ today.strftime('%A, %B') }} {{ today.day }}</p>
-    {% if me %}<a class="signout" href="{{ url_for('logout') }}">Sign out {{ me }}</a>{% endif %}
+    <h1 class="wordmark">{{ t('wordmark') }}</h1>
+    <p class="date">{{ long_date(today) }}</p>
+    <nav class="topbar-links">
+      <a class="lang-switch" href="{{ url_for('set_language', code='en' if lang == 'ar' else 'ar') }}"
+         lang="{{ 'en' if lang == 'ar' else 'ar' }}">{{ t('switch_to') }}</a>
+      {% if me %}<a class="signout" href="{{ url_for('logout') }}">{{ t('sign_out', name=player_label(me)) }}</a>{% endif %}
+    </nav>
   </header>
 
   {# Messages from flash() in app.py, shown once and then gone #}
@@ -37,58 +43,58 @@
         <span class="score score-0">{{ score[0] }}</span>
         <span class="score-sep">:</span>
         <span class="score score-1">{{ score[1] }}</span>
-        <span class="score-caption">days this week</span>
+        <span class="score-caption">{{ t('score_caption') }}</span>
       </div>
 
       {% for p in players %}
       <article class="side side-{{ loop.index0 }}">
-        <h2 class="name">{{ p.name }}</h2>
+        <h2 class="name">{{ player_label(p.name) }}</h2>
 
         <div class="streak">
           <span class="streak-num">{{ p.streak }}</span>
-          <span class="streak-label">day streak{% if p.streak >= 3 %} 🔥{% endif %}</span>
+          <span class="streak-label">{{ t('day_streak') }}{% if p.streak >= 3 %} 🔥{% endif %}</span>
         </div>
 
         <ul class="facts">
-          <li>Best: {{ p.best }} days</li>
-          <li>Total: {{ p.total }} logs</li>
+          <li>{{ t('best', n=p.best) }}</li>
+          <li>{{ t('total', n=p.total) }}</li>
           <li class="status {{ 'done' if p.done_today else 'todo' }}">
-            {{ '✓ Done today' if p.done_today else 'Not logged today' }}
+            {{ t('done_today') if p.done_today else t('not_logged') }}
           </li>
         </ul>
 
         {% if me and me != p.name %}
-        <p class="not-yours">Only {{ p.name }} can log here.</p>
+        <p class="not-yours">{{ t('not_yours', name=player_label(p.name)) }}</p>
         {% else %}
         <form class="log-form" action="{{ url_for('log') }}" method="post" enctype="multipart/form-data">
           <input type="hidden" name="player" value="{{ p.name }}">
 
           <fieldset class="habits">
-            <legend>What did you do?</legend>
+            <legend>{{ t('what_did') }}</legend>
             {% for h in habits %}
             <label class="chip">
               <input type="radio" name="habit" value="{{ h.name }}" {% if loop.first %}checked{% endif %}
                      {% if h.private %}data-private{% endif %}>
-              <span>{{ h.emoji }} {{ h.name }}</span>
+              <span>{{ h.emoji }} {{ habit_label(h.name) }}</span>
             </label>
             {% endfor %}
           </fieldset>
 
           <label class="field">
-            <span class="field-label">Proof</span>
+            <span class="field-label">{{ t('proof') }}</span>
             <textarea name="note" rows="2" maxlength="280" required
-                      placeholder="e.g. 45 min upper body, new bench PR"></textarea>
+                      placeholder="{{ t('proof_placeholder') }}"></textarea>
           </label>
 
           {% set other = (players | rejectattr('name', 'equalto', p.name) | first).name %}
-          <p class="private-hint" hidden>🔒 Private. {{ other }} sees only that you stayed clean, never what from or your note.</p>
+          <p class="private-hint" hidden>{{ t('private_hint', other=player_label(other)) }}</p>
 
           <label class="photo">
             <input type="file" name="photo" accept="image/*">
-            <span class="photo-label">📷 Add a photo (optional)</span>
+            <span class="photo-label">{{ t('add_photo') }}</span>
           </label>
 
-          <button type="submit" class="big-button">Log it</button>
+          <button type="submit" class="big-button">{{ t('log_it') }}</button>
         </form>
         {% endif %}
       </article>
@@ -98,68 +104,71 @@
     <!-- ===== Charts (drawn by static/js/app.js) ===== -->
     <section class="stats" aria-label="Stats">
       <div class="panel panel-wide">
-        <h3>Who's ahead</h3>
-        <p class="sub">Running total of logs over the last 30 days</p>
+        <h3>{{ t('whos_ahead') }}</h3>
+        <p class="sub">{{ t('race_sub') }}</p>
         <div class="chart-box chart-tall"><canvas id="raceChart"></canvas></div>
       </div>
 
       <div class="panel">
-        <h3>Last 12 weeks</h3>
-        <p class="sub">Each square is a day. Darker means more logs.</p>
+        <h3>{{ t('weeks_title') }}</h3>
+        <p class="sub">{{ t('weeks_sub') }}</p>
         <div id="heatmaps" class="heatmaps"></div>
       </div>
 
       <div class="panel">
-        <h3>Habits</h3>
-        <p class="sub">Times logged, all time</p>
+        <h3>{{ t('habits_title') }}</h3>
+        <p class="sub">{{ t('habits_sub') }}</p>
         <div class="chart-box"><canvas id="habitChart"></canvas></div>
       </div>
     </section>
 
     <!-- ===== Proof wall ===== -->
     <section class="feed" aria-label="Recent proof">
-      <h3>Proof wall</h3>
+      <h3>{{ t('proof_wall') }}</h3>
       {% if feed %}
       <ol class="proofs">
         {% for item in feed %}
         {% set side = players | map(attribute='name') | list %}
         <li class="proof side-{{ side.index(item.player) if item.player in side else 0 }}">
-          <span class="avatar" aria-hidden="true">{{ item.player[0] }}</span>
+          <span class="avatar" aria-hidden="true">{{ player_label(item.player)[0] }}</span>
           <div class="proof-body">
             {% if item.habit in private_habits %}
             {# Private: the note is only ever sent to its owner's own page. #}
-            <p class="proof-head"><b>{{ item.player }}</b> stayed clean {{ habit_emoji.get(item.habit, '') }}</p>
+            <p class="proof-head"><b>{{ player_label(item.player) }}</b> {{ t('stayed_clean') }} {{ habit_emoji.get(item.habit, '') }}</p>
             {% if me and me == item.player and item.note %}
             <p class="proof-note">{{ item.note }}</p>
-            <p class="private-tag">🔒 Only you can see this note</p>
+            <p class="private-tag">{{ t('only_you_note') }}</p>
             {% endif %}
             {% else %}
-            <p class="proof-head"><b>{{ item.player }}</b> did <b>{{ item.habit }}</b> {{ habit_emoji.get(item.habit, '') }}</p>
+            <p class="proof-head"><b>{{ player_label(item.player) }}</b> {{ t('did') }} <b>{{ habit_label(item.habit) }}</b> {{ habit_emoji.get(item.habit, '') }}</p>
             <p class="proof-note">{{ item.note }}</p>
             {% endif %}
             <p class="proof-time">{{ item.created_at | when }}</p>
             {% if not me or me == item.player %}
             <form class="delete-form" action="{{ url_for('delete', log_id=item.id) }}" method="post">
-              <button type="submit" class="delete-button">Delete</button>
+              <button type="submit" class="delete-button">{{ t('delete') }}</button>
             </form>
             {% endif %}
           </div>
           {% if item.has_photo and item.habit not in private_habits %}
           <a class="proof-photo" href="{{ url_for('photo', log_id=item.id) }}" target="_blank">
-            <img src="{{ url_for('photo', log_id=item.id) }}" alt="Photo proof from {{ item.player }}" loading="lazy">
+            <img src="{{ url_for('photo', log_id=item.id) }}" alt="{{ t('photo_alt', name=player_label(item.player)) }}" loading="lazy">
           </a>
           {% endif %}
         </li>
         {% endfor %}
       </ol>
       {% else %}
-      <p class="empty">No proof yet. Whoever logs first takes the lead.</p>
+      <p class="empty">{{ t('empty') }}</p>
       {% endif %}
     </section>
 
   </main>
 
   <div id="tooltip" class="tooltip" hidden></div>
+
+  {# Phrases for app.js, in this device's language #}
+  <script id="i18n" type="application/json">{{ js_strings | tojson }}</script>
 
   <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>

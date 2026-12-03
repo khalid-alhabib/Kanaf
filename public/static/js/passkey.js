@@ -2,6 +2,7 @@
 // The server sends options as JSON, with binary values written as base64url text.
 // The browser API wants real bytes, so these helpers convert back and forth.
 
+const T = JSON.parse(document.getElementById("i18n").textContent).text;
 const message = document.getElementById("message");
 
 function show(text) {
@@ -27,7 +28,7 @@ async function post(url, body) {
     body: JSON.stringify(body ?? {}),
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Something went wrong.");
+  if (!response.ok) throw new Error(data.error || T.something_wrong);
   return data;
 }
 
@@ -54,7 +55,7 @@ document.getElementById("sign-in").addEventListener("click", async () => {
     });
     location.href = "/";
   } catch (error) {
-    if (error.name === "NotAllowedError") return show("Sign-in was cancelled. Tap the button to try again.");
+    if (error.name === "NotAllowedError") return show(T.signin_cancelled);
     show(error.message);
   }
 });
@@ -87,8 +88,8 @@ document.getElementById("setup")?.addEventListener("submit", async (event) => {
     });
     location.href = "/";
   } catch (error) {
-    if (error.name === "InvalidStateError") return show("This device already has a Kanaf passkey. Delete it in your phone's Passwords settings, then try again.");
-    if (error.name === "NotAllowedError") return show("Passkey setup was cancelled. Try again.");
+    if (error.name === "InvalidStateError") return show(T.device_has_passkey);
+    if (error.name === "NotAllowedError") return show(T.setup_cancelled);
     show(error.message);
   }
 });

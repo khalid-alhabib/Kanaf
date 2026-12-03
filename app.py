@@ -7,6 +7,7 @@ Online:    deployed on Vercel (see README.md)
 import hmac
 import os
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 import webauthn
 from flask import (Flask, Response, abort, flash, jsonify, redirect, render_template,
@@ -18,6 +19,7 @@ from webauthn.helpers.structs import (AuthenticatorSelectionCriteria,
 import clock
 import config
 import database
+import i18n
 import notify
 import stats
 
@@ -26,6 +28,64 @@ app = Flask(__name__, static_folder="public/static", static_url_path="/static")
 app.secret_key = config.SECRET_KEY
 app.permanent_session_lifetime = timedelta(days=365)  # stay logged in for a year
 app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024    # Vercel's request limit is ~4.5 MB
+
+# ---------- Security ----------
+#
+# The sign-in cookie is the only one that matters, and it's locked down:
+#   HttpOnly  - page scripts can't read it
+#   Secure    - only ever sent over HTTPS
+#   SameSite  - not sent along when another website posts to Kanaf
+#   __Host-   - browsers refuse it unless it's Secure and tied to exactly this site
+# There are no tracking, analytics or advertising cookies, and no third-party scripts.
+ONLINE = bool(os.environ.get("VERCEL"))
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=ONLINE,  # local testing runs on plain http
+    SESSION_COOKIE_NAME="__Host-kanaf" if ONLINE else "kanaf",
+)
+
+SECURITY_HEADERS = {
+    # Always use HTTPS for this site, for the next two years.
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+    # Only run scripts, styles, fonts and images from Kanaf itself. Nothing from elsewhere.
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; "
+        "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; "
+        "form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    ),
+    "X-Frame-Options": "DENY",                    # can't be shown inside another site
+    "X-Content-Type-Options": "nosniff",          # files are only treated as what they say they are
+    "Referrer-Policy": "same-origin",             # other sites never learn where you came from
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",  # other sites can't embed your photos
+    # Switch off browser features the app doesn't use. Passkeys only for this site.
+    "Permissions-Policy": (
+        "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), "
+        "browsing-topics=(), publickey-credentials-get=(self), publickey-credentials-create=(self)"
+    ),
+}
+
+
+@app.before_request
+def block_cross_site_posts():
+    """Every change (log, delete, sign-in) is a POST. Refuse any POST that a browser says
+    came from another website, so a bad link can't act as you (cross-site request forgery)."""
+    if request.method != "POST":
+        return
+    origin = request.headers.get("Origin")
+    site = request.headers.get("Sec-Fetch-Site")
+    if origin and origin != request.host_url.rstrip("/") and origin.split("://", 1)[-1] != request.host:
+        abort(403)
+    if site and site not in ("same-origin", "none"):
+        abort(403)
+
+
+@app.after_request
+def security_headers(response):
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    return response
 
 HABIT_EMOJI = {h["name"]: h["emoji"] for h in config.HABITS}
 PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
@@ -43,7 +103,7 @@ database.init_db()
 SIGN_IN_ENABLED = bool(config.SETUP_CODE)
 OPEN_ENDPOINTS = {"login", "logout", "static", "cron_remind",
                   "passkey_register_options", "passkey_register_verify",
-                  "passkey_login_options", "passkey_login_verify"}
+                  "passkey_login_options", "passkey_login_verify", "set_language"}
 
 
 @app.before_request
@@ -104,11 +164,11 @@ def passkey_register_options():
     player = data.get("player", "")
     typed = data.get("setup_code", "")
     if not SIGN_IN_ENABLED or player not in config.PLAYERS:
-        return jsonify(error="Pick your name first."), 400
+        return jsonify(error=i18n.t("pick_name")), 400
     if not hmac.compare_digest(typed.encode(), config.SETUP_CODE.encode()):  # safe string compare
-        return jsonify(error="That setup code isn't right."), 403
+        return jsonify(error=i18n.t("bad_code")), 403
     if player in database.players_with_passkeys():
-        return jsonify(error=f"{player} is already set up. Each player gets one passkey, for good."), 403
+        return jsonify(error=i18n.t("already_set_up", name=i18n.player_label(player))), 403
 
     rp_id, _ = relying_party()
     options = webauthn.generate_registration_options(
@@ -130,7 +190,7 @@ def passkey_register_verify():
     """Step 2: the phone made a key pair. Check its answer and save the public key."""
     pending = session.pop("register", None)
     if not pending:
-        return jsonify(error="Start again."), 400
+        return jsonify(error=i18n.t("start_again")), 400
     rp_id, origin = relying_party()
     try:
         verified = webauthn.verify_registration_response(
@@ -141,12 +201,12 @@ def passkey_register_verify():
         )
     except Exception as error:
         app.logger.warning("Passkey registration failed: %s", error)
-        return jsonify(error="That passkey couldn't be saved. Try again."), 400
+        return jsonify(error=i18n.t("couldnt_save")), 400
 
     saved = database.add_passkey(bytes_to_base64url(verified.credential_id), pending["player"],
                                  verified.credential_public_key, verified.sign_count)
     if not saved:
-        return jsonify(error=f"{pending['player']} is already set up. Each player gets one passkey, for good."), 403
+        return jsonify(error=i18n.t("already_set_up", name=i18n.player_label(pending["player"]))), 403
     sign_in_as(pending["player"])
     return jsonify(ok=True)
 
@@ -168,7 +228,7 @@ def passkey_login_verify():
     credential = request.get_json(silent=True) or {}
     saved = database.get_passkey(credential.get("id", ""))
     if not challenge or not saved or saved["player"] not in config.PLAYERS:
-        return jsonify(error="This device's passkey isn't known here. Set it up below."), 400
+        return jsonify(error=i18n.t("unknown_passkey")), 400
     rp_id, origin = relying_party()
     try:
         verified = webauthn.verify_authentication_response(
@@ -181,7 +241,7 @@ def passkey_login_verify():
         )
     except Exception as error:
         app.logger.warning("Passkey sign-in failed: %s", error)
-        return jsonify(error="Sign-in didn't work. Try again."), 400
+        return jsonify(error=i18n.t("signin_failed")), 400
 
     database.update_sign_count(credential["id"], verified.new_sign_count)
     sign_in_as(saved["player"])
@@ -219,7 +279,7 @@ def log():
         abort(403)  # you can only log for yourself
     private = habit in config.PRIVATE_HABITS
     if not note and not private:
-        flash("Write a short note as proof, then log it again.", "error")
+        flash(i18n.t("note_required"), "error")
         return redirect(url_for("home"))
 
     # A private log never keeps a photo, so there is nothing that could expose you.
@@ -233,7 +293,7 @@ def log():
         notify.send(f"{player} stayed clean today {HABIT_EMOJI[habit]}", days, ["shield"])
     else:
         notify.send(f"{player} did {habit} {HABIT_EMOJI[habit]}", f"“{note}”\n{days}", ["white_check_mark"])
-    flash(f"Logged {habit}. {player} is on a {streak}-day streak.", "ok")
+    flash(i18n.t("logged", habit=i18n.habit_label(habit), player=i18n.player_label(player), n=streak), "ok")
     return redirect(url_for("home"))  # redirect so refreshing doesn't log twice
 
 
@@ -241,9 +301,9 @@ def log():
 def delete(log_id):
     """Delete a log made by mistake. You can only delete your own."""
     if database.delete_log(log_id, current_player()):
-        flash("Deleted.", "ok")
+        flash(i18n.t("deleted"), "ok")
     else:
-        flash("You can only delete your own logs.", "error")
+        flash(i18n.t("only_own_delete"), "error")
     return redirect(url_for("home"))
 
 
@@ -286,8 +346,29 @@ def read_photo(file):
 
 @app.errorhandler(413)
 def too_big(error):
-    flash("That photo is too big. Try a smaller one or a screenshot of it.", "error")
+    flash(i18n.t("photo_too_big"), "error")
     return redirect(url_for("home"))
+
+
+# ---------- Language ----------
+
+@app.route("/language/<code>")
+def set_language(code):
+    """Switch this device between English and Arabic, then go back to the same page."""
+    back = urlsplit(request.referrer or "")
+    # Only go back to a page on this site, never to another website.
+    target = back.path if back.netloc == request.host and back.path.startswith("/") and not back.path.startswith("//") else url_for("home")
+    response = redirect(target)
+    if code in i18n.LANGUAGES:
+        response.set_cookie(i18n.COOKIE, code, max_age=60 * 60 * 24 * 365, samesite="Lax", secure=ONLINE, httponly=True)
+    return response
+
+
+@app.context_processor
+def language_helpers():
+    """Makes t(), the name helpers and the language available inside every template."""
+    return {"t": i18n.t, "habit_label": i18n.habit_label, "player_label": i18n.player_label,
+            "long_date": i18n.long_date, "lang": i18n.lang(), "js_strings": i18n.js_strings()}
 
 
 @app.template_filter("when")
@@ -297,12 +378,12 @@ def when(iso_text):
     moment = datetime.fromisoformat(iso_text)
     day, today = moment.date(), clock.today()
     if day == today:
-        label = "Today"
+        label = i18n.t("today")
     elif day == today - timedelta(days=1):
-        label = "Yesterday"
+        label = i18n.t("yesterday")
     else:
-        label = f"{moment:%a %b} {moment.day}"
-    return f"{label}, {moment:%H:%M}"
+        label = i18n.short_date(day)
+    return f"{label}{'،' if i18n.lang() == 'ar' else ','} {moment:%H:%M}"
 
 
 if __name__ == "__main__":
