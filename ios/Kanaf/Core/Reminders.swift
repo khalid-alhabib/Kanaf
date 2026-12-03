@@ -8,7 +8,7 @@ enum Reminders {
     static let nights = 14        // keep two weeks scheduled; refreshed every time the app loads
 
     static func requestPermission() async -> Bool {
-        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])) ?? false
     }
 
     static func reschedule(loggedToday: Bool, streak: Int, lang: Lang, freezes: Int = 0, cancelAll: Bool = false) async {
@@ -41,7 +41,6 @@ enum Reminders {
                 line = lang.isArabic ? "لم تسجّل اليوم بعد." : "You haven't logged today yet."
             }
             content.body = line + "\n\n" + verse.notificationText
-            content.sound = .default
 
             let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
             let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
@@ -56,7 +55,6 @@ enum Reminders {
             content.body = lang.isArabic
                 ? "استُعمل تجميد أمس. بقي لك \(freezes - 1). سجّل اليوم حتى لا تنقطع."
                 : "A freeze was used yesterday. \(freezes - 1) left. Log today so it doesn't break."
-            content.sound = .default
             let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
             try? await center.add(UNNotificationRequest(identifier: "kanaf-freeze", content: content,
                 trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
@@ -79,7 +77,6 @@ enum Reminders {
             content.title = lang.isArabic ? "كلمة اليوم: \(word)" : "Word of the day: \(word)"
             content.body = (entry.meanings.first.map { "\($0.w): \($0.m)" } ?? (lang.isArabic ? "تعلّم كلمة كل يوم." : "Learn a word a day."))
                 + "\n\n\(saying.text)\n— \(saying.source)"
-            content.sound = .default
             let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
             try? await center.add(UNNotificationRequest(identifier: "kanaf-word-\(day)", content: content,
                 trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))

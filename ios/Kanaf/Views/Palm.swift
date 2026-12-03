@@ -402,7 +402,6 @@ enum AllWords {
         let content = UNMutableNotificationContent()
         content.title = "أتممت كلمات لسان العرب"
         content.body = "الحمد لله الذي بنعمته تتم الصالحات"
-        content.sound = .default
         let request = UNNotificationRequest(identifier: "all-words", content: content,
                                             trigger: UNTimeIntervalNotificationTrigger(timeInterval: 2, repeats: false))
         try? await UNUserNotificationCenter.current().add(request)

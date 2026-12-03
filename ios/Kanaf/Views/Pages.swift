@@ -167,8 +167,8 @@ struct ChallengeCard: View {
             .toggleStyle(.button)
             .buttonStyle(.borderedProminent)
             .tint(done ? AyahGreen.green : .accentColor)
-            .sensoryFeedback(.success, trigger: done) { _, new in new }
             .onChange(of: done) { _, new in
+                if new { model.buzz(.success) }
                 Sayings.challengeDone = new
                 if new { model.confetti += 1 }
             }
@@ -207,7 +207,6 @@ struct SayingCard: View {
 
 struct SettingsPage: View {
     @Environment(AppModel.self) private var model
-    @State private var soundsOn = Sounds.on
     @State private var confirmSignOut = false
 
     @State private var addingHabit = false
@@ -242,6 +241,9 @@ struct SettingsPage: View {
                 Section {
                     Button(model.t("language")) { model.lang = model.lang.isArabic ? .en : .ar }
                     Button(model.lang.isArabic ? "عرض الجولة مرة أخرى" : "Show the tour again") { Intro.reset(); model.showTour = true }
+                    NavigationLink { EncryptionView() } label: {
+                        Label(model.t("e2e_title"), systemImage: "lock.shield")
+                    }
                     NavigationLink { SourcesView() } label: {
                         Label(model.lang.isArabic ? "المصادر" : "Sources", systemImage: "books.vertical")
                     }
@@ -257,10 +259,6 @@ struct SettingsPage: View {
                     } label: {
                         Label(model.t("theme"), systemImage: "circle.lefthalf.filled")
                     }
-                    Toggle(isOn: Binding(get: { soundsOn }, set: { soundsOn = $0; Sounds.on = $0; if $0 { Sounds.play(.chime) } })) {
-                        Label(model.lang.isArabic ? "الأصوات" : "Sounds", systemImage: "speaker.wave.2")
-                    }
-                    .tint(AyahGreen.green)
                     Button(model.t("reminders_on")) {
                         Task {
                             if await Reminders.requestPermission() { await model.reload(); model.message = model.t("reminders_set") }

@@ -35,14 +35,13 @@ final class AppModel {
 
     // MARK: Haptics
     //
-    // Apple's own haptics (SwiftUI sensoryFeedback), played once by the root view. They follow the iPhone's
-    // "System Haptics" setting. Used where Apple uses them: a choice made, something done, something wrong.
+    // Haptics only, no sounds. Apple's own (SwiftUI sensoryFeedback, played once by the root view) and
+    // Kanaf's success pattern. They follow the iPhone's "System Haptics" setting. Used where Apple uses them: a choice made, something done, something wrong.
     struct Haptic: Equatable { let kind: SensoryFeedback; let id = UUID() }
     var haptic: Haptic?
-    /// A haptic, with its sound (or a chosen one: logging plays the three-note «done»).
-    func buzz(_ kind: SensoryFeedback, sound: Sounds.Sound? = nil) {
-        haptic = Haptic(kind: kind)
-        if let sound { Sounds.play(sound) } else { Sounds.play(for: kind) }
+    /// A haptic. Success is Kanaf's own rising pattern (Core Haptics); the rest are Apple's standard ones.
+    func buzz(_ kind: SensoryFeedback) {
+        if kind == .success && SuccessHaptic.supported { SuccessHaptic.play() } else { haptic = Haptic(kind: kind) }
     }
     /// «لمسات» hide on one page, picked at random each time the app opens (Today, Proof, Words or Numbers).
     let touchesPage: Int = {
@@ -240,7 +239,7 @@ final class AppModel {
             if let me = home?.me, let mine = home?.players.first(where: { $0.name == me }) {
                 message = t("logged", Strings.player(me, lang), mine.streak)
             }
-            buzz(.success, sound: .done)
+            buzz(.success)
             confetti += 1
             if let words = Sayings.memorisation(habit.name) { celebration = words }
             return true
