@@ -52,7 +52,7 @@ enum Reminders {
             guard let date = calendar.date(byAdding: .day, value: day, to: Date()),
                   let fire = calendar.date(bySettingHour: 8, minute: 0, second: 0, of: date), fire > Date(),
                   let entry = Lisan.shared.entry(day: Lisan.todayIndex + day) else { continue }
-            let all = Sayings.eloquence + Sayings.samarrai
+            let all = Sayings.eloquence
             let saying = all[(Lisan.todayIndex + day) % all.count]
             let content = UNMutableNotificationContent()
             content.title = "كلمة اليوم: \(entry.leaves.first?.w ?? entry.root)"

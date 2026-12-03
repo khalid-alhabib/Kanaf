@@ -18,21 +18,8 @@ enum Sayings {
         Saying(text: "خير الكلام ما قلّ ودلّ", source: "مثل، قائله مجهول"),
     ]
 
-    /// Short notes on the precise choice of Quranic words, as Dr. Fadel al-Samarrai teaches them in his
-    /// «لمسات بيانية». Paraphrased (بتصرّف); his books are not reproduced here.
-    static let samarrai: [Saying] = [
-        Saying(text: "﴿فَلَبِثَ فِيهِمْ أَلْفَ سَنَةٍ إِلَّا خَمْسِينَ عَامًا﴾: تأتي «السنة» في القرآن غالبًا لما فيه شدّة وجدب، و«العام» لما فيه رخاء.",
-               source: "من لمسات د. فاضل السامرائي البيانية، بتصرّف"),
-        Saying(text: "«الرياح» بالجمع تأتي في القرآن غالبًا للرحمة، و«الريح» بالإفراد للعذاب.",
-               source: "من لمسات د. فاضل السامرائي البيانية، بتصرّف"),
-        Saying(text: "﴿هُوَ الَّذِي جَعَلَ الشَّمْسَ ضِيَاءً وَالْقَمَرَ نُورًا﴾: الضياء ما كان من ذات الشيء وفيه حرارة، والنور ما كان مكتسبًا هادئًا.",
-               source: "من لمسات د. فاضل السامرائي البيانية، بتصرّف"),
-        Saying(text: "«المطر» في القرآن يأتي غالبًا في العذاب، و«الغيث» في الرحمة.",
-               source: "من لمسات د. فاضل السامرائي البيانية، بتصرّف"),
-    ]
-
     static var ofToday: Saying {
-        let all = samarrai + eloquence
+        let all = eloquence
         return all[Lisan.todayIndex % all.count]
     }
 

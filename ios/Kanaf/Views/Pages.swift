@@ -285,20 +285,24 @@ struct AddHabitSheet: View {
     @State private var emoji = "⭐️"
     @State private var isPrivate = false   // a habit to quit is private: the other person sees only "stayed clean"
     private let emojis = ["⭐️", "📖", "🕌", "🏋️", "🏃", "💻", "🥗", "💧", "😴", "✍️", "🧠", "🛡️"]
+    /// For a habit you're leaving: what you gain, never a ✗ or 🚫.
+    private let quitEmojis = ["🌱", "🕊️", "🛡️", "💪", "🌿", "☀️", "🏔️", "🔓", "✨", "🧘"]
 
     var body: some View {
         NavigationStack {
             Form {
-                TextField(model.lang.isArabic ? "الاسم، مثل: حفظ قرآن" : "Name, e.g. Quran memorisation", text: $name)
+                LanguageTextField(placeholder: isPrivate ? (model.lang.isArabic ? "الاسم" : "Name")   // no example for a habit to quit
+                                             : (model.lang.isArabic ? "الاسم، مثل: حفظ قرآن" : "Name, e.g. Quran memorisation"),
+                                  text: $name, language: model.lang.isArabic ? "ar" : "en")
                 Picker(model.lang.isArabic ? "الرمز" : "Symbol", selection: $emoji) {
-                    ForEach(emojis, id: \.self) { Text($0).tag($0) }
+                    ForEach(isPrivate ? quitEmojis : emojis, id: \.self) { Text($0).tag($0) }
                 }
                 Picker("", selection: $isPrivate) {
                     Text(model.lang.isArabic ? "عادة أبنيها" : "Build").tag(false)
                     Text(model.lang.isArabic ? "عادة أتركها" : "Quit").tag(true)
                 }
                 .pickerStyle(.segmented)
-                .onChange(of: isPrivate) { _, quit in if quit && emoji == "⭐️" { emoji = "🛡️" } }
+                .onChange(of: isPrivate) { _, quit in emoji = quit ? "🌱" : "⭐️" }
             }
             .navigationTitle(model.lang.isArabic ? "فئة جديدة" : "New category")
             .navigationBarTitleDisplayMode(.inline)

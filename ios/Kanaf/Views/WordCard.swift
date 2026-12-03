@@ -50,6 +50,7 @@ struct WordOfDayCard: View {
 struct WordTree: View {
     let entry: RootEntry
     @State private var grown = false
+    @State private var picked: Leaf?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -58,10 +59,10 @@ struct WordTree: View {
             let spots = positions(count: leaves.count, in: geo.size)
             let perRow = CGFloat(leaves.count > 4 ? Int(ceil(Double(leaves.count) / 2)) : max(leaves.count, 1))
             let leafSize = CGSize(width: min(112, geo.size.width / perRow - 6), height: 66)
-            let trunkTop = CGPoint(x: geo.size.width / 2, y: geo.size.height - 112)
+            let junction = CGPoint(x: geo.size.width / 2, y: 112)   // the root sits on top; branches hang down
             ZStack {
                 // Trunk and branches draw themselves in.
-                Branches(base: CGPoint(x: geo.size.width / 2, y: geo.size.height - 56), top: trunkTop, ends: spots)
+                Branches(base: CGPoint(x: geo.size.width / 2, y: 58), top: junction, ends: spots)
                     .trim(from: 0, to: grown ? 1 : 0)
                     .stroke(Color.brown.opacity(0.55), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                     .animation(.easeOut(duration: 0.9), value: grown)
@@ -69,12 +70,16 @@ struct WordTree: View {
                 ForEach(Array(leaves.enumerated()), id: \.offset) { index, leaf in
                     LeafView(leaf: leaf)
                         .frame(width: leafSize.width, height: leafSize.height)
-                        .scaleEffect(grown ? 1 : 0.1, anchor: .bottom)
+                        .onTapGesture { picked = leaf }
+                        .popover(isPresented: Binding(get: { picked == leaf }, set: { if !$0 { picked = nil } })) {
+                            UsagePopover(leaf: leaf).presentationCompactAdaptation(.popover)
+                        }
+                        .scaleEffect(grown ? 1 : 0.1, anchor: .top)
                         .opacity(grown ? 1 : 0)
                         .animation(.spring(response: 0.45, dampingFraction: 0.6).delay(0.5 + Double(index) * 0.07), value: grown)
                         .position(spots[index])
                 }
-                // The root at the base of the trunk
+                // The root, at the top
                 VStack(spacing: 4) {
                     HStack(spacing: 6) {
                         ForEach(Array(entry.letters.enumerated()), id: \.offset) { _, letter in
@@ -89,7 +94,7 @@ struct WordTree: View {
                         .font(.custom("IBMPlexSansArabic-SemiBold", size: 13, relativeTo: .caption))
                         .foregroundStyle(.secondary)
                 }
-                .position(x: geo.size.width / 2, y: geo.size.height - 30)
+                .position(x: geo.size.width / 2, y: 30)
             }
         }
         .frame(height: leaves.count > 4 ? 380 : 290)
@@ -100,19 +105,20 @@ struct WordTree: View {
         .environment(\.layoutDirection, .rightToLeft)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("الجذر \(entry.root): " + entry.leaves.map { "\($0.w)، \($0.t)" }.joined(separator: "؛ "))
+        .accessibilityHint("المس ورقة لتعرف متى تُستعمل")
     }
 
-    /// Leaves in a crown: up to 4 on the top row, the rest below, a little arched.
+    /// Leaves hanging under the root: up to 4 in the first row, the rest below; the outer ones sit a little higher.
     private func positions(count: Int, in size: CGSize) -> [CGPoint] {
         let rows: [Int] = count > 4 ? [Int(ceil(Double(count) / 2)), count / 2] : [count]
         var spots: [CGPoint] = []
         for (r, n) in rows.enumerated() {
-            let y = 44 + CGFloat(r) * 90
+            let y = size.height - 44 - CGFloat(rows.count - 1 - r) * 90
             for i in 0..<n {
                 let step = size.width / CGFloat(n)
                 let x = step * (CGFloat(i) + 0.5)
-                let lift = abs(x - size.width / 2) / size.width * 30   // the outer leaves droop a little
-                spots.append(CGPoint(x: x, y: y + lift))
+                let lift = abs(x - size.width / 2) / size.width * 30
+                spots.append(CGPoint(x: x, y: y - lift))
             }
         }
         return spots
@@ -158,7 +164,7 @@ struct Branches: Shape {
         p.addLine(to: top)
         for end in ends {
             p.move(to: top)
-            p.addQuadCurve(to: CGPoint(x: end.x, y: end.y + 20), control: CGPoint(x: (top.x + end.x) / 2, y: top.y - 10))
+            p.addQuadCurve(to: CGPoint(x: end.x, y: end.y - 20), control: CGPoint(x: (top.x + end.x) / 2, y: top.y + 10))
         }
         return p
     }
@@ -188,6 +194,12 @@ struct AllLeavesView: View {
         List {
             ForEach(kinds, id: \.self) { kind in
                 Section {
+                    if let note = Usage.note(kind) {
+                        Label(note, systemImage: "lightbulb")
+                            .font(.custom("IBMPlexSansArabic-Medium", size: 15, relativeTo: .subheadline))
+                            .foregroundStyle(.secondary)
+                            .arabicBlock()
+                    }
                     ForEach(groups[kind] ?? [], id: \.self) { leaf in
                         Text(leaf.w)
                             .font(.custom("ArefRuqaa-Bold", size: 22, relativeTo: .title3))
@@ -322,5 +334,30 @@ struct AllRootsView: View {
         }
         .searchable(text: $typed, prompt: model.lang.isArabic ? "ابحث عن جذر" : "Search a root")
         .navigationTitle(model.lang.isArabic ? "كل الجذور (\(Lisan.shared.count))" : "Every root (\(Lisan.shared.count))")
+    }
+}
+
+
+/// Tap a leaf: the word, its form, and when to use that form.
+struct UsagePopover: View {
+    let leaf: Leaf
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(leaf.w)
+                .font(.custom("ArefRuqaa-Bold", size: 26, relativeTo: .title2))
+                .foregroundStyle(AyahGreen.green)
+            Text(leaf.t)
+                .font(.custom("IBMPlexSansArabic-SemiBold", size: 14, relativeTo: .caption))
+                .foregroundStyle(AyahGreen.grey)
+            if let note = Usage.note(leaf.t) {
+                Text("متى تستعمله؟ " + note)
+                    .font(.custom("IBMPlexSansArabic-Medium", size: 16, relativeTo: .body))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(16)
+        .frame(width: 280, alignment: .leading)
+        .environment(\.layoutDirection, .rightToLeft)
     }
 }

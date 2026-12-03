@@ -20,6 +20,7 @@
 		3FF541F43B0565C2B17479AF /* KanafWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E7F42C38FAC555001312F84 /* KanafWidget.swift */; };
 		544CEB802D24FC7257AEBF1E /* KanafWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FB62339A1C5569DFD9E43635 /* KanafWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		590DFA700BC81391963E1E3B /* ArefRuqaa-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CE24A652E8609C7A14CEB0D6 /* ArefRuqaa-Bold.ttf */; };
+		698F3F49415EBE6697DCE363 /* LanguageTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C73742219C68C270ECCEDB4 /* LanguageTextField.swift */; };
 		7E53DFAEAC15940D5B33F223 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = 566F230F486A3C6E439C75C0 /* Review.swift */; };
 		80B5AD2E6DA880006B871ED0 /* IBMPlexSansArabic-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 11A5B19C74D2F7B940713FAC /* IBMPlexSansArabic-SemiBold.ttf */; };
 		8E09F187DE30C6518453D469 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DF0146C9A7B2191A8E02629 /* SignInView.swift */; };
@@ -77,6 +78,7 @@
 		25FE65C58D44CDC44A8BFA03 /* Lisan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lisan.swift; sourceTree = "<group>"; };
 		26D6F9E65684C0AF6902BBAC /* Kanaf.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Kanaf.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		32E456A2527D1F2E2F6C8516 /* MathFacts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MathFacts.swift; sourceTree = "<group>"; };
+		3C73742219C68C270ECCEDB4 /* LanguageTextField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageTextField.swift; sourceTree = "<group>"; };
 		42BF7DB472A2EB9F507C7047 /* Pieces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pieces.swift; sourceTree = "<group>"; };
 		4D8CFD49926C5D09A2E60B89 /* WordCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordCard.swift; sourceTree = "<group>"; };
 		4DF0146C9A7B2191A8E02629 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
@@ -143,6 +145,7 @@
 			isa = PBXGroup;
 			children = (
 				8256495B5725CA68B940722A /* Confetti.swift */,
+				3C73742219C68C270ECCEDB4 /* LanguageTextField.swift */,
 				5B38CC06B6F686F81777FC7C /* Leaving.swift */,
 				86BB3FAEC6B178390F46E8E2 /* LogSheet.swift */,
 				5EA66D0004AA17579E778BF6 /* MainTabs.swift */,
@@ -336,6 +339,7 @@
 				2871BCE268C40D4DC70FC347 /* Config.swift in Sources */,
 				B5D477BFD31DB3B40D42C4A5 /* KanafApp.swift in Sources */,
 				98671174EF41F72F5879BD73 /* Keychain.swift in Sources */,
+				698F3F49415EBE6697DCE363 /* LanguageTextField.swift in Sources */,
 				BE70397CB02A0A45F6F756CB /* Learned.swift in Sources */,
 				C83B43AE08DC833A4E4181C1 /* Leaving.swift in Sources */,
 				13E970EEF03AB4633D6445F1 /* Lisan.swift in Sources */,
