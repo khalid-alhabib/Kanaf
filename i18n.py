@@ -16,6 +16,7 @@ STRINGS = {
     "en": {
         "wordmark": "Kanaf",
         "habit_name": "Give the category a name.",
+        "habit_sacred": "The Quran and hadith are habits to keep, not to leave.",
         "habit_limit": "That's the most categories Kanaf keeps (12).",
         "habit_last": "Keep at least one category.",
         "guest_name": "Your name",
@@ -106,6 +107,7 @@ STRINGS = {
     "ar": {
         "wordmark": "كنف",
         "habit_name": "اكتب اسمًا للفئة.",
+        "habit_sacred": "القرآن والحديث عادة تُبنى، لا تُترك.",
         "habit_limit": "هذا أقصى عدد للفئات في كنف (12).",
         "habit_last": "أبقِ فئة واحدة على الأقل.",
         "guest_name": "اسمك",

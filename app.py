@@ -639,6 +639,8 @@ def change_habits(action, name, emoji="", private=False):
         return "habit_name"
     if action == "add":
         name = habit_names.canonical(name)      # حفظ قرآن، تلاوة، Quran ... are one habit
+        if private and name in ("Quran", "Hadith"):
+            return "habit_sacred"               # never a habit to leave
         if len(database.get_habits()) >= MAX_HABITS and name not in {h["name"] for h in database.get_habits()}:
             return "habit_limit"
         database.add_habit(name, emoji, private)

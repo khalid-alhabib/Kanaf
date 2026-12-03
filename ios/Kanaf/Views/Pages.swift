@@ -300,6 +300,7 @@ struct AddHabitSheet: View {
     @State private var emoji = "⭐️"
     @State private var isPrivate = false   // a habit to quit is private: the other person sees only "stayed clean"
     private let emojis = ["⭐️", "📖", "🕌", "🏋️", "🏃", "💻", "🥗", "💧", "😴", "✍️", "🧠", "🛡️"]
+    private var sacredQuit: Bool { isPrivate && Sayings.memorisation(name) != nil }
     /// For a habit you're leaving: what you gain, never a ✗ or 🚫.
     private let quitEmojis = ["🌱", "🕊️", "🛡️", "💪", "🌿", "☀️", "🏔️", "🔓", "✨", "🧘"]
 
@@ -318,6 +319,13 @@ struct AddHabitSheet: View {
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: isPrivate) { _, quit in emoji = quit ? "🌱" : "⭐️" }
+
+                if sacredQuit {
+                    // The Quran and hadith can't be a habit to leave.
+                    Label(model.t("habit_sacred"), systemImage: "book.closed")
+                        .font(KFont.text(15, model.lang, bold: true))
+                        .foregroundStyle(AyahGreen.green)
+                }
 
                 if !isPrivate {
                     // Make it realistic: a goal small enough to keep every day.
@@ -354,7 +362,7 @@ struct AddHabitSheet: View {
                         dismiss()
                         Task { await model.changeHabit("add", name: n, emoji: e, isPrivate: p) }
                     }
-                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || sacredQuit)
                 }
             }
         }
