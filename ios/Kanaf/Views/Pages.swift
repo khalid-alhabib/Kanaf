@@ -81,6 +81,7 @@ struct ProofPage: View {
 
 struct WordsPage: View {
     @Environment(AppModel.self) private var model
+    @State private var testing = false
 
     var body: some View {
         NavigationStack {
@@ -117,6 +118,16 @@ struct WordsPage: View {
                     .buttonStyle(.plain)
                     ChallengeCard()
                     SayingCard(saying: Sayings.ofToday)
+                    // اختبار: the words you've learned so far, any time.
+                    BigButton(title: model.lang.isArabic ? "اختبار" : "Test", colorway: .of(index: 0)) {
+                        if Learned.entries.isEmpty {
+                            model.message = model.lang.isArabic ? "افتح كلمة اليوم أولًا، ثم اختبر نفسك." : "Open today's word first, then test yourself."
+                            model.buzz(.warning)
+                        } else {
+                            testing = true
+                        }
+                    }
+                    .padding(.top, 6)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 30)
@@ -132,6 +143,7 @@ struct WordsPage: View {
             #endif
             }
             .navigationTitle(model.lang.isArabic ? "كلمات" : "Words")
+            .navigationDestination(isPresented: $testing) { QuizView(questions: Question.make(from: Learned.entries)) }
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     NavigationLink { MyWordsView() } label: {
