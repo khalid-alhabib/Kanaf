@@ -120,14 +120,31 @@ struct AskSheet: View {
     let title: String
     var message: String?
     let actions: [AskAction]
+    @State private var height: CGFloat = 300
+
+    /// "Delete this log? It can't be undone." → the question as the title, the rest under it, smaller.
+    private var parts: (title: String, detail: String?) {
+        for mark in ["؟ ", "? "] {
+            if let r = title.range(of: mark) {
+                let detail = String(title[r.upperBound...]).trimmingCharacters(in: .whitespaces)
+                let extra = [detail, message].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
+                return (String(title[..<r.upperBound]).trimmingCharacters(in: .whitespaces), extra.isEmpty ? nil : extra)
+            }
+        }
+        return (title, message)
+    }
 
     var body: some View {
         VStack(spacing: 14) {
-            Text(title)
-                .font(KFont.title(24, model.lang))
+            Text(parts.title)
+                .font(KFont.title(26, model.lang))
                 .multilineTextAlignment(.center)
-            if let message {
-                Text(message).font(KFont.text(15, model.lang)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .lineSpacing(6)
+                .fixedSize(horizontal: false, vertical: true)
+            if let detail = parts.detail {
+                Text(detail).font(KFont.text(16, model.lang)).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(actions) { action in
                 Button {
@@ -150,8 +167,10 @@ struct AskSheet: View {
                 .foregroundStyle(.secondary)
                 .padding(.top, 2)
         }
-        .padding(.horizontal, 22).padding(.top, 26).padding(.bottom, 8)
-        .presentationDetents([.height(CGFloat(150 + (message == nil ? 0 : 44) + 64 * actions.count))])
+        .padding(.horizontal, 22).padding(.top, 30).padding(.bottom, 8)
+        // The sheet is exactly as tall as what's in it, so nothing is ever cut off.
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 + 20 }
+        .presentationDetents([.height(height)])
         .presentationDragIndicator(.visible)
         .sensoryFeedback(.impact(weight: .light), trigger: true)
     }

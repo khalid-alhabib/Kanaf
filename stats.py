@@ -117,9 +117,8 @@ def chart_data(logs, players, habit_names, days=30, weeks=12):
     }
 
     # 3. Habit split: how many times each player logged each habit (all time).
-    # Every habit that has logs or is current, in the order they were added.
+    # Only habits that exist now, in the order they were added: a deleted habit leaves the chart.
     habit_names = list(habit_names)
-    habit_names += sorted({l["habit"] for l in logs} - set(habit_names))
     habit_counts = {
         p: [sum(1 for l in logs if l["player"] == p and l["habit"] == h) for h in habit_names]
         for p in players

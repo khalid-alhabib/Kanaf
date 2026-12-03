@@ -993,8 +993,14 @@ def app_habits(action):
 @app.route("/api/stats")
 def api_stats():
     people = circle()
-    mine = [h["name"] for p in people for h in database.get_habits(p)]
-    data = stats.chart_data(database.get_logs(people), people, list(dict.fromkeys(mine)))
+    me = current_player()
+    # Habits that exist now: all of yours, and your جار's except the ones they're leaving (those stay private).
+    hidden = {(p, h["name"]) for p in people if p != me for h in database.get_habits(p) if h["private"]}
+    names = [h["name"] for p in people for h in database.get_habits(p) if (p, h["name"]) not in hidden]
+    logs = database.get_logs(people)
+    habit_logs = [l for l in logs if (l["player"], l["habit"]) not in hidden]
+    data = stats.chart_data(logs, people, list(dict.fromkeys(names)))
+    data["habits"] = stats.chart_data(habit_logs, people, list(dict.fromkeys(names)))["habits"]
     data["names"] = {p: i18n.player_label(p) for p in people}
     return jsonify(data)
 
