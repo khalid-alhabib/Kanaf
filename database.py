@@ -232,10 +232,10 @@ def init_db():
             CREATE TABLE IF NOT EXISTS devices (
                 id         TEXT PRIMARY KEY,
                 owner      TEXT NOT NULL,
-                identity   TEXT NOT NULL,     -- X25519 public key, base64
-                signing    TEXT NOT NULL,     -- Ed25519 public key, base64
+                identity   TEXT NOT NULL,     -- P-256 key agreement public key, base64 (made in the Secure Enclave)
+                signing    TEXT NOT NULL,     -- P-256 signing public key, base64
                 spk_id     INTEGER NOT NULL,
-                spk        TEXT NOT NULL,     -- signed prekey (X25519), base64
+                spk        TEXT NOT NULL,     -- signed prekey (P-256), base64
                 spk_sig    TEXT NOT NULL,     -- its signature by the signing key
                 created_at TEXT NOT NULL
             )
@@ -640,6 +640,14 @@ def remove_device(device_id, owner):
         if run(conn, "SELECT 1 FROM devices WHERE id = ? AND owner = ?", (device_id, owner)).fetchone():
             run(conn, "DELETE FROM prekeys WHERE device_id = ?", (device_id,))
             run(conn, "DELETE FROM devices WHERE id = ?", (device_id,))
+
+
+def device_list(people):
+    marks = ", ".join("?" for _ in people)
+    with connect() as conn:
+        rows = run(conn, f"SELECT id, owner, identity, signing, spk_id, spk, spk_sig FROM devices WHERE owner IN ({marks})",
+                   tuple(people)).fetchall()
+    return [dict(r) for r in rows]
 
 
 def key_bundles(people):

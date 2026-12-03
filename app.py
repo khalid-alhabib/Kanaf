@@ -719,17 +719,18 @@ def guest_name():
 
 # ---------- End-to-end encrypted photos ----------
 #
-# Each phone makes its own keys and keeps the private halves in its Keychain. The server gets only:
-#   identity  - a long-term X25519 public key        signing - a long-term Ed25519 public key
+# Each phone makes its own keys inside its Secure Enclave (Apple's key chip); they never leave it.
+# The server gets only public keys, P-256 (65 bytes, X9.63):
+#   identity  - long-term key agreement              signing - long-term ECDSA signing
 #   spk       - a signed prekey, renewed every week   prekeys - one-time X25519 keys, each used once
 # To send a photo, the phone seals it with a fresh random key (AES-GCM), then wraps that key for every
-# phone in the group of two (both of yours and your جار's): X25519 with a fresh ephemeral key against
+# phone in the group of two (both of yours and your جار's): ECDH with a fresh ephemeral key against
 # the phone's identity, signed prekey and a one-time prekey, through HKDF. The envelope is signed.
 # Forward secrecy: the one-time prekey is handed out once and its private half is deleted on the phone
 # after use, and old signed prekeys are deleted too. So someone who later steals a phone's keys, and has
 # every sealed photo the server ever kept, still can't open photos that phone no longer holds.
 
-def b64_key(value, size=32):
+def b64_key(value, size=65):
     """A base64 public key of the right length, or None."""
     try:
         raw = base64.b64decode(value or "", validate=True)
@@ -745,7 +746,9 @@ def valid_device_id(value):
 @app.route("/api/app/e2e/device", methods=["POST"])
 def app_e2e_device():
     """Register this phone's public keys (or renew its signed prekey), and top up one-time prekeys."""
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
     data = request.get_json(silent=True) or {}
     device_id = data.get("device_id")
     keys = {k: b64_key(data.get(k)) for k in ("identity", "signing", "spk")}
@@ -753,9 +756,13 @@ def app_e2e_device():
     keys["spk_id"] = data.get("spk_id")
     if not valid_device_id(device_id) or not all(keys.values()) or not isinstance(keys["spk_id"], int):
         return jsonify(error="keys_bad"), 400
-    try:   # the signed prekey must really be signed by this phone's signing key
-        Ed25519PublicKey.from_public_bytes(base64.b64decode(keys["signing"])).verify(
-            base64.b64decode(keys["spk_sig"]), base64.b64decode(keys["spk"]))
+    try:   # the signed prekey must really be signed by this phone's signing key (ECDSA P-256, as Apple's CryptoKit makes it)
+        sig = base64.b64decode(keys["spk_sig"])
+        der = encode_dss_signature(int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:], "big"))
+        ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), base64.b64decode(keys["signing"])).verify(
+            der, base64.b64decode(keys["spk"]), ec.ECDSA(hashes.SHA256()))
+        for k in ("identity", "spk"):   # real points on the curve
+            ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), base64.b64decode(keys[k]))
     except Exception:
         return jsonify(error="keys_bad"), 400
     if not database.save_device(device_id, current_player(), keys):
@@ -769,6 +776,12 @@ def app_e2e_device():
 def app_e2e_device_remove():
     database.remove_device((request.get_json(silent=True) or {}).get("device_id"), current_player())
     return jsonify(ok=True)
+
+
+@app.route("/api/app/e2e/keys")
+def app_e2e_keys():
+    """The public keys of every phone in this group of two, for the safety number. Uses up nothing."""
+    return jsonify(devices=database.device_list(circle()))
 
 
 @app.route("/api/app/e2e/bundles")

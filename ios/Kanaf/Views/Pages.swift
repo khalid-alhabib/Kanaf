@@ -298,6 +298,9 @@ struct SettingsPage: View {
             }
             .navigationTitle(model.lang.isArabic ? "الإعدادات" : "Settings")
             .sheet(isPresented: $addingHabit) { AddHabitSheet() }
+            .sheet(item: Binding(get: { model.checkingSafety }, set: { model.checkingSafety = $0 })) { friend in
+                SafetyNumberView(partner: friend)
+            }
             #if DEBUG
             .task {
                 guard ProcessInfo.processInfo.environment["KANAF_ADD"] != nil else { return }

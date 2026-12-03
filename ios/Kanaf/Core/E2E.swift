@@ -2,19 +2,22 @@ import CryptoKit
 import Foundation
 import Security
 
-/// End-to-end encrypted photos.
+/// End-to-end encrypted photos, built only on Apple's own security: CryptoKit, the Secure Enclave and the Keychain.
 ///
-/// Each phone makes its own keys and keeps the private halves here, in the Keychain, "this device only":
-/// never synced to iCloud, never in a backup. The server gets only the public halves.
-///   identity  long-term X25519           signing  long-term Ed25519 (signs everything this phone sends)
+/// Every private key is made inside the iPhone's Secure Enclave, a separate chip, and never leaves it, not even
+/// to Kanaf. The Keychain holds only an opaque handle that works with this one chip ("this device only":
+/// never synced to iCloud, never in a backup). Deleting the handle destroys the key for good.
+/// The server gets only public keys (P-256, the curve the Secure Enclave uses):
+///   identity  long-term key agreement     signing  long-term signing (signs everything this phone sends)
 ///   spk       a signed prekey, renewed every 7 days; old ones deleted after 30
-///   opk       one-time prekeys: each is used for one photo, then its private half is deleted
+///   opk       one-time prekeys: each is used for one photo, then deleted
 ///
 /// Sending: the photo is sealed with a fresh random key (AES-GCM). That key is wrapped for every phone in
-/// the group of two: a fresh ephemeral X25519 key meets the phone's identity, signed prekey and one-time
-/// prekey; HKDF-SHA256 turns the three secrets into the wrapping key. Each envelope is signed.
+/// the group of two: a fresh ephemeral key meets the phone's identity, signed prekey and one-time prekey,
+/// and HKDF-SHA256 turns the three secrets into the wrapping key. Each envelope is signed.
 /// Forward secrecy: once a one-time prekey is used and deleted (and old signed prekeys too), even someone
-/// holding this phone's keys and every sealed photo on the server can't open the older photos.
+/// holding this phone and every sealed photo on the server can't open the older photos.
+/// Safety numbers (below) let two people check, face to face, that no one is in between.
 /// The server's half is tested in Python with the same steps (same names, same bytes).
 enum E2E {
     static let info = Data("Kanaf photo v1".utf8)
@@ -37,95 +40,152 @@ enum E2E {
         enum CodingKeys: String, CodingKey { case v, from, eph, wrapped, sig, spkId = "spk_id", opkId = "opk_id" }
     }
 
-    enum Failure: Error { case badKey, badSignature, missingKey }
+    enum Failure: Error { case badKey, badSignature, missingKey, safetyChanged, noEnclave }
 
-    // MARK: This phone's keys
+    // MARK: Keys in the Secure Enclave
+
+    /// A key-agreement private key. In the Secure Enclave on an iPhone; in software only in the Simulator (for testing).
+    struct AgreementKey {
+        let handle: Data
+        static func make() throws -> AgreementKey {
+            #if targetEnvironment(simulator)
+            return AgreementKey(handle: P256.KeyAgreement.PrivateKey().rawRepresentation)
+            #else
+            guard SecureEnclave.isAvailable else { throw Failure.noEnclave }
+            return AgreementKey(handle: try SecureEnclave.P256.KeyAgreement.PrivateKey().dataRepresentation)
+            #endif
+        }
+        var publicKey: P256.KeyAgreement.PublicKey {
+            get throws {
+                #if targetEnvironment(simulator)
+                return try P256.KeyAgreement.PrivateKey(rawRepresentation: handle).publicKey
+                #else
+                return try SecureEnclave.P256.KeyAgreement.PrivateKey(dataRepresentation: handle).publicKey
+                #endif
+            }
+        }
+        func secret(with other: P256.KeyAgreement.PublicKey) throws -> Data {
+            #if targetEnvironment(simulator)
+            let shared = try P256.KeyAgreement.PrivateKey(rawRepresentation: handle).sharedSecretFromKeyAgreement(with: other)
+            #else
+            let shared = try SecureEnclave.P256.KeyAgreement.PrivateKey(dataRepresentation: handle).sharedSecretFromKeyAgreement(with: other)
+            #endif
+            return shared.withUnsafeBytes { Data($0) }
+        }
+    }
+
+    /// The signing private key, also in the Secure Enclave.
+    struct SigningKey {
+        let handle: Data
+        static func make() throws -> SigningKey {
+            #if targetEnvironment(simulator)
+            return SigningKey(handle: P256.Signing.PrivateKey().rawRepresentation)
+            #else
+            guard SecureEnclave.isAvailable else { throw Failure.noEnclave }
+            return SigningKey(handle: try SecureEnclave.P256.Signing.PrivateKey().dataRepresentation)
+            #endif
+        }
+        var publicKey: P256.Signing.PublicKey {
+            get throws {
+                #if targetEnvironment(simulator)
+                return try P256.Signing.PrivateKey(rawRepresentation: handle).publicKey
+                #else
+                return try SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: handle).publicKey
+                #endif
+            }
+        }
+        func sign(_ data: Data) throws -> Data {
+            #if targetEnvironment(simulator)
+            return try P256.Signing.PrivateKey(rawRepresentation: handle).signature(for: data).rawRepresentation
+            #else
+            return try SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: handle).signature(for: data).rawRepresentation
+            #endif
+        }
+    }
+
+    private static func agreementKey(_ name: String, create: Bool) throws -> AgreementKey {
+        if let handle = Vault.get(name) { return AgreementKey(handle: handle) }
+        guard create else { throw Failure.missingKey }
+        let key = try AgreementKey.make()
+        Vault.set(key.handle, name)
+        guard Vault.get(name) == key.handle else { throw Failure.missingKey }   // the Keychain must really keep it
+        return key
+    }
+
+    static func identity() throws -> AgreementKey { try agreementKey("identity", create: true) }
+
+    static func signing() throws -> SigningKey {
+        if let handle = Vault.get("signing") { return SigningKey(handle: handle) }
+        let key = try SigningKey.make()
+        Vault.set(key.handle, "signing")
+        guard Vault.get("signing") == key.handle else { throw Failure.missingKey }
+        return key
+    }
 
     static var deviceID: String {
         if let saved = Vault.get("device-id").flatMap({ String(data: $0, encoding: .utf8) }) { return saved }
-        let id = Data((0..<16).map { _ in UInt8.random(in: 0...255) }).base64EncodedString()
+        var bytes = [UInt8](repeating: 0, count: 16)
+        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)     // Apple's secure random
+        let id = Data(bytes).base64EncodedString()
             .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
         Vault.set(Data(id.utf8), "device-id")
         return id
     }
 
-    static var identity: Curve25519.KeyAgreement.PrivateKey {
-        if let raw = Vault.get("identity"), let key = try? Curve25519.KeyAgreement.PrivateKey(rawRepresentation: raw) { return key }
-        let key = Curve25519.KeyAgreement.PrivateKey()
-        Vault.set(key.rawRepresentation, "identity")
-        return key
-    }
-
-    static var signing: Curve25519.Signing.PrivateKey {
-        if let raw = Vault.get("signing"), let key = try? Curve25519.Signing.PrivateKey(rawRepresentation: raw) { return key }
-        let key = Curve25519.Signing.PrivateKey()
-        Vault.set(key.rawRepresentation, "signing")
-        return key
-    }
-
     private static func number(_ name: String) -> Int { Vault.get(name).flatMap { Int(String(decoding: $0, as: UTF8.self)) } ?? 0 }
     private static func setNumber(_ value: Int, _ name: String) { Vault.set(Data(String(value).utf8), name) }
 
     /// The current signed prekey, made anew every 7 days. Older ones stay 30 days for photos on their way.
-    private static func currentSPK() -> (id: Int, key: Curve25519.KeyAgreement.PrivateKey, renewed: Bool) {
+    private static func currentSPK() throws -> (id: Int, key: AgreementKey) {
         let id = number("spk-current"), made = Double(number("spk-made"))
         let now = Date().timeIntervalSince1970
-        if id > 0, now - made < spkLifetime,
-           let raw = Vault.get("spk-\(id)"), let key = try? Curve25519.KeyAgreement.PrivateKey(rawRepresentation: raw) {
-            return (id, key, false)
-        }
+        if id > 0, now - made < spkLifetime, let handle = Vault.get("spk-\(id)") { return (id, AgreementKey(handle: handle)) }
         // Forget signed prekeys older than 30 days: what they protected can no longer be opened by anyone.
-        for old in max(1, id - 10)...max(1, id) where now - Double(number("spk-made-\(old)")) > spkKeep {
-            Vault.remove("spk-\(old)")
+        if id > 0 {
+            for old in max(1, id - 10)...id where now - Double(number("spk-made-\(old)")) > spkKeep { Vault.remove("spk-\(old)") }
         }
-        let next = id + 1, key = Curve25519.KeyAgreement.PrivateKey()
-        Vault.set(key.rawRepresentation, "spk-\(next)")
+        let next = id + 1
+        let key = try agreementKey("spk-\(next)", create: true)
         setNumber(next, "spk-current"); setNumber(Int(now), "spk-made"); setNumber(Int(now), "spk-made-\(next)")
-        return (next, key, true)
+        return (next, key)
     }
 
-    private static func newPrekeys(_ count: Int) -> [[String: Any]] {
+    private static func newPrekeys(_ count: Int) throws -> [[String: Any]] {
         var next = number("opk-next")
         var out: [[String: Any]] = []
         for _ in 0..<count {
             next += 1
-            let key = Curve25519.KeyAgreement.PrivateKey()
-            Vault.set(key.rawRepresentation, "opk-\(next)")
-            out.append(["id": next, "pub": key.publicKey.rawRepresentation.base64EncodedString()])
+            let key = try agreementKey("opk-\(next)", create: true)
+            out.append(["id": next, "pub": try key.publicKey.x963Representation.base64EncodedString()])
+            setNumber(next, "opk-next")
         }
-        setNumber(next, "opk-next")
         return out
     }
 
     /// Tell the server this phone's public keys, renew the signed prekey when due, keep one-time prekeys topped up.
     static func register(_ api: API) async {
-        // Only if the Keychain really keeps keys: otherwise photos sealed for this phone could never open.
-        let probe = Data("ok".utf8)
-        Vault.set(probe, "probe")
-        guard Vault.get("probe") == probe else { return }
-        let identityKey = identity, signingKey = signing
-        guard Vault.get("identity") == identityKey.rawRepresentation, Vault.get("signing") == signingKey.rawRepresentation else { return }
-        let spk = currentSPK()
-        func body(_ prekeys: [[String: Any]]) -> [String: Any] {
-            ["device_id": deviceID,
-             "identity": identityKey.publicKey.rawRepresentation.base64EncodedString(),
-             "signing": signingKey.publicKey.rawRepresentation.base64EncodedString(),
-             "spk_id": spk.id,
-             "spk": spk.key.publicKey.rawRepresentation.base64EncodedString(),
-             "spk_sig": ((try? signingKey.signature(for: spk.key.publicKey.rawRepresentation)) ?? Data()).base64EncodedString(),
-             "prekeys": prekeys]
+        do {
+            let identityKey = try identity(), signingKey = try signing(), spk = try currentSPK()
+            let spkPublic = try spk.key.publicKey.x963Representation
+            func body(_ prekeys: [[String: Any]]) throws -> [String: Any] {
+                ["device_id": deviceID,
+                 "identity": try identityKey.publicKey.x963Representation.base64EncodedString(),
+                 "signing": try signingKey.publicKey.x963Representation.base64EncodedString(),
+                 "spk_id": spk.id,
+                 "spk": spkPublic.base64EncodedString(),
+                 "spk_sig": try signingKey.sign(spkPublic).base64EncodedString(),
+                 "prekeys": prekeys]
+            }
+            let firstTime = number("opk-next") == 0
+            let left = try await api.registerDevice(try body(firstTime ? try newPrekeys(50) : []))
+            if left < 20 { _ = try await api.registerDevice(try body(try newPrekeys(50))) }
+        } catch {
+            // No Secure Enclave or no Keychain: this phone can't send or open photos, and the app says so.
         }
-        let firstTime = number("opk-next") == 0
-        guard let left = try? await api.registerDevice(body(firstTime ? newPrekeys(50) : [])) else { return }
-        if left < 20 { _ = try? await api.registerDevice(body(newPrekeys(50))) }
     }
 
     // MARK: Seal and open
-
-    private static func secret(_ mine: Curve25519.KeyAgreement.PrivateKey, _ theirs: Curve25519.KeyAgreement.PublicKey) throws -> Data {
-        try mine.sharedSecretFromKeyAgreement(with: theirs).withUnsafeBytes { Data($0) }
-    }
 
     private static func wrappingKey(_ material: Data) -> SymmetricKey {
         HKDF<SHA256>.deriveKey(inputKeyMaterial: SymmetricKey(data: material), salt: Data(count: 32), info: info, outputByteCount: 32)
@@ -135,24 +195,35 @@ enum E2E {
         info + Data(SHA256.hash(data: sealed)) + eph + wrapped + Data(device.utf8)
     }
 
+    private static func publicAgreement(_ text: String) throws -> P256.KeyAgreement.PublicKey {
+        guard let raw = Data(base64Encoded: text) else { throw Failure.badKey }
+        return try P256.KeyAgreement.PublicKey(x963Representation: raw)
+    }
+
+    private static func publicSigning(_ text: String) throws -> P256.Signing.PublicKey {
+        guard let raw = Data(base64Encoded: text) else { throw Failure.badKey }
+        return try P256.Signing.PublicKey(x963Representation: raw)
+    }
+
     /// Seal a photo for these phones. Returns the sealed bytes and one envelope per phone.
     static func seal(_ photo: Data, for bundles: [Bundle]) throws -> (Data, [String: Envelope]) {
         let contentKey = SymmetricKey(size: .bits256)
         guard let sealed = try AES.GCM.seal(photo, using: contentKey, authenticating: photoAAD).combined else { throw Failure.badKey }
         let rawContentKey = contentKey.withUnsafeBytes { Data($0) }
+        let signer = try signing()
         var envelopes: [String: Envelope] = [:]
         for b in bundles {
-            guard let signingKey = Data(base64Encoded: b.signing), let spkRaw = Data(base64Encoded: b.spk),
-                  let sig = Data(base64Encoded: b.spkSig), let idRaw = Data(base64Encoded: b.identity) else { throw Failure.badKey }
+            guard let spkRaw = Data(base64Encoded: b.spk), let sigRaw = Data(base64Encoded: b.spkSig) else { throw Failure.badKey }
             // The signed prekey must be signed by that phone, so the server can't slip in its own.
-            guard try Curve25519.Signing.PublicKey(rawRepresentation: signingKey).isValidSignature(sig, for: spkRaw) else { throw Failure.badSignature }
-            let eph = Curve25519.KeyAgreement.PrivateKey()
-            var material = try secret(eph, .init(rawRepresentation: idRaw)) + secret(eph, .init(rawRepresentation: spkRaw))
-            if let opk = b.opk.flatMap({ Data(base64Encoded: $0) }) { material += try secret(eph, .init(rawRepresentation: opk)) }
+            guard try publicSigning(b.signing).isValidSignature(.init(rawRepresentation: sigRaw), for: spkRaw) else { throw Failure.badSignature }
+            let eph = P256.KeyAgreement.PrivateKey()    // used once, for this envelope, then gone
+            func dh(_ key: P256.KeyAgreement.PublicKey) throws -> Data { try eph.sharedSecretFromKeyAgreement(with: key).withUnsafeBytes { Data($0) } }
+            var material = try dh(publicAgreement(b.identity)) + dh(P256.KeyAgreement.PublicKey(x963Representation: spkRaw))
+            if let opk = b.opk { material += try dh(publicAgreement(opk)) }
             guard let wrapped = try AES.GCM.seal(rawContentKey, using: wrappingKey(material), authenticating: Data(b.id.utf8)).combined
             else { throw Failure.badKey }
-            let ephRaw = eph.publicKey.rawRepresentation
-            let signature = try signing.signature(for: signedPart(sealed, eph: ephRaw, wrapped: wrapped, device: b.id))
+            let ephRaw = eph.publicKey.x963Representation
+            let signature = try signer.sign(signedPart(sealed, eph: ephRaw, wrapped: wrapped, device: b.id))
             envelopes[b.id] = Envelope(v: 1, from: deviceID, eph: ephRaw.base64EncodedString(), spkId: b.spkId, opkId: b.opkId,
                                        wrapped: wrapped.base64EncodedString(), sig: signature.base64EncodedString())
         }
@@ -162,23 +233,44 @@ enum E2E {
     /// Open a photo sealed for this phone. Its one-time prekey is deleted afterwards: it can't be opened from the server again.
     static func open(_ sealed: Data, envelope e: Envelope, senderSigning: String) throws -> Data {
         guard let ephRaw = Data(base64Encoded: e.eph), let wrapped = Data(base64Encoded: e.wrapped),
-              let sig = Data(base64Encoded: e.sig), let sender = Data(base64Encoded: senderSigning) else { throw Failure.badKey }
-        guard try Curve25519.Signing.PublicKey(rawRepresentation: sender)
-            .isValidSignature(sig, for: signedPart(sealed, eph: ephRaw, wrapped: wrapped, device: deviceID)) else { throw Failure.badSignature }
-        let eph = try Curve25519.KeyAgreement.PublicKey(rawRepresentation: ephRaw)
-        guard let spkRaw = Vault.get("spk-\(e.spkId)") else { throw Failure.missingKey }
-        var material = try secret(identity, eph) + secret(.init(rawRepresentation: spkRaw), eph)
-        if let opkId = e.opkId {
-            guard let opkRaw = Vault.get("opk-\(opkId)") else { throw Failure.missingKey }
-            material += try secret(.init(rawRepresentation: opkRaw), eph)
-        }
+              let sig = Data(base64Encoded: e.sig) else { throw Failure.badKey }
+        guard try publicSigning(senderSigning).isValidSignature(.init(rawRepresentation: sig),
+                for: signedPart(sealed, eph: ephRaw, wrapped: wrapped, device: deviceID)) else { throw Failure.badSignature }
+        let eph = try P256.KeyAgreement.PublicKey(x963Representation: ephRaw)
+        var material = try identity().secret(with: eph) + agreementKey("spk-\(e.spkId)", create: false).secret(with: eph)
+        if let opkId = e.opkId { material += try agreementKey("opk-\(opkId)", create: false).secret(with: eph) }
         let rawContentKey = try AES.GCM.open(.init(combined: wrapped), using: wrappingKey(material), authenticating: Data(deviceID.utf8))
         let photo = try AES.GCM.open(.init(combined: sealed), using: SymmetricKey(data: rawContentKey), authenticating: photoAAD)
-        if let opkId = e.opkId { Vault.remove("opk-\(opkId)") }   // used once: gone
+        if let opkId = e.opkId { Vault.remove("opk-\(opkId)") }   // used once: destroyed
         return photo
     }
 
-    /// Signing out: this phone's keys are deleted. Photos already opened go too.
+    // MARK: Safety numbers
+
+    /// 60 digits, the same on both phones, made from every phone key of the two of you.
+    /// If they match when you compare them (in person or on a call), no one is in between.
+    /// A new phone, or someone in between, changes the number.
+    static func safetyNumber(_ devices: [Bundle], me: String, them: String) -> String {
+        func half(_ person: String) -> String {
+            var data = Data("Kanaf safety v1".utf8) + Data(person.utf8)
+            for d in devices.filter({ $0.owner == person }).sorted(by: { $0.id < $1.id }) {
+                data += Data((Data(base64Encoded: d.identity) ?? Data()) + (Data(base64Encoded: d.signing) ?? Data()))
+            }
+            let digest = Array(SHA512.hash(data: data))
+            return (0..<6).map { chunk in
+                let value = digest[(chunk * 5)..<(chunk * 5 + 5)].reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
+                return String(format: "%05llu", value % 100000)
+            }.joined()
+        }
+        return [me, them].sorted().map(half).joined()
+    }
+
+    /// The number you checked with this جار, or nil.
+    static func verified(_ partner: String) -> String? { Vault.get("verified-\(partner)").map { String(decoding: $0, as: UTF8.self) } }
+    static func markVerified(_ partner: String, number: String) { Vault.set(Data(number.utf8), "verified-\(partner)") }
+    static func unverify(_ partner: String) { Vault.remove("verified-\(partner)") }
+
+    /// Signing out: this phone's keys are destroyed. Photos already opened go too.
     static func forget() {
         Vault.removeAll()
         OpenedPhotos.clear()
