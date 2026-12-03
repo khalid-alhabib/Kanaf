@@ -1,0 +1,123 @@
+"""
+Everything that touches the database lives here.
+
+- Online (Vercel): Postgres, because Vercel can't keep files between requests.
+- On your laptop: a SQLite file (habits.db), so you can code without any setup.
+
+The rest of the app doesn't know or care which one is in use.
+"""
+import os
+import sqlite3
+from contextlib import contextmanager
+
+import clock
+import config
+
+USE_POSTGRES = bool(config.DATABASE_URL)
+
+# Vercel sets VERCEL=1. Its disk is read-only and wiped constantly, so SQLite can't work there.
+if os.environ.get("VERCEL") and not USE_POSTGRES:
+    raise RuntimeError(
+        "No database connected. In Vercel: Storage tab -> Create Database -> Neon, "
+        "connect it to this project, then redeploy."
+    )
+
+
+@contextmanager
+def connect():
+    """Open the database, hand it to the caller, then save and close it.
+
+    Usage:
+        with connect() as conn:
+            run(conn, "SELECT ...")
+    """
+    if USE_POSTGRES:
+        import psycopg
+        from psycopg.rows import dict_row
+        conn = psycopg.connect(config.DATABASE_URL, row_factory=dict_row)
+    else:
+        conn = sqlite3.connect(config.SQLITE_PATH)
+        conn.row_factory = sqlite3.Row  # rows behave like dicts: row["player"]
+    try:
+        yield conn
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def run(conn, sql, params=()):
+    """Run SQL written with ? placeholders on either database.
+    (SQLite uses ?, Postgres uses %s — this hides the difference.)"""
+    if USE_POSTGRES:
+        sql = sql.replace("?", "%s")
+    return conn.execute(sql, params)
+
+
+def init_db():
+    """Create the tables if they don't exist yet. Safe to call every time."""
+    id_column = "SERIAL PRIMARY KEY" if USE_POSTGRES else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    blob = "BYTEA" if USE_POSTGRES else "BLOB"
+    with connect() as conn:
+        run(conn, f"""
+            CREATE TABLE IF NOT EXISTS logs (
+                id          {id_column},
+                player      TEXT NOT NULL,
+                habit       TEXT NOT NULL,
+                note        TEXT NOT NULL,
+                has_photo   INTEGER NOT NULL DEFAULT 0,
+                created_at  TEXT NOT NULL     -- e.g. 2026-12-03T14:05:00, in your timezone
+            )
+        """)
+        # Photos live in their own table so loading the page doesn't drag every image along.
+        run(conn, f"""
+            CREATE TABLE IF NOT EXISTS photos (
+                log_id  INTEGER PRIMARY KEY,
+                mime    TEXT NOT NULL,
+                data    {blob} NOT NULL
+            )
+        """)
+        # A tiny key/value table, used to remember when the last reminder went out.
+        run(conn, "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
+
+
+def add_log(player, habit, note, photo=None, mime=None):
+    """Save one log (and its photo, if any)."""
+    created_at = clock.now().isoformat(timespec="seconds")
+    with connect() as conn:
+        sql = "INSERT INTO logs (player, habit, note, has_photo, created_at) VALUES (?, ?, ?, ?, ?)"
+        params = (player, habit, note, 1 if photo else 0, created_at)
+        if USE_POSTGRES:
+            log_id = run(conn, sql + " RETURNING id", params).fetchone()["id"]
+        else:
+            log_id = run(conn, sql, params).lastrowid
+        if photo:
+            run(conn, "INSERT INTO photos (log_id, mime, data) VALUES (?, ?, ?)", (log_id, mime, photo))
+    return log_id
+
+
+def get_logs():
+    """All logs, newest first, as a list of plain dicts."""
+    with connect() as conn:
+        rows = run(conn, "SELECT * FROM logs ORDER BY created_at DESC, id DESC").fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_photo(log_id):
+    """Returns (bytes, mime type) or None."""
+    with connect() as conn:
+        row = run(conn, "SELECT mime, data FROM photos WHERE log_id = ?", (log_id,)).fetchone()
+    return (bytes(row["data"]), row["mime"]) if row else None
+
+
+def get_meta(key):
+    with connect() as conn:
+        row = run(conn, "SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row else None
+
+
+def set_meta(key, value):
+    with connect() as conn:
+        run(conn, """
+            INSERT INTO meta (key, value) VALUES (?, ?)
+            ON CONFLICT (key) DO UPDATE SET value = excluded.value
+        """, (key, value))

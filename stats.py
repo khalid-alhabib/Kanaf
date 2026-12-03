@@ -1,0 +1,104 @@
+"""
+Streaks, scores and chart data. Pure Python: takes a list of logs, returns numbers.
+"""
+from collections import Counter
+from datetime import datetime, timedelta
+
+import clock
+import config
+
+ONE_DAY = timedelta(days=1)
+
+
+def log_date(log):
+    return datetime.fromisoformat(log["created_at"]).date()
+
+
+def active_days(player, logs):
+    """The set of dates on which this player logged at least once."""
+    return {log_date(log) for log in logs if log["player"] == player}
+
+
+def current_streak(player, logs, today=None):
+    """Consecutive days with a log, counting back from today.
+
+    If you haven't logged *yet* today, the streak still counts from yesterday —
+    it only breaks once a whole day passes with nothing.
+    """
+    today = today or clock.today()
+    days = active_days(player, logs)
+    day = today if today in days else today - ONE_DAY
+    streak = 0
+    while day in days:
+        streak += 1
+        day -= ONE_DAY
+    return streak
+
+
+def best_streak(player, logs):
+    best = run = 0
+    previous = None
+    for day in sorted(active_days(player, logs)):
+        run = run + 1 if previous and day - previous == ONE_DAY else 1
+        best = max(best, run)
+        previous = day
+    return best
+
+
+def player_summary(player, logs):
+    """Everything the player's side of the page needs."""
+    return {
+        "name": player,
+        "streak": current_streak(player, logs),
+        "best": best_streak(player, logs),
+        "done_today": clock.today() in active_days(player, logs),
+        "total": sum(1 for log in logs if log["player"] == player),
+    }
+
+
+def week_score(logs):
+    """Days active since Monday, per player — the scoreboard in the middle."""
+    today = clock.today()
+    monday = today - timedelta(days=today.weekday())
+    return [
+        sum(1 for d in active_days(p, logs) if monday <= d <= today)
+        for p in config.PLAYERS
+    ]
+
+
+def chart_data(logs, days=30, weeks=12):
+    """All the numbers the charts need, sent to the browser as JSON."""
+    today = clock.today()
+
+    # 1. Race chart: running total of logs per player over the last `days` days.
+    window = [today - timedelta(days=i) for i in range(days - 1, -1, -1)]
+    per_day = {p: Counter(log_date(l) for l in logs if l["player"] == p) for p in config.PLAYERS}
+    race = {}
+    for p in config.PLAYERS:
+        total, line = 0, []
+        for d in window:
+            total += per_day[p][d]
+            line.append(total)
+        race[p] = line
+
+    # 2. Heatmap: one cell per day for the last `weeks` weeks, starting on a Monday.
+    start = today - timedelta(days=today.weekday()) - timedelta(weeks=weeks - 1)
+    heat_days = [start + timedelta(days=i) for i in range((today - start).days + 1)]
+    heatmap = {
+        p: [{"date": d.isoformat(), "count": per_day[p][d]} for d in heat_days]
+        for p in config.PLAYERS
+    }
+
+    # 3. Habit split: how many times each player logged each habit (all time).
+    habit_counts = {
+        p: [sum(1 for l in logs if l["player"] == p and l["habit"] == h) for h in config.HABIT_NAMES]
+        for p in config.PLAYERS
+    }
+
+    return {
+        "players": config.PLAYERS,
+        "labels": [f"{d:%b} {d.day}" for d in window],
+        "race": race,
+        "heatmap": heatmap,
+        "habits": {"names": config.HABIT_NAMES, "counts": habit_counts},
+    }

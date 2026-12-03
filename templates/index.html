@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanaf</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <!-- Makes "Add to Home Screen" open it like a real app -->
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-180.png') }}">
+  <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kanaf">
+  <meta name="theme-color" content="#f5f2fa">
+</head>
+<body>
+
+  <header class="topbar">
+    <h1 class="wordmark">Kanaf</h1>
+    <p class="date">{{ today.strftime('%A, %B') }} {{ today.day }}</p>
+  </header>
+
+  {# Messages from flash() in app.py, shown once and then gone #}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="toast toast-{{ category }}" role="status">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <main>
+
+    <!-- ===== The two sides ===== -->
+    <section class="arena" aria-label="Log a habit">
+
+      <div class="scoreboard" aria-label="Days active this week">
+        <span class="score score-0">{{ score[0] }}</span>
+        <span class="score-sep">:</span>
+        <span class="score score-1">{{ score[1] }}</span>
+        <span class="score-caption">days this week</span>
+      </div>
+
+      {% for p in players %}
+      <article class="side side-{{ loop.index0 }}">
+        <h2 class="name">{{ p.name }}</h2>
+
+        <div class="streak">
+          <span class="streak-num">{{ p.streak }}</span>
+          <span class="streak-label">day streak{% if p.streak >= 3 %} 🔥{% endif %}</span>
+        </div>
+
+        <ul class="facts">
+          <li>Best: {{ p.best }} days</li>
+          <li>Total: {{ p.total }} logs</li>
+          <li class="status {{ 'done' if p.done_today else 'todo' }}">
+            {{ '✓ Done today' if p.done_today else 'Not logged today' }}
+          </li>
+        </ul>
+
+        <form class="log-form" action="{{ url_for('log') }}" method="post" enctype="multipart/form-data">
+          <input type="hidden" name="player" value="{{ p.name }}">
+
+          <fieldset class="habits">
+            <legend>What did you do?</legend>
+            {% for h in habits %}
+            <label class="chip">
+              <input type="radio" name="habit" value="{{ h.name }}" {% if loop.first %}checked{% endif %}>
+              <span>{{ h.emoji }} {{ h.name }}</span>
+            </label>
+            {% endfor %}
+          </fieldset>
+
+          <label class="field">
+            <span class="field-label">Proof</span>
+            <textarea name="note" rows="2" maxlength="280" required
+                      placeholder="e.g. 45 min upper body, new bench PR"></textarea>
+          </label>
+
+          <label class="photo">
+            <input type="file" name="photo" accept="image/*">
+            <span class="photo-label">📷 Add a photo (optional)</span>
+          </label>
+
+          <button type="submit" class="big-button">Log it</button>
+        </form>
+      </article>
+      {% endfor %}
+    </section>
+
+    <!-- ===== Charts (drawn by static/js/app.js) ===== -->
+    <section class="stats" aria-label="Stats">
+      <div class="panel panel-wide">
+        <h3>Who's ahead</h3>
+        <p class="sub">Running total of logs over the last 30 days</p>
+        <div class="chart-box chart-tall"><canvas id="raceChart"></canvas></div>
+      </div>
+
+      <div class="panel">
+        <h3>Last 12 weeks</h3>
+        <p class="sub">Each square is a day. Darker means more logs.</p>
+        <div id="heatmaps" class="heatmaps"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Habits</h3>
+        <p class="sub">Times logged, all time</p>
+        <div class="chart-box"><canvas id="habitChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ===== Proof wall ===== -->
+    <section class="feed" aria-label="Recent proof">
+      <h3>Proof wall</h3>
+      {% if feed %}
+      <ol class="proofs">
+        {% for item in feed %}
+        {% set side = players | map(attribute='name') | list %}
+        <li class="proof side-{{ side.index(item.player) if item.player in side else 0 }}">
+          <span class="avatar" aria-hidden="true">{{ item.player[0] }}</span>
+          <div class="proof-body">
+            <p class="proof-head"><b>{{ item.player }}</b> did <b>{{ item.habit }}</b> {{ habit_emoji.get(item.habit, '') }}</p>
+            <p class="proof-note">{{ item.note }}</p>
+            <p class="proof-time">{{ item.created_at | when }}</p>
+          </div>
+          {% if item.has_photo %}
+          <a class="proof-photo" href="{{ url_for('photo', log_id=item.id) }}" target="_blank">
+            <img src="{{ url_for('photo', log_id=item.id) }}" alt="Photo proof from {{ item.player }}" loading="lazy">
+          </a>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="empty">No proof yet. Whoever logs first takes the lead.</p>
+      {% endif %}
+    </section>
+
+  </main>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+
+  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

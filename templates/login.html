@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanaf</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <!-- Makes "Add to Home Screen" open it like a real app -->
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-180.png') }}">
+  <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kanaf">
+  <meta name="theme-color" content="#f5f2fa">
+</head>
+<body class="login-page">
+  <main class="login">
+    <div class="login-lid"></div>
+    <h1 class="wordmark">Kanaf</h1>
+    <p class="sub">Enter the passcode you two agreed on. You'll stay signed in on this device.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <p class="login-error" role="alert">{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="post" class="login-form side-0">
+      <label class="field">
+        <span class="field-label">Passcode</span>
+        <input type="password" name="passcode" autocomplete="current-password" autofocus required>
+      </label>
+      <button type="submit" class="big-button">Sign in</button>
+    </form>
+  </main>
+</body>
+</html>

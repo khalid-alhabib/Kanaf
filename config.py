@@ -1,0 +1,48 @@
+"""
+Settings for Kanaf.
+
+Anything secret is read from environment variables, so it never ends up on GitHub.
+On Vercel you set those in Project → Settings → Environment Variables.
+Locally, the defaults below are used.
+"""
+import os
+
+# The two players. The first is the left (mint) side, the second the right (peach) side.
+PLAYERS = ["Khalid", "Friend"]
+
+# The habits you can log. Add, remove or rename freely.
+HABITS = [
+    {"name": "Gym", "emoji": "🏋️"},
+    {"name": "Reading", "emoji": "📖"},
+    {"name": "Coding", "emoji": "💻"},
+    {"name": "Run", "emoji": "🏃"},
+]
+HABIT_NAMES = [h["name"] for h in HABITS]
+
+# Your timezone. Servers run on UTC, so without this "today" would flip at 7 pm.
+TIMEZONE = "America/New_York"
+
+# --- Secrets & settings from environment variables ---
+
+# Signs the login cookie. Set a long random string on Vercel.
+SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-not-secret")
+
+# The passcode you both type once to get in. Empty = no login (fine on your own laptop).
+APP_PASSCODE = os.environ.get("APP_PASSCODE", "")
+
+# Phone notifications with the free ntfy app. Empty = notifications off.
+NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
+NTFY_SERVER = "https://ntfy.sh"
+
+# Vercel sends this with its scheduled call, so strangers can't trigger reminders.
+CRON_SECRET = os.environ.get("CRON_SECRET", "")
+
+# Postgres on Vercel (set automatically when you connect a Neon database).
+# Empty = use a local SQLite file instead.
+DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL") or ""
+
+# --- Local development only ---
+REMINDER_HOUR = 21   # the local reminder loop calls out slackers from this hour on
+PORT = 5001          # not 5000: macOS AirPlay uses that one
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+SQLITE_PATH = os.path.join(BASE_DIR, "habits.db")

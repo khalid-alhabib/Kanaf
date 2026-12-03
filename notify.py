@@ -1,0 +1,74 @@
+"""
+Phone notifications through ntfy (https://ntfy.sh) and the slacking check.
+"""
+import threading
+import time
+
+import requests
+
+import clock
+import config
+import database
+import stats
+
+
+def send(title, message, tags=None):
+    """Push a notification to everyone subscribed to NTFY_TOPIC. Returns True if sent."""
+    if not config.NTFY_TOPIC:
+        return False  # notifications are switched off
+
+    payload = {
+        "topic": config.NTFY_TOPIC,
+        "title": title,
+        "message": message,
+        "tags": tags or [],  # ntfy turns tag names like "eyes" into emojis
+    }
+    try:
+        # Sent right away (not in the background): on Vercel, work left running
+        # after the response may never finish.
+        requests.post(config.NTFY_SERVER, json=payload, timeout=5)
+        return True
+    except requests.RequestException as error:
+        print(f"[notify] couldn't send notification: {error}")
+        return False
+
+
+def check_for_slackers(ignore_hour=False):
+    """Call out anyone who hasn't logged today. At most once per day.
+
+    Returns the list of players who got called out.
+    """
+    today = clock.today().isoformat()
+    if not ignore_hour and clock.now().hour < config.REMINDER_HOUR:
+        return []
+    if database.get_meta("last_reminder") == today:
+        return []  # already done today
+
+    logs = database.get_logs()
+    called_out = []
+    for player in config.PLAYERS:
+        summary = stats.player_summary(player, logs)
+        if summary["done_today"]:
+            continue
+        message = f"{player} hasn't logged anything today."
+        if summary["streak"]:
+            message += f" Their {summary['streak']}-day streak ends at midnight."
+        send(f"{player} is slacking", message, ["eyes"])
+        called_out.append(player)
+
+    database.set_meta("last_reminder", today)
+    return called_out
+
+
+def start_reminder_loop():
+    """LOCAL ONLY: check once a minute in the background.
+    (On Vercel, a scheduled job in vercel.json does this instead.)"""
+    def loop():
+        while True:
+            try:
+                check_for_slackers()
+            except Exception as error:  # never let the loop die
+                print(f"[reminder] {error}")
+            time.sleep(60)
+
+    threading.Thread(target=loop, daemon=True).start()
