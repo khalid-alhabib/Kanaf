@@ -84,3 +84,15 @@ enum KFont {
 
     static func number(_ size: CGFloat) -> Font { .custom("BarlowCondensed-ExtraBold", fixedSize: size) }
 }
+
+
+extension View {
+    /// For Arabic content only (verses, Lisan's text, Arabic words): right-aligned, right-to-left,
+    /// in both languages. Everything else follows the chosen language, so English stays left-to-right
+    /// and its icons point the English way.
+    func arabicBlock(_ alignment: TextAlignment = .leading) -> some View {
+        self.multilineTextAlignment(alignment)
+            .frame(maxWidth: .infinity, alignment: alignment == .center ? .center : .leading)
+            .environment(\.layoutDirection, .rightToLeft)
+    }
+}

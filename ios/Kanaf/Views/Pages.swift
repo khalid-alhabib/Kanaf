@@ -162,11 +162,10 @@ struct SayingCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(model.lang.isArabic ? "لمسة بيانية" : "On eloquence").font(KFont.title(20, model.lang)).foregroundStyle(.secondary)
-            Text(saying.text).font(.custom("IBMPlexSansArabic-Medium", size: 17, relativeTo: .body))
-            Text("— " + saying.source).font(.caption).foregroundStyle(.secondary)
+            Text(saying.text).font(.custom("IBMPlexSansArabic-Medium", size: 17, relativeTo: .body)).arabicBlock()
+            Text("— " + saying.source).font(.caption).foregroundStyle(.secondary).arabicBlock()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .environment(\.layoutDirection, .rightToLeft)
         .padding(18)
         .kanafGlass(in: RoundedRectangle(cornerRadius: 24))
     }

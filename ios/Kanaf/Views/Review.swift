@@ -29,6 +29,7 @@ struct MyWordsView: View {
                                 .foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
+                    .arabicBlock()
                 }
             }
         }
@@ -38,7 +39,6 @@ struct MyWordsView: View {
                                        description: Text(model.lang.isArabic ? "كل كلمة يوم تفتحها تُحفظ هنا." : "Each word of the day you open is kept here."))
             }
         }
-        .environment(\.layoutDirection, .rightToLeft)
         .navigationTitle(model.lang.isArabic ? "كلماتي (\(words.count))" : "My words (\(words.count))")
     }
 }
@@ -65,7 +65,6 @@ struct QuizView: View {
             }
         }
         .padding(20)
-        .environment(\.layoutDirection, .rightToLeft)
         .navigationTitle(model.lang.isArabic ? "مراجعة الأسبوع" : "Weekly review")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -76,8 +75,7 @@ struct QuizView: View {
                 .font(KFont.text(16, model.lang)).foregroundStyle(.secondary)
             Text(q.meaning)
                 .font(.custom("IBMPlexSansArabic-SemiBold", size: 20, relativeTo: .title3))
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+                .arabicBlock(.center)
             ForEach(q.choices, id: \.self) { choice in
                 Button { pick(choice, q) } label: {
                     Text(choice)

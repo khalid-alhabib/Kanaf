@@ -192,14 +192,15 @@ struct AllLeavesView: View {
                         Text(leaf.w)
                             .font(.custom("ArefRuqaa-Bold", size: 22, relativeTo: .title3))
                             .foregroundStyle(AyahGreen.green)
+                            .arabicBlock()
                     }
                 } header: {
                     Text("\(kind) (\(groups[kind]?.count ?? 0))")
                         .font(.custom("IBMPlexSansArabic-SemiBold", size: 15, relativeTo: .headline))
+                        .arabicBlock()
                 }
             }
         }
-        .environment(\.layoutDirection, .rightToLeft)
         .navigationTitle(entry.root)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -222,13 +223,15 @@ struct MeaningsList: View {
                         (Text(m.w).font(.custom("ArefRuqaa-Bold", size: 19, relativeTo: .body)).foregroundColor(AyahGreen.green)
                          + Text(": ") + Text(m.m))
                             .font(.custom("IBMPlexSansArabic-Medium", size: 16, relativeTo: .body))
+                            .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
                     }
+                    .environment(\.layoutDirection, .rightToLeft)
                 }
-                Text("من لسان العرب لابن منظور")
+                Text(model.lang.isArabic ? "من لسان العرب لابن منظور" : "From Lisan al-Arab by Ibn Manzur")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .environment(\.layoutDirection, .rightToLeft)
         }
     }
 }
@@ -243,12 +246,12 @@ struct ExampleView: View {
             Text(example.kind == "شعر" ? example.text : "يُقال: \(example.text)")
                 .font(.custom(example.kind == "شعر" ? "ArefRuqaa-Bold" : "IBMPlexSansArabic-Medium",
                               size: example.kind == "شعر" ? 20 : 16, relativeTo: .body))
+                .arabicBlock()
             if example.kind == "شعر" {
-                Text("— " + (example.by ?? "مجهول")).font(.caption).foregroundStyle(.secondary)
+                Text("— " + (example.by ?? "مجهول")).font(.caption).foregroundStyle(.secondary).arabicBlock()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .environment(\.layoutDirection, .rightToLeft)
     }
 }
 
@@ -261,15 +264,17 @@ struct StoryView: View {
             Text(model.lang.isArabic ? "قصتها" : "How it came to be").font(KFont.title(20, model.lang))
             Text("وأصلُ ذلك " + story + ".")
                 .font(.custom("IBMPlexSansArabic-Medium", size: 16, relativeTo: .body))
-            // The user asked that any story without a sound chain says so plainly.
-            Label("رواية لغوية يذكرها ابن منظور، ولم يثبت لها سند صحيح", systemImage: "exclamationmark.triangle")
+                .arabicBlock()
+            // Any story without a sound chain says so plainly, in the reader's language.
+            Label(model.lang.isArabic ? "رواية لغوية يذكرها ابن منظور، ولم يثبت لها سند صحيح"
+                                      : "A story Ibn Manzur tells; it has no sound chain of narration",
+                  systemImage: "exclamationmark.triangle")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.orange)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
-        .environment(\.layoutDirection, .rightToLeft)
     }
 }
 
@@ -292,8 +297,8 @@ struct FullEntryView: View {
                 }
             }
             .padding()
+            .environment(\.layoutDirection, .rightToLeft)
         }
-        .environment(\.layoutDirection, .rightToLeft)
         .navigationTitle(entry.root)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -312,11 +317,10 @@ struct AllRootsView: View {
                         .navigationTitle(item.root).navigationBarTitleDisplayMode(.inline)
                 }
             } label: {
-                Text(item.root).font(.custom("ArefRuqaa-Bold", size: 22, relativeTo: .title3))
+                Text(item.root).font(.custom("ArefRuqaa-Bold", size: 22, relativeTo: .title3)).arabicBlock()
             }
         }
         .searchable(text: $typed, prompt: model.lang.isArabic ? "ابحث عن جذر" : "Search a root")
         .navigationTitle(model.lang.isArabic ? "كل الجذور (\(Lisan.shared.count))" : "Every root (\(Lisan.shared.count))")
-        .environment(\.layoutDirection, .rightToLeft)
     }
 }
