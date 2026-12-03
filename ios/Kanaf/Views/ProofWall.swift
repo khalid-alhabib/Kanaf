@@ -26,10 +26,9 @@ struct ProofWall: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .kanafAsk(Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
-                  title: model.t("delete_confirm"), actions: [
-            AskAction(title: model.t("delete"), destructive: true) { if let item = toDelete { Task { await model.delete(item) } } },
-        ])
+        .kanafAsk(about: $toDelete, title: model.t("delete_confirm")) { item in
+            [AskAction(title: model.t("delete"), destructive: true) { Task { await model.delete(item) } }]
+        }
     }
 }
 
@@ -61,17 +60,9 @@ struct ProofRow: View {
                         Text(model.t("only_you_note")).font(KFont.text(13, model.lang)).foregroundStyle(Palette.muted)
                     }
                 }
-                HStack(spacing: 14) {
-                    Text(Dates.when(item.createdAt, model.lang))
-                        .font(KFont.text(13, model.lang)).foregroundStyle(Palette.muted)
-                    if item.mine {
-                        Button(model.t("delete"), action: onDelete)
-                            .font(KFont.text(13, model.lang))
-                            .foregroundStyle(Palette.muted)
-                            .underline()
-                            .frame(minHeight: 32)
-                    }
-                }
+                // Delete: press and hold the log (its menu), the one way that's reliable.
+                Text(Dates.when(item.createdAt, model.lang))
+                    .font(KFont.text(13, model.lang)).foregroundStyle(Palette.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

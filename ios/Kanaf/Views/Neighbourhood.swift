@@ -87,10 +87,9 @@ struct NeighbourhoodSection: View {
                 Button(model.t("invite_join")) { Task { await model.acceptInvite(code) } }
                 Button(model.lang.isArabic ? "إلغاء" : "Cancel", role: .cancel) {}
             }
-            .kanafAsk(Binding(get: { leaving != nil }, set: { if !$0 { leaving = nil } }),
-                      title: model.t("partner_leave_confirm"), actions: [
-                AskAction(title: model.t("partner_leave"), destructive: true) { if let l = leaving { Task { await model.leave(l.id) } } },
-            ])
+            .kanafAsk(about: $leaving, title: model.t("partner_leave_confirm")) { friend in
+                [AskAction(title: model.t("partner_leave"), destructive: true) { Task { await model.leave(friend.id) } }]
+            }
         }
     }
 }

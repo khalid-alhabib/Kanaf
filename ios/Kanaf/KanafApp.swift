@@ -189,4 +189,10 @@ extension View {
     func kanafAsk(_ isPresented: Binding<Bool>, title: String, message: String? = nil, actions: [AskAction]) -> some View {
         sheet(isPresented: isPresented) { AskSheet(title: title, message: message, actions: actions) }
     }
+
+    /// Ask about one thing (a log, a جار): the sheet is handed that thing when it opens,
+    /// so its buttons never have to look it up later (that lookup came back empty on a real phone).
+    func kanafAsk<T: Identifiable>(about item: Binding<T?>, title: String, actions: @escaping (T) -> [AskAction]) -> some View {
+        sheet(item: item) { thing in AskSheet(title: title, actions: actions(thing)) }
+    }
 }

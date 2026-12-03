@@ -11,6 +11,7 @@ final class DeleteTests: XCTestCase {
         app.launch()
         let mine = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'خالد'")).firstMatch
         XCTAssertTrue(mine.waitForExistence(timeout: 10), "Khalid's log is on the Proof page")
+        // Press and hold the log, then Delete in its menu.
         mine.press(forDuration: 1.2)
         let menuDelete = app.buttons["حذف"].firstMatch
         XCTAssertTrue(menuDelete.waitForExistence(timeout: 5), "Delete in the menu")
@@ -21,6 +22,6 @@ final class DeleteTests: XCTestCase {
         print("SHEET|" + app.buttons.allElementsBoundByIndex.map(\.label).joined(separator: ","))
         sheetDelete.tap()
         sleep(3)
-        print("AFTER|" + app.staticTexts.allElementsBoundByIndex.map(\.label).prefix(30).joined(separator: ","))
+        XCTAssertFalse(mine.exists, "the log is gone")
     }
 }
