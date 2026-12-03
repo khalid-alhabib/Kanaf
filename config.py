@@ -27,8 +27,11 @@ TIMEZONE = "America/New_York"
 # Signs the login cookie. Set a long random string on Vercel.
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-not-secret")
 
-# The passcode you both type once to get in. Empty = no login (fine on your own laptop).
-APP_PASSCODE = os.environ.get("APP_PASSCODE", "")
+# Sign-in is with passkeys (Face ID / Touch ID / fingerprint): one per person, per device.
+# To create a passkey on a new device you type this setup code once, so strangers can't add their own.
+# Empty = no sign-in at all (fine on your own laptop).
+# (APP_PASSCODE is still read so older setups keep working.)
+SETUP_CODE = os.environ.get("SETUP_CODE") or os.environ.get("APP_PASSCODE", "")
 
 # Phone notifications with the free ntfy app. Empty = notifications off.
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")

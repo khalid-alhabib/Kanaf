@@ -49,13 +49,13 @@ git push -u origin main
    | Name | Value |
    |---|---|
    | `SECRET_KEY` | a long random string (see below) |
-   | `APP_PASSCODE` | the passcode you two will type to get in |
+   | `SETUP_CODE` | a code you type once per device to create your passkey |
    | `CRON_SECRET` | another long random string |
    | `NTFY_TOPIC` | your notification topic, e.g. `kanaf-khalid-8f3k2q` |
 
    Make random strings with: `python3 -c "import secrets; print(secrets.token_hex(32))"`
 4. **Redeploy:** **Deployments** tab → the latest one → **⋯ → Redeploy**. New settings only apply to new deployments.
-5. Open your `https://kanaf-xxxx.vercel.app` link and sign in with the passcode.
+5. Open your `https://kanaf-xxxx.vercel.app` link on your phone, tap **First time on this device?**, pick your name, type the setup code and create a passkey (Face ID / Touch ID / fingerprint). Your friend does the same on their phone. After that, signing in is one tap, and each of you can only log on your own side.
 
 ### Put it on your home screens
 Open the link on each phone → **Share → Add to Home Screen** (iPhone) or **⋮ → Add to Home screen** (Android). It opens full-screen with its own icon, like an app.
@@ -97,13 +97,13 @@ How one button press flows through the app: the browser shrinks the photo (`app.
 1. Add a new habit in `config.py`. That's all it takes.
 2. Add a **Delete** button on proofs (a `/delete/<id>` route and a `DELETE FROM logs` query).
 3. Add a **"new record!"** message when someone beats their best streak.
-4. Give each player their **own PIN**, so only you can press your button.
 5. Add a **weekly bar chart** of logs per week.
 6. Add **dark mode** with `@media (prefers-color-scheme: dark)` in `style.css`.
 
 ## Troubleshooting
 
 - **The page says "No database connected"** → step 3.2, then redeploy.
-- **The passcode doesn't work** → check `APP_PASSCODE` in Vercel, then redeploy.
+- **The setup code doesn't work** → check `SETUP_CODE` in Vercel, then redeploy.
+- **Passkeys only work on the main `.vercel.app` address**, not on preview links, because a passkey is tied to one domain.
 - **You want to see errors** → in Vercel, open your project, then **Logs**.
 - **You upgraded from the first local version** → delete the old `habits.db` (the tables changed).

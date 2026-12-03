@@ -78,6 +78,49 @@ def init_db():
         """)
         # A tiny key/value table, used to remember when the last reminder went out.
         run(conn, "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)")
+        # One row per passkey: which player it belongs to and the public half of the key.
+        run(conn, f"""
+            CREATE TABLE IF NOT EXISTS passkeys (
+                credential_id  TEXT PRIMARY KEY,   -- base64url, as the browser sends it
+                player         TEXT NOT NULL,
+                public_key     {blob} NOT NULL,
+                sign_count     INTEGER NOT NULL DEFAULT 0,
+                created_at     TEXT NOT NULL
+            )
+        """)
+
+
+# ---------- Passkeys ----------
+
+def add_passkey(credential_id, player, public_key, sign_count):
+    created_at = clock.now().isoformat(timespec="seconds")
+    with connect() as conn:
+        run(conn, """
+            INSERT INTO passkeys (credential_id, player, public_key, sign_count, created_at)
+            VALUES (?, ?, ?, ?, ?)
+        """, (credential_id, player, public_key, sign_count, created_at))
+
+
+def get_passkey(credential_id):
+    """Returns a dict with player, public_key (bytes) and sign_count, or None."""
+    with connect() as conn:
+        row = run(conn, "SELECT player, public_key, sign_count FROM passkeys WHERE credential_id = ?",
+                  (credential_id,)).fetchone()
+    if not row:
+        return None
+    return {"player": row["player"], "public_key": bytes(row["public_key"]), "sign_count": row["sign_count"]}
+
+
+def get_passkey_ids(player):
+    """The credential ids a player already has, so a device isn't registered twice."""
+    with connect() as conn:
+        rows = run(conn, "SELECT credential_id FROM passkeys WHERE player = ?", (player,)).fetchall()
+    return [row["credential_id"] for row in rows]
+
+
+def update_sign_count(credential_id, sign_count):
+    with connect() as conn:
+        run(conn, "UPDATE passkeys SET sign_count = ? WHERE credential_id = ?", (sign_count, credential_id))
 
 
 def add_log(player, habit, note, photo=None, mime=None):

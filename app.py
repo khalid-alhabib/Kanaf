@@ -8,8 +8,12 @@ import hmac
 import os
 from datetime import timedelta
 
+import webauthn
 from flask import (Flask, Response, abort, flash, jsonify, redirect, render_template,
                    request, session, url_for)
+from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
+from webauthn.helpers.structs import (AuthenticatorSelectionCriteria, PublicKeyCredentialDescriptor,
+                                      ResidentKeyRequirement, UserVerificationRequirement)
 
 import clock
 import config
@@ -29,28 +33,146 @@ PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 database.init_db()
 
 
-# ---------- Passcode gate ----------
+# ---------- Sign-in with passkeys ----------
+#
+# A passkey is a key pair your phone makes and keeps behind Face ID / a fingerprint.
+# The server only stores the public half, so there's no password to leak or guess.
+# Creating one needs the SETUP_CODE once; after that, signing in is one tap.
+# Each passkey belongs to one player, so you can only press your own button.
+
+SIGN_IN_ENABLED = bool(config.SETUP_CODE)
+OPEN_ENDPOINTS = {"login", "logout", "static", "cron_remind",
+                  "passkey_register_options", "passkey_register_verify",
+                  "passkey_login_options", "passkey_login_verify"}
+
 
 @app.before_request
-def require_passcode():
-    """Runs before every request. If a passcode is set, you must log in first."""
-    if not config.APP_PASSCODE:
-        return  # no passcode configured (local development)
-    if request.endpoint in ("login", "static", "cron_remind") or session.get("ok"):
+def require_sign_in():
+    """Runs before every request. If sign-in is on, you must be signed in first."""
+    if not SIGN_IN_ENABLED or request.endpoint in OPEN_ENDPOINTS:
         return
+    if session.get("player") not in config.PLAYERS:
+        return redirect(url_for("login"))
+
+
+def current_player():
+    """Who is signed in on this device, or None when sign-in is off."""
+    return session.get("player") if SIGN_IN_ENABLED else None
+
+
+def relying_party():
+    """Passkeys are tied to the site's domain. Returns (domain, origin) for this request."""
+    host = request.host.split(":")[0]
+    scheme = "http" if host in ("localhost", "127.0.0.1") else "https"
+    return host, f"{scheme}://{request.host}"
+
+
+def sign_in_as(player):
+    session.clear()
+    session["player"] = player
+    session.permanent = True
+
+
+@app.route("/login")
+def login():
+    if not SIGN_IN_ENABLED:
+        return redirect(url_for("home"))
+    return render_template("login.html", players=config.PLAYERS)
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
     return redirect(url_for("login"))
 
 
-@app.route("/login", methods=["GET", "POST"])
-def login():
-    if request.method == "POST":
-        typed = request.form.get("passcode", "")
-        if hmac.compare_digest(typed, config.APP_PASSCODE):  # safe string compare
-            session["ok"] = True
-            session.permanent = True
-            return redirect(url_for("home"))
-        flash("That passcode isn't right. Try again.", "error")
-    return render_template("login.html")
+@app.route("/passkey/register/options", methods=["POST"])
+def passkey_register_options():
+    """Step 1 of creating a passkey: check the setup code, then send the browser a challenge."""
+    data = request.get_json(silent=True) or {}
+    player = data.get("player", "")
+    typed = data.get("setup_code", "")
+    if not SIGN_IN_ENABLED or player not in config.PLAYERS:
+        return jsonify(error="Pick your name first."), 400
+    if not hmac.compare_digest(typed.encode(), config.SETUP_CODE.encode()):  # safe string compare
+        return jsonify(error="That setup code isn't right."), 403
+
+    rp_id, _ = relying_party()
+    options = webauthn.generate_registration_options(
+        rp_id=rp_id,
+        rp_name="Kanaf",
+        user_id=player.encode(),
+        user_name=player,
+        authenticator_selection=AuthenticatorSelectionCriteria(
+            resident_key=ResidentKeyRequirement.REQUIRED,  # lets you sign in without typing a name
+            user_verification=UserVerificationRequirement.PREFERRED,
+        ),
+        exclude_credentials=[PublicKeyCredentialDescriptor(id=base64url_to_bytes(cid))
+                             for cid in database.get_passkey_ids(player)],
+    )
+    session["register"] = {"player": player, "challenge": bytes_to_base64url(options.challenge)}
+    return Response(webauthn.options_to_json(options), mimetype="application/json")
+
+
+@app.route("/passkey/register/verify", methods=["POST"])
+def passkey_register_verify():
+    """Step 2: the phone made a key pair. Check its answer and save the public key."""
+    pending = session.pop("register", None)
+    if not pending:
+        return jsonify(error="Start again."), 400
+    rp_id, origin = relying_party()
+    try:
+        verified = webauthn.verify_registration_response(
+            credential=request.get_data(as_text=True),
+            expected_challenge=base64url_to_bytes(pending["challenge"]),
+            expected_rp_id=rp_id,
+            expected_origin=origin,
+        )
+    except Exception as error:
+        app.logger.warning("Passkey registration failed: %s", error)
+        return jsonify(error="That passkey couldn't be saved. Try again."), 400
+
+    database.add_passkey(bytes_to_base64url(verified.credential_id), pending["player"],
+                         verified.credential_public_key, verified.sign_count)
+    sign_in_as(pending["player"])
+    return jsonify(ok=True)
+
+
+@app.route("/passkey/login/options", methods=["POST"])
+def passkey_login_options():
+    """Step 1 of signing in: send a challenge for the phone to sign."""
+    rp_id, _ = relying_party()
+    options = webauthn.generate_authentication_options(
+        rp_id=rp_id, user_verification=UserVerificationRequirement.PREFERRED)
+    session["login_challenge"] = bytes_to_base64url(options.challenge)
+    return Response(webauthn.options_to_json(options), mimetype="application/json")
+
+
+@app.route("/passkey/login/verify", methods=["POST"])
+def passkey_login_verify():
+    """Step 2: check the signature with the public key we saved, then sign that player in."""
+    challenge = session.pop("login_challenge", None)
+    credential = request.get_json(silent=True) or {}
+    saved = database.get_passkey(credential.get("id", ""))
+    if not challenge or not saved or saved["player"] not in config.PLAYERS:
+        return jsonify(error="This device's passkey isn't known here. Set it up below."), 400
+    rp_id, origin = relying_party()
+    try:
+        verified = webauthn.verify_authentication_response(
+            credential=credential,
+            expected_challenge=base64url_to_bytes(challenge),
+            expected_rp_id=rp_id,
+            expected_origin=origin,
+            credential_public_key=saved["public_key"],
+            credential_current_sign_count=saved["sign_count"],
+        )
+    except Exception as error:
+        app.logger.warning("Passkey sign-in failed: %s", error)
+        return jsonify(error="Sign-in didn't work. Try again."), 400
+
+    database.update_sign_count(credential["id"], verified.new_sign_count)
+    sign_in_as(saved["player"])
+    return jsonify(ok=True)
 
 
 # ---------- Pages ----------
@@ -66,6 +188,7 @@ def home():
         score=stats.week_score(logs),
         feed=logs[:12],
         today=clock.today(),
+        me=current_player(),
     )
 
 
@@ -78,6 +201,8 @@ def log():
     # Never trust form data: check it's one of our players and habits.
     if player not in config.PLAYERS or habit not in config.HABIT_NAMES:
         abort(400)
+    if SIGN_IN_ENABLED and player != current_player():
+        abort(403)  # you can only log for yourself
     if not note:
         flash("Write a short note as proof, then log it again.", "error")
         return redirect(url_for("home"))

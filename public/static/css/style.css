@@ -221,3 +221,11 @@ textarea:focus { outline: none; border-color: var(--c); box-shadow: 0 0 0 3px co
 }
 .login-form input:focus { outline: none; border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent); }
 .login-error { color: #a8324a; font-weight: 700; }
+
+/* ---------- Passkey sign-in ---------- */
+.signout { color: var(--muted); font-size: 0.85rem; }
+.not-yours { margin-top: 18px; color: var(--muted); font-style: italic; }
+.setup { margin-top: 28px; }
+.setup summary { cursor: pointer; color: var(--muted); font-weight: 700; }
+.setup .login-form { margin-top: 14px; }
+.login-form .chip input { padding: 0; }

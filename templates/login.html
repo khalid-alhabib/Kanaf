@@ -17,21 +17,36 @@
   <main class="login">
     <div class="login-lid"></div>
     <h1 class="wordmark">Kanaf</h1>
-    <p class="sub">Enter the passcode you two agreed on. You'll stay signed in on this device.</p>
+    <p class="sub">Sign in with the passkey on this device: Face ID, Touch ID or your fingerprint.</p>
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for category, message in messages %}
-        <p class="login-error" role="alert">{{ message }}</p>
-      {% endfor %}
-    {% endwith %}
+    <p id="message" class="login-error" role="alert" hidden></p>
 
-    <form method="post" class="login-form side-0">
-      <label class="field">
-        <span class="field-label">Passcode</span>
-        <input type="password" name="passcode" autocomplete="current-password" autofocus required>
-      </label>
-      <button type="submit" class="big-button">Sign in</button>
-    </form>
+    <div class="login-form side-0">
+      <button type="button" id="sign-in" class="big-button">Sign in with passkey</button>
+    </div>
+
+    <!-- First time on this device: create a passkey for yourself -->
+    <details class="setup">
+      <summary>First time on this device? Set up your passkey</summary>
+      <form id="setup" class="login-form side-1">
+        <fieldset class="habits">
+          <legend>Who are you?</legend>
+          {% for name in players %}
+          <label class="chip">
+            <input type="radio" name="player" value="{{ name }}" required>
+            <span>{{ name }}</span>
+          </label>
+          {% endfor %}
+        </fieldset>
+        <label class="field">
+          <span class="field-label">Setup code</span>
+          <input type="password" name="setup_code" autocomplete="off" required>
+        </label>
+        <button type="submit" class="big-button">Create passkey</button>
+      </form>
+    </details>
   </main>
+
+  <script src="{{ url_for('static', filename='js/passkey.js') }}"></script>
 </body>
 </html>
