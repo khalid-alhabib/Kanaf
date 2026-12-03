@@ -200,6 +200,7 @@ def home():
         habit_emoji=HABIT_EMOJI,
         score=stats.week_score(logs),
         feed=logs[:12],
+        private_habits=config.PRIVATE_HABITS,
         today=clock.today(),
         me=current_player(),
     )
@@ -216,19 +217,22 @@ def log():
         abort(400)
     if SIGN_IN_ENABLED and player != current_player():
         abort(403)  # you can only log for yourself
-    if not note:
+    private = habit in config.PRIVATE_HABITS
+    if not note and not private:
         flash("Write a short note as proof, then log it again.", "error")
         return redirect(url_for("home"))
 
-    photo, mime = read_photo(request.files.get("photo"))
+    # A private log never keeps a photo, so there is nothing that could expose you.
+    photo, mime = (None, None) if private else read_photo(request.files.get("photo"))
     database.add_log(player, habit, note, photo, mime)
 
     streak = stats.current_streak(player, database.get_logs())
-    notify.send(
-        f"{player} did {habit} {HABIT_EMOJI[habit]}",
-        f"“{note}”\nStreak: {streak} day{'s' if streak != 1 else ''}",
-        ["white_check_mark"],
-    )
+    days = f"Streak: {streak} day{'s' if streak != 1 else ''}"
+    if private:
+        # The notification goes to both phones, so it never includes the note.
+        notify.send(f"{player} stayed clean today {HABIT_EMOJI[habit]}", days, ["shield"])
+    else:
+        notify.send(f"{player} did {habit} {HABIT_EMOJI[habit]}", f"“{note}”\n{days}", ["white_check_mark"])
     flash(f"Logged {habit}. {player} is on a {streak}-day streak.", "ok")
     return redirect(url_for("home"))  # redirect so refreshing doesn't log twice
 

@@ -67,7 +67,8 @@
             <legend>What did you do?</legend>
             {% for h in habits %}
             <label class="chip">
-              <input type="radio" name="habit" value="{{ h.name }}" {% if loop.first %}checked{% endif %}>
+              <input type="radio" name="habit" value="{{ h.name }}" {% if loop.first %}checked{% endif %}
+                     {% if h.private %}data-private{% endif %}>
               <span>{{ h.emoji }} {{ h.name }}</span>
             </label>
             {% endfor %}
@@ -78,6 +79,9 @@
             <textarea name="note" rows="2" maxlength="280" required
                       placeholder="e.g. 45 min upper body, new bench PR"></textarea>
           </label>
+
+          {% set other = (players | rejectattr('name', 'equalto', p.name) | first).name %}
+          <p class="private-hint" hidden>🔒 Private. {{ other }} sees only that you stayed clean, never what from or your note.</p>
 
           <label class="photo">
             <input type="file" name="photo" accept="image/*">
@@ -122,8 +126,17 @@
         <li class="proof side-{{ side.index(item.player) if item.player in side else 0 }}">
           <span class="avatar" aria-hidden="true">{{ item.player[0] }}</span>
           <div class="proof-body">
+            {% if item.habit in private_habits %}
+            {# Private: the note is only ever sent to its owner's own page. #}
+            <p class="proof-head"><b>{{ item.player }}</b> stayed clean {{ habit_emoji.get(item.habit, '') }}</p>
+            {% if me and me == item.player and item.note %}
+            <p class="proof-note">{{ item.note }}</p>
+            <p class="private-tag">🔒 Only you can see this note</p>
+            {% endif %}
+            {% else %}
             <p class="proof-head"><b>{{ item.player }}</b> did <b>{{ item.habit }}</b> {{ habit_emoji.get(item.habit, '') }}</p>
             <p class="proof-note">{{ item.note }}</p>
+            {% endif %}
             <p class="proof-time">{{ item.created_at | when }}</p>
             {% if not me or me == item.player %}
             <form class="delete-form" action="{{ url_for('delete', log_id=item.id) }}" method="post">
@@ -131,7 +144,7 @@
             </form>
             {% endif %}
           </div>
-          {% if item.has_photo %}
+          {% if item.has_photo and item.habit not in private_habits %}
           <a class="proof-photo" href="{{ url_for('photo', log_id=item.id) }}" target="_blank">
             <img src="{{ url_for('photo', log_id=item.id) }}" alt="Photo proof from {{ item.player }}" loading="lazy">
           </a>

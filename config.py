@@ -16,8 +16,12 @@ HABITS = [
     {"name": "Reading", "emoji": "📖"},
     {"name": "Coding", "emoji": "💻"},
     {"name": "Run", "emoji": "🏃"},
+    # Private: log a day you avoided your own bad habit. You never name the habit,
+    # your note is only shown to you, and the other person only sees "stayed clean".
+    {"name": "Stayed clean", "emoji": "🛡️", "private": True},
 ]
 HABIT_NAMES = [h["name"] for h in HABITS]
+PRIVATE_HABITS = {h["name"] for h in HABITS if h.get("private")}
 
 # Your timezone. Servers run on UTC, so without this "today" would flip at 7 pm.
 TIMEZONE = "America/New_York"

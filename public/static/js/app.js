@@ -63,6 +63,24 @@ document.querySelectorAll(".log-form").forEach((form) => {
   });
 });
 
+// ---------- 1b2. Private habit: note optional, no photo ----------
+document.querySelectorAll(".log-form").forEach((form) => {
+  const note = form.querySelector('textarea[name="note"]');
+  const photo = form.querySelector(".photo");
+  const hint = form.querySelector(".private-hint");
+  const placeholder = note.placeholder;
+  const update = () => {
+    const isPrivate = Boolean(form.querySelector('input[name="habit"]:checked')?.hasAttribute("data-private"));
+    note.required = !isPrivate;
+    note.placeholder = isPrivate ? "Optional, only you will see it" : placeholder;
+    photo.hidden = isPrivate;
+    hint.hidden = !isPrivate;
+    if (isPrivate) photo.querySelector("input").value = ""; // drop any chosen photo
+  };
+  form.querySelectorAll('input[name="habit"]').forEach((radio) => radio.addEventListener("change", update));
+  update();
+});
+
 // ---------- 1c. Ask before deleting a log ----------
 document.querySelectorAll(".delete-form").forEach((form) => {
   form.addEventListener("submit", (event) => {

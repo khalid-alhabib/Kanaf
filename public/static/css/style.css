@@ -237,3 +237,7 @@ textarea:focus { outline: none; border-color: var(--c); box-shadow: 0 0 0 3px co
   font: inherit; color: var(--muted); text-decoration: underline;
 }
 .delete-button:hover { color: #a8324a; }
+
+/* ---------- Private "stayed clean" logs ---------- */
+.private-hint, .private-tag { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.photo[hidden] { display: none; }
