@@ -302,3 +302,6 @@ html[lang="ar"] .score-sep { font-family: "Barlow Condensed", "Arial Narrow", sa
   .toast, .tooltip { box-shadow: 0 0 0 1px var(--rule); }
   img { opacity: 0.92; }                     /* photos slightly softer at night */
 }
+
+/* ---------- The logo: كنف in Ruqaa, in both languages ---------- */
+.logo { font-family: "Aref Ruqaa", serif; font-weight: 700; letter-spacing: normal; line-height: 1.3; }

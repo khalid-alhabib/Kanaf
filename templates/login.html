@@ -19,7 +19,7 @@
   <main class="login" data-next="{{ next_page }}">
     <div class="login-lid"></div>
     <div class="login-top">
-      <h1 class="wordmark">{{ t('wordmark') }}</h1>
+      <h1 class="wordmark logo" lang="ar" aria-label="Kanaf">كنف</h1>
       <a class="lang-switch" href="{{ url_for('set_language', code='en' if lang == 'ar' else 'ar') }}"
          lang="{{ 'en' if lang == 'ar' else 'ar' }}">{{ t('switch_to') }}</a>
     </div>

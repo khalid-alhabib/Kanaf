@@ -18,7 +18,7 @@
 <body>
 
   <header class="topbar">
-    <h1 class="wordmark">{{ t('wordmark') }}</h1>
+    <h1 class="wordmark logo" lang="ar" aria-label="Kanaf">كنف</h1>
     <p class="date">{{ long_date(today) }}</p>
     <nav class="topbar-links">
       <a class="lang-switch" href="{{ url_for('set_language', code='en' if lang == 'ar' else 'ar') }}"
