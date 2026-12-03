@@ -55,6 +55,15 @@ def require_sign_in():
         return redirect(url_for("login"))
 
 
+@app.after_request
+def no_caching_pages(response):
+    """Don't let the browser keep copies of pages or data. Otherwise, after signing out,
+    the Back button would show the old signed-in page straight from the browser's memory."""
+    if response.mimetype in ("text/html", "application/json"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def current_player():
     """Who is signed in on this device, or None when sign-in is off."""
     return session.get("player") if SIGN_IN_ENABLED else None

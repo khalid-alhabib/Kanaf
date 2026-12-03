@@ -10,6 +10,13 @@ const HEAT = [
   [v("--empty"), v("--p1-h1"), v("--p1-h2"), v("--p1-h3"), v("--p1-h4")],
 ];
 
+// ---------- 0. Back button after signing out ----------
+// Some browsers restore a page from memory when you press Back. If that happens,
+// reload it so the server can check you're still signed in (or send you to sign-in).
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) location.reload();
+});
+
 // ---------- 1. Photo picker shows the file name ----------
 document.querySelectorAll(".photo input").forEach((input) => {
   input.addEventListener("change", () => {
