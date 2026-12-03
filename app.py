@@ -229,6 +229,16 @@ def log():
     return redirect(url_for("home"))  # redirect so refreshing doesn't log twice
 
 
+@app.route("/delete/<int:log_id>", methods=["POST"])
+def delete(log_id):
+    """Delete a log made by mistake. You can only delete your own."""
+    if database.delete_log(log_id, current_player()):
+        flash("Deleted.", "ok")
+    else:
+        flash("You can only delete your own logs.", "error")
+    return redirect(url_for("home"))
+
+
 @app.route("/photo/<int:log_id>")
 def photo(log_id):
     found = database.get_photo(log_id)

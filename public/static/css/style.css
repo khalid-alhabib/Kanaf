@@ -229,3 +229,11 @@ textarea:focus { outline: none; border-color: var(--c); box-shadow: 0 0 0 3px co
 .setup summary { cursor: pointer; color: var(--muted); font-weight: 700; }
 .setup .login-form { margin-top: 14px; }
 .login-form .chip input { padding: 0; }
+
+/* ---------- Delete a log ---------- */
+.delete-form { margin-top: 2px; font-size: 0.85rem; }
+.delete-button {
+  background: none; border: none; padding: 0; cursor: pointer;
+  font: inherit; color: var(--muted); text-decoration: underline;
+}
+.delete-button:hover { color: #a8324a; }

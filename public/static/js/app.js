@@ -63,6 +63,13 @@ document.querySelectorAll(".log-form").forEach((form) => {
   });
 });
 
+// ---------- 1c. Ask before deleting a log ----------
+document.querySelectorAll(".delete-form").forEach((form) => {
+  form.addEventListener("submit", (event) => {
+    if (!confirm("Delete this log? This can't be undone.")) event.preventDefault();
+  });
+});
+
 // ---------- 2. Toast fades out after a few seconds ----------
 document.querySelectorAll(".toast").forEach((toast) => {
   setTimeout(() => toast.classList.add("hide"), 3500);

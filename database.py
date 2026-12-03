@@ -145,6 +145,18 @@ def get_logs():
     return [dict(row) for row in rows]
 
 
+def delete_log(log_id, player=None):
+    """Delete one log and its photo. With a player, only that player's own log is deleted.
+    Returns True if something was deleted."""
+    with connect() as conn:
+        row = run(conn, "SELECT player FROM logs WHERE id = ?", (log_id,)).fetchone()
+        if not row or (player and row["player"] != player):
+            return False
+        run(conn, "DELETE FROM photos WHERE log_id = ?", (log_id,))
+        run(conn, "DELETE FROM logs WHERE id = ?", (log_id,))
+    return True
+
+
 def get_photo(log_id):
     """Returns (bytes, mime type) or None."""
     with connect() as conn:

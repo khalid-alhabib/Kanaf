@@ -125,6 +125,11 @@
             <p class="proof-head"><b>{{ item.player }}</b> did <b>{{ item.habit }}</b> {{ habit_emoji.get(item.habit, '') }}</p>
             <p class="proof-note">{{ item.note }}</p>
             <p class="proof-time">{{ item.created_at | when }}</p>
+            {% if not me or me == item.player %}
+            <form class="delete-form" action="{{ url_for('delete', log_id=item.id) }}" method="post">
+              <button type="submit" class="delete-button">Delete</button>
+            </form>
+            {% endif %}
           </div>
           {% if item.has_photo %}
           <a class="proof-photo" href="{{ url_for('photo', log_id=item.id) }}" target="_blank">
