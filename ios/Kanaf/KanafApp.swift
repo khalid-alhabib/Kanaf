@@ -7,6 +7,9 @@ struct KanafApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                // Rebuild every screen when the language changes: lists keep their old
+                // direction otherwise, and English came out right-aligned and reversed.
+                .id(model.lang)
                 .environment(model)
                 // Arabic flips the whole app to right-to-left, like the website.
                 .environment(\.layoutDirection, model.lang.isArabic ? .rightToLeft : .leftToRight)

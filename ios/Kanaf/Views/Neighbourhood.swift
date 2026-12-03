@@ -19,7 +19,7 @@ struct NeighbourhoodSection: View {
                                     in: Circle())
                     VStack(alignment: .leading, spacing: 2) {
                         Text(name).font(KFont.text(17, model.lang, bold: true))
-                        Text(joined ? (model.lang.isArabic ? "في جوارك" : "In your جوار")
+                        Text(joined ? (model.lang.isArabic ? "في جوارك" : "In your Jiwar")
                                     : (model.lang.isArabic ? "لم ينضمّ بعد" : "Hasn't joined yet"))
                             .font(KFont.text(14, model.lang))
                             .foregroundStyle(.secondary)
@@ -28,12 +28,12 @@ struct NeighbourhoodSection: View {
                 if !joined {
                     ShareLink(item: Config.baseURL.appending(path: "login"),
                               message: Text(model.lang.isArabic ? "انضمّ إلى جواري في كنف: اضغط «جديد؟» واكتب رمز الإعداد الذي أعطيك إياه."
-                                                                : "Join my جوار on Kanaf: tap “New here?” and enter the setup code I give you.")) {
-                        Label(model.lang.isArabic ? "ادعُ إلى جوارك" : "Invite to your جوار", systemImage: "person.badge.plus")
+                                                                : "Join my Jiwar on Kanaf: tap “New here?” and enter the setup code I give you.")) {
+                        Label(model.lang.isArabic ? "ادعُ إلى جوارك" : "Invite to your Jiwar", systemImage: "person.badge.plus")
                     }
                 }
             } header: {
-                Text(model.lang.isArabic ? "جوارك" : "Your جوار")
+                Text(model.lang.isArabic ? "جوارك" : "Your Jiwar")
             }
         }
     }
