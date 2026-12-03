@@ -321,3 +321,14 @@ html[lang="ar"] .score-sep { font-family: "Barlow Condensed", "Arial Narrow", sa
 
 /* ---------- The logo: كنف in Ruqaa, in both languages ---------- */
 .logo { font-family: "Aref Ruqaa", serif; font-weight: 700; letter-spacing: normal; line-height: 1.3; }
+
+/* Arabic: short titles and labels are calligraphy too (like جدار الإثبات); sentences and data stay in Plex. */
+html[lang="ar"] .habits legend,
+html[lang="ar"] .field-label,
+html[lang="ar"] .streak-label,
+html[lang="ar"] .score-caption,
+html[lang="ar"] .heatmap-name { font-family: var(--display); font-weight: 700; line-height: 1.5; }
+html[lang="ar"] .habits legend, html[lang="ar"] .field-label { font-size: 1.15rem; }
+html[lang="ar"] .streak-label { font-size: 1.2rem; }
+html[lang="ar"] .score-caption { font-size: 0.85rem; }
+html[lang="ar"] .heatmap-name { font-size: 1.1rem; }
