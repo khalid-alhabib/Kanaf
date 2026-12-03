@@ -236,7 +236,6 @@ final class AppModel {
     }
 
     /// A photo: opened here before (kept on this phone), or opened now from its sealed copy.
-    /// Old photos from before encryption still come plain, from the first two of you only.
     func photo(for item: FeedItem) async -> UIImage? {
         let id = item.id
         if let cached = photos[id] { return cached }
@@ -249,8 +248,6 @@ final class AppModel {
                 OpenedPhotos.save(opened, id: id)
                 image = UIImage(data: opened)
             }
-        } else {
-            image = try? await api.photo(id: id)
         }
         photos[id] = image
         return image

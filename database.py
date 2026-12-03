@@ -270,6 +270,13 @@ def init_db():
             )
         """)
 
+    # Nothing readable stays: notes and photos from before end-to-end encryption are deleted, for good.
+    # (Logs stay, so streaks and history are kept.) Safe to run every start: new ones are only ever sealed.
+    with connect() as conn:
+        run(conn, "UPDATE logs SET note = '' WHERE note <> ''")
+        run(conn, "DELETE FROM photos")
+        run(conn, "UPDATE logs SET has_photo = 0 WHERE has_photo = 1 AND id NOT IN (SELECT log_id FROM sealed_photos)")
+
 
 def _move_first_pair(conn):
     """Once: make the two original players users, paired since the start, each with the shared categories."""
@@ -575,18 +582,6 @@ def delete_log(log_id, player=None):
 def mark_has_photo(log_id):
     with connect() as conn:
         run(conn, "UPDATE logs SET has_photo = 1 WHERE id = ?", (log_id,))
-
-
-def get_photo(log_id, players):
-    """Returns (bytes, mime type) or None. Only for a log by one of `players` (you and your جار)."""
-    players = [p for p in players if p]
-    if not players:
-        return None
-    marks = ", ".join("?" for _ in players)
-    with connect() as conn:
-        row = run(conn, f"SELECT p.mime, p.data FROM photos p JOIN logs l ON l.id = p.log_id "
-                        f"WHERE p.log_id = ? AND l.player IN ({marks})", (log_id, *players)).fetchone()
-    return (bytes(row["data"]), row["mime"]) if row else None
 
 
 def get_meta(key):

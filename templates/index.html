@@ -181,11 +181,6 @@
               {% endif %}
             </div>
           </div>
-          {% if item.has_photo and not item.sealed and (item.player ~ '|' ~ item.habit) not in private_habits %}
-          <a class="proof-photo" href="{{ url_for('photo', log_id=item.id) }}" target="_blank">
-            <img src="{{ url_for('photo', log_id=item.id) }}" alt="{{ t('photo_alt', name=player_label(item.player)) }}" loading="lazy">
-          </a>
-          {% endif %}
         </li>
         {% endfor %}
       </ol>

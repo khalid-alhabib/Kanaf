@@ -141,9 +141,6 @@ struct API {
         _ = try await send("api/app/habits/\(action)", method: "POST", body: body, contentType: "application/json")
     }
 
-    func photo(id: Int) async throws -> UIImage? {
-        UIImage(data: try await send("photo/\(id)"))
-    }
 
     // MARK: Groups of two
 

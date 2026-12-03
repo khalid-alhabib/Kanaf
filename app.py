@@ -142,7 +142,6 @@ def private_pairs(people=None):
 def public_habits(person=None):
     person = person or current_player()
     return [{"name": h["name"], "emoji": h["emoji"], "private": h["private"]} for h in database.get_habits(person)]
-PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 
 database.init_db()
 database.merge_habit_spellings()
@@ -432,16 +431,6 @@ def delete(log_id):
     else:
         flash(i18n.t("only_own_delete"), "error")
     return redirect(url_for("home"))
-
-
-@app.route("/photo/<int:log_id>")
-def photo(log_id):
-    found = database.get_photo(log_id, circle())
-    if not found:
-        abort(404)
-    data, mime = found
-    # Photos never change, so the browser can cache them for a long time.
-    return Response(data, mimetype=mime, headers={"Cache-Control": "private, max-age=31536000"})
 
 
 # ---------- The iPhone app ----------
@@ -1016,13 +1005,6 @@ def cron_remind():
 
 
 # ---------- Helpers ----------
-
-def read_photo(file):
-    """Read an uploaded photo into memory. Returns (bytes, mime) or (None, None)."""
-    if not file or not file.filename or file.mimetype not in PHOTO_TYPES:
-        return None, None
-    return file.read(), file.mimetype
-
 
 @app.errorhandler(413)
 def too_big(error):
