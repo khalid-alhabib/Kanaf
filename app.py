@@ -566,8 +566,10 @@ def other_player(player):
     return next((p for p in config.PLAYERS if p != player), None)
 
 
-def send_nudge(sender):
-    """Returns "sent", "wait" (nudged less than 30 minutes ago) or "no"."""
+def send_nudge(sender, message=None):
+    """Returns "sent", "wait" (nudged less than 30 minutes ago) or "no".
+    message: your own words; without them, a random line of poetry goes instead."""
+    message = " ".join((message or "").split())[:200] or None
     target = other_player(sender)
     if not sender or not target:
         return "no"
@@ -575,10 +577,10 @@ def send_nudge(sender):
     if last and datetime.fromisoformat(last) > clock.now() - NUDGE_GAP:
         return "wait"
     index = poetry.VERSES.index(poetry.pick("effort"))
-    database.add_nudge(sender, target, index)
+    database.add_nudge(sender, target, index, message)
     code = i18n.player_lang(target)              # the nudge reaches the target, in their language
-    notify.send(i18n.t_in(code, "nudged", sender=i18n.display_name(sender, code), target=i18n.display_name(target, code)),
-                poetry.as_text(poetry.VERSES[index]), ["wave"])
+    notify.send(i18n.t_in(code, "nudged_push", sender=i18n.display_name(sender, code), target=i18n.display_name(target, code)),
+                message or poetry.as_text(poetry.VERSES[index]), ["wave"])
     return "sent"
 
 
@@ -587,7 +589,7 @@ def nudges_for(player):
     found = []
     for n in database.unseen_nudges(player):
         verse = poetry.VERSES[n["verse"] % len(poetry.VERSES)]
-        found.append({"from": n["from_player"], "created_at": n["created_at"],
+        found.append({"from": n["from_player"], "created_at": n["created_at"], "message": n.get("message"),
                       "verse": {k: verse[k] for k in ("first", "second", "poet")}})
     return found
 
@@ -595,7 +597,7 @@ def nudges_for(player):
 @app.route("/nudge", methods=["POST"])
 def nudge():
     me = current_player()
-    result = send_nudge(me)
+    result = send_nudge(me, request.form.get("message"))
     if result == "sent":
         flash(i18n.t("nudged", name=i18n.player_label(other_player(me))), "ok")
     elif result == "wait":
@@ -605,7 +607,7 @@ def nudge():
 
 @app.route("/api/app/nudge", methods=["POST"])
 def app_nudge():
-    result = send_nudge(current_player())
+    result = send_nudge(current_player(), (request.get_json(silent=True) or {}).get("message"))
     if result != "sent":
         return jsonify(error=result), 429 if result == "wait" else 400
     return jsonify(ok=True)

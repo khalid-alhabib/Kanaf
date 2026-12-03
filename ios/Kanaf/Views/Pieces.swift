@@ -34,6 +34,9 @@ struct PlayerCard: View {
     let isMe: Bool
     let otherSignedIn: Bool
     let onLog: () -> Void
+    @State private var choosingNudge = false
+    @State private var writingNudge = false
+    @State private var nudgeText = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -69,7 +72,7 @@ struct PlayerCard: View {
                     .padding(.top, 6)
             } else if otherSignedIn {
                 Button {
-                    Task { await model.sendNudge() }
+                    choosingNudge = true
                 } label: {
                     Text(model.t("nudge", Strings.player(player.name, model.lang)))
                         .font(KFont.text(16, model.lang, bold: true))
@@ -81,6 +84,23 @@ struct PlayerCard: View {
                 }
                 .buttonStyle(PressDown())
                 .padding(.top, 4)
+                // Choose: a random line of poetry, or your own words.
+                .confirmationDialog(model.t("nudge", Strings.player(player.name, model.lang)), isPresented: $choosingNudge) {
+                    Button(model.lang.isArabic ? "بيت شعر عشوائي" : "A random line of poetry") {
+                        Task { await model.sendNudge() }
+                    }
+                    Button(model.lang.isArabic ? "اكتب رسالة" : "Write a message") { writingNudge = true }
+                    Button(model.t("cancel"), role: .cancel) {}
+                }
+                .alert(model.t("nudge", Strings.player(player.name, model.lang)), isPresented: $writingNudge) {
+                    TextField(model.lang.isArabic ? "رسالتك" : "Your message", text: $nudgeText)
+                    Button(model.lang.isArabic ? "أرسل" : "Send") {
+                        let words = nudgeText.trimmingCharacters(in: .whitespacesAndNewlines)
+                        nudgeText = ""
+                        Task { await model.sendNudge(words: words.isEmpty ? nil : words) }
+                    }
+                    Button(model.t("cancel"), role: .cancel) { nudgeText = "" }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -378,3 +378,8 @@ textarea { width: 100%; }
   .heatmaps { grid-template-columns: 1fr; }
   .topbar .date { display: none; }
 }
+
+/* Nudge: optional words of your own */
+.nudge-form { display:flex; flex-direction:column; gap:8px; }
+.nudge-form input { font:inherit; font-size:15px; padding:10px 12px; border-radius:12px; border:1px solid var(--rule, #d9d4e3); background:var(--surface, #fff); color:inherit; }
+.nudge-message { font-size:18px; font-weight:600; margin:6px 0 0; }

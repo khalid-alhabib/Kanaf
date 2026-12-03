@@ -49,6 +49,7 @@ struct Nudge: Decodable, Hashable {
     let from: String
     let createdAt: String
     let verse: Verse
+    var message: String? = nil      // their own words, sent instead of the verse
 }
 
 struct PlayerSummary: Decodable, Identifiable {

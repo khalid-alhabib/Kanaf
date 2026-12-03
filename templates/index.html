@@ -45,8 +45,12 @@
     {% for n in nudges %}
     <aside class="nudge-banner" role="status">
       <p class="nudge-title">{{ t('nudge_from', name=player_label(n['from'])) }}</p>
+      {% if n.message %}
+      <p class="nudge-message" dir="auto">{{ n.message }}</p>
+      {% else %}
       <p class="verse" lang="ar" dir="rtl"><span>{{ n.verse.first }}</span><span>{{ n.verse.second }}</span></p>
       <p class="poet" lang="ar" dir="rtl">{{ n.verse.poet }}</p>
+      {% endif %}
     </aside>
     {% endfor %}
 
@@ -82,6 +86,7 @@
         {% if me and me != p.name %}
         <p class="not-yours">{{ t('not_yours', name=player_label(p.name)) }}</p>
         <form action="{{ url_for('nudge') }}" method="post" class="nudge-form">
+          <input type="text" name="message" maxlength="200" dir="auto" placeholder="{{ t('nudge_message') }}" aria-label="{{ t('nudge_message') }}">
           <button type="submit" class="nudge-button">{{ t('nudge', name=player_label(p.name)) }}</button>
         </form>
         {% else %}

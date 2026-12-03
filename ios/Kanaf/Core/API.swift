@@ -95,8 +95,10 @@ struct API {
         try JSONDecoder().decode(Stats.self, from: try await send("api/stats"))
     }
 
-    func nudge() async throws {
-        _ = try await send("api/app/nudge", method: "POST")
+    /// message: your own words; nil sends a random line of poetry.
+    func nudge(message: String? = nil) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["message": message ?? ""])
+        _ = try await send("api/app/nudge", method: "POST", body: body, contentType: "application/json")
     }
 
     func markNudgesSeen() async {

@@ -186,9 +186,9 @@ final class AppModel {
         do { stats = try await api.stats() } catch { handle(error) }
     }
 
-    func sendNudge() async {
+    func sendNudge(words: String? = nil) async {
         do {
-            try await api.nudge()
+            try await api.nudge(message: words)
             let other = home?.players.first(where: { $0.name != home?.me })?.name ?? ""
             message = t("nudged", Strings.player(other, lang))
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()

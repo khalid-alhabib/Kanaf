@@ -134,6 +134,13 @@ def init_db():
         # One passkey per player, ever. The database itself refuses a second one,
         # so even two sign-ups at the same moment can't sneak past the check in app.py.
         run(conn, "CREATE UNIQUE INDEX IF NOT EXISTS passkeys_one_per_player ON passkeys (player)")
+    # A nudge can carry your own words instead of a verse. Added later, so older databases get the column here.
+    with connect() as conn:
+        columns = ({r["column_name"] for r in run(conn, "SELECT column_name FROM information_schema.columns "
+                                                         "WHERE table_name = 'nudges'").fetchall()}
+                   if USE_POSTGRES else {r["name"] for r in run(conn, "PRAGMA table_info(nudges)").fetchall()})
+        if "message" not in columns:
+            run(conn, "ALTER TABLE nudges ADD COLUMN message TEXT")
 
 
 # ---------- Habit categories ----------
@@ -187,11 +194,11 @@ def remove_habit(name):
 
 # ---------- Nudges ----------
 
-def add_nudge(from_player, to_player, verse):
+def add_nudge(from_player, to_player, verse, message=None):
     created_at = clock.now().isoformat(timespec="seconds")
     with connect() as conn:
-        run(conn, "INSERT INTO nudges (from_player, to_player, verse, created_at) VALUES (?, ?, ?, ?)",
-            (from_player, to_player, verse, created_at))
+        run(conn, "INSERT INTO nudges (from_player, to_player, verse, created_at, message) VALUES (?, ?, ?, ?, ?)",
+            (from_player, to_player, verse, created_at, message))
 
 
 def last_nudge_time(from_player):
@@ -203,7 +210,7 @@ def last_nudge_time(from_player):
 
 def unseen_nudges(to_player):
     with connect() as conn:
-        rows = run(conn, "SELECT id, from_player, verse, created_at FROM nudges WHERE to_player = ? AND seen = 0 "
+        rows = run(conn, "SELECT id, from_player, verse, created_at, message FROM nudges WHERE to_player = ? AND seen = 0 "
                          "ORDER BY created_at DESC", (to_player,)).fetchall()
     return [dict(row) for row in rows]
 

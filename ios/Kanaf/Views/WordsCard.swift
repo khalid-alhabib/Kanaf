@@ -83,7 +83,14 @@ struct NudgeCard: View {
                 }
                 .accessibilityLabel(model.t("cancel"))
             }
-            WordsView(words: nudge.verse)
+            if let message = nudge.message, !message.isEmpty {
+                Text(message)
+                    .font(KFont.text(18, model.lang, bold: true))
+                    .foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                WordsView(words: nudge.verse)
+            }
         }
         .padding(.horizontal, 16).padding(.bottom, 16).padding(.top, 6)
         .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16))
