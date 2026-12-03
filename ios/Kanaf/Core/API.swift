@@ -63,6 +63,22 @@ struct API {
         return (reply.token, reply.player)
     }
 
+    /// Sign in with a one-time code from a device that's already signed in. No browser window.
+    func redeemLink(_ code: String) async throws -> (token: String, player: String) {
+        struct Reply: Decodable { let token: String; let player: String }
+        let body = try JSONSerialization.data(withJSONObject: ["code": code])
+        let data = try await send("api/app/link/redeem", method: "POST", body: body,
+                                  contentType: "application/json", authorized: false)
+        let reply = try Self.decoder.decode(Reply.self, from: data)
+        return (reply.token, reply.player)
+    }
+
+    /// A code another device can use to sign in as you. Works once, for 5 minutes.
+    func newLink() async throws -> String {
+        struct Reply: Decodable { let code: String }
+        return try Self.decoder.decode(Reply.self, from: try await send("api/app/link/new", method: "POST")).code
+    }
+
     func signOut() async {
         _ = try? await send("api/app/signout", method: "POST")
     }

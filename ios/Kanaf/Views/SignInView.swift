@@ -4,6 +4,7 @@ import SwiftUI
 struct SignInView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @State private var code = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -39,15 +40,38 @@ struct SignInView: View {
                     .padding(.top, 14)
             }
 
-            BigButton(title: model.t("signin_button"), colorway: .of(index: 0), busy: model.isSigningIn) {
-                Task { await model.signIn(using: webAuthenticationSession) }
+            // Main way in: a one-time code from a device that's already signed in. Nothing opens.
+            Text(model.t("link_have_code"))
+                .font(KFont.text(15, model.lang, bold: true))
+                .padding(.top, 22)
+            TextField("ABCDE-FGHJK", text: $code)
+                .font(.system(size: 28, weight: .bold, design: .monospaced))
+                .multilineTextAlignment(.center)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .textContentType(.oneTimeCode)
+                .padding(.vertical, 12)
+                .background(Palette.surface, in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.rule, lineWidth: 1.5))
+                .environment(\.layoutDirection, .leftToRight)
+                .onSubmit { Task { await model.signIn(code: code) } }
+            BigButton(title: model.t("link_enter"), colorway: .of(index: 0), busy: model.isSigningIn) {
+                Task { await model.signIn(code: code) }
             }
-            .padding(.top, 22)
+            .disabled(code.filter { $0.isLetter || $0.isNumber }.count < 10)
+            .padding(.top, 12)
 
-            Text(model.t("signin_first_time"))
+            Text(model.t("link_where"))
                 .font(KFont.text(14, model.lang))
                 .foregroundStyle(Palette.muted)
-                .padding(.top, 16)
+                .padding(.top, 12)
+
+            // Only if you have no other device signed in: this one opens a short web sheet.
+            Button(model.t("signin_passkey_instead")) {
+                Task { await model.signIn(using: webAuthenticationSession) }
+            }
+            .font(KFont.text(14, model.lang))
+            .padding(.top, 8)
 
             Spacer()
             Spacer()

@@ -178,6 +178,7 @@ struct SettingsPage: View {
     @State private var confirmSignOut = false
 
     @State private var addingHabit = false
+    @State private var linkCode: String?
 
     /// «لمسات» — the small decisions behind Kanaf. Every line here must stay true.
     private var made: [(String, String, String)] {   // symbol, English, Arabic
@@ -249,12 +250,26 @@ struct SettingsPage: View {
                 }
 
                 Section {
+                    Button {
+                        Task { linkCode = await model.makeLinkCode() }
+                    } label: {
+                        Label(model.t("link_device"), systemImage: "laptopcomputer.and.iphone")
+                    }
+                    .font(KFont.text(17, model.lang))
+                }
+
+                Section {
                     Button(model.t("sign_out"), role: .destructive) { confirmSignOut = true }
                         .font(KFont.text(17, model.lang))
                 }
             }
             .navigationTitle(model.lang.isArabic ? "الإعدادات" : "Settings")
             .sheet(isPresented: $addingHabit) { AddHabitSheet() }
+            .alert(model.t("link_title"), isPresented: Binding(get: { linkCode != nil }, set: { if !$0 { linkCode = nil } })) {
+                Button("OK") { linkCode = nil }
+            } message: {
+                Text((linkCode ?? "") + "\n\n" + model.t("link_hint"))
+            }
             .confirmationDialog(model.t("sign_out_confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {
                 Button(model.t("sign_out"), role: .destructive) { Task { await model.signOut() } }
                 Button(model.t("cancel"), role: .cancel) {}

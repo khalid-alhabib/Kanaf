@@ -40,6 +40,27 @@ final class AppModel {
 
     // MARK: Sign in / out
 
+    /// Sign in with a code from your other device. Nothing opens: no browser, no sheet.
+    func signIn(code: String) async {
+        isSigningIn = true
+        signInError = nil
+        defer { isSigningIn = false }
+        do {
+            let result = try await API(token: nil).redeemLink(code)
+            Keychain.save(result.token)
+            token = result.token
+            await reload()
+        } catch APIError.network {
+            signInError = t("network")
+        } catch {
+            signInError = t("link_bad")
+        }
+    }
+
+    func makeLinkCode() async -> String? {
+        do { return try await api.newLink() } catch { handle(error); return nil }
+    }
+
     func signIn(using session: WebAuthenticationSession) async {
         isSigningIn = true
         signInError = nil

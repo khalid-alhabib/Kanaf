@@ -7,6 +7,7 @@ Online:    deployed on Vercel (see README.md)
 import base64
 import hashlib
 import hmac
+import json
 import os
 import re
 import secrets
@@ -120,7 +121,7 @@ SIGN_IN_ENABLED = bool(config.SETUP_CODE)
 OPEN_ENDPOINTS = {"login", "logout", "static", "cron_remind",
                   "passkey_register_options", "passkey_register_verify",
                   "passkey_login_options", "passkey_login_verify", "set_language",
-                  "app_token"}
+                  "app_token", "link_redeem", "app_link_redeem"}
 
 
 def hash_secret(text):
@@ -429,6 +430,67 @@ def app_token():
     token = secrets.token_urlsafe(32)
     database.add_app_token(hash_secret(token), saved["player"])
     return jsonify(token=token, player=saved["player"])
+
+
+# ---------- Link a device: sign in on a new device with a one-time code, no new passkey, no web window ----------
+
+LINK_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # no 0/O or 1/I to misread
+LINK_LIFETIME = timedelta(minutes=5)
+LINK_MAX_FAILURES = 20                              # wrong codes, all devices, per 15 minutes
+
+
+def now_text(delta=timedelta()):
+    return (datetime.now(timezone.utc).replace(tzinfo=None) + delta).isoformat(timespec="seconds")
+
+
+def new_link_code(player):
+    """10 characters (50 bits), shown as ABCDE-FGHJK. Stored only as a hash; works once, for 5 minutes."""
+    code = "".join(secrets.choice(LINK_ALPHABET) for _ in range(10))
+    database.save_app_code(hash_secret(code), player, "link", now_text(LINK_LIFETIME))
+    return f"{code[:5]}-{code[5:]}"
+
+
+def redeem_link_code(typed):
+    """Returns the player the code belongs to, or None. Too many wrong codes locks redeeming for a while."""
+    failures = [t for t in json.loads(database.get_meta("link_failures") or "[]") if t > now_text(-timedelta(minutes=15))]
+    if len(failures) >= LINK_MAX_FAILURES:
+        return None
+    code = "".join(ch for ch in (typed or "").upper() if ch in LINK_ALPHABET)
+    saved = database.take_app_code(hash_secret(code)) if len(code) == 10 else None
+    if saved and saved["challenge"] == "link" and saved["expires_at"] >= now_text() and saved["player"] in config.PLAYERS:
+        return saved["player"]
+    database.set_meta("link_failures", json.dumps(failures + [now_text()]))
+    return None
+
+
+@app.route("/link/new", methods=["POST"])
+def link_new():
+    return render_template("link.html", code=new_link_code(current_player()))
+
+
+@app.route("/link/redeem", methods=["POST"])
+def link_redeem():
+    player = redeem_link_code(request.form.get("code"))
+    if not player:
+        flash(i18n.t("link_bad"), "error")
+        return redirect(url_for("login"))
+    sign_in_as(player)
+    return redirect(url_for("home"))
+
+
+@app.route("/api/app/link/new", methods=["POST"])
+def app_link_new():
+    return jsonify(code=new_link_code(current_player()), minutes=5)
+
+
+@app.route("/api/app/link/redeem", methods=["POST"])
+def app_link_redeem():
+    player = redeem_link_code((request.get_json(silent=True) or {}).get("code"))
+    if not player:
+        return jsonify(error="link_bad"), 400
+    token = secrets.token_urlsafe(32)
+    database.add_app_token(hash_secret(token), player)
+    return jsonify(token=token, player=player)
 
 
 @app.route("/api/app/signout", methods=["POST"])

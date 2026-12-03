@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanaf</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <meta name="color-scheme" content="light dark">
+</head>
+<body class="login-page">
+  <main class="login">
+    <div class="login-lid"></div>
+    <h1 class="wordmark logo" lang="ar" aria-label="Kanaf">كنف</h1>
+    <p class="field-label">{{ t('link_title') }}</p>
+    <p class="link-code" dir="ltr">{{ code }}</p>
+    <p class="sub">{{ t('link_hint') }}</p>
+    <a class="big-button" href="{{ url_for('home') }}">OK</a>
+  </main>
+</body>
+</html>

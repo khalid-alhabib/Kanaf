@@ -26,10 +26,26 @@
     <p class="sub">{{ t('signin_sub') }}</p>
 
     <p id="message" class="login-error" role="alert" hidden></p>
+    {% for message in get_flashed_messages() %}
+    <p class="login-error" role="alert">{{ message }}</p>
+    {% endfor %}
 
     <div class="login-form side-0">
       <button type="button" id="sign-in" class="big-button">{{ t('signin_button') }}</button>
     </div>
+
+    <!-- Already signed in on another device? Use its one-time code: no passkey, no extra window. -->
+    <details class="setup">
+      <summary>{{ t('link_have_code') }}</summary>
+      <form action="{{ url_for('link_redeem') }}" method="post" class="login-form side-0">
+        <label class="field">
+          <span class="field-label">{{ t('link_title') }}</span>
+          <input type="text" name="code" required autocomplete="one-time-code" autocapitalize="characters"
+                 spellcheck="false" placeholder="ABCDE-FGHJK" maxlength="11">
+        </label>
+        <button type="submit" class="big-button">{{ t('link_enter') }}</button>
+      </form>
+    </details>
 
     <!-- First time: create your passkey. Disappears once both players have one. -->
     {% if players %}

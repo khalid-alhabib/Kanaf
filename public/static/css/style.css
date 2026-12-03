@@ -349,3 +349,9 @@ html[lang="ar"] .heatmap-name { font-size: 1.1rem; }
 .verse { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 32px; justify-content: center;
   font: 700 1.35rem/1.7 "Kanaf Display", "Aref Ruqaa", serif; color: var(--ink); }
 .poet { margin: 4px 0 0; text-align: center; color: var(--muted); font: 500 0.95rem "Kanaf Text", system-ui, sans-serif; }
+
+/* ---------- Link a device ---------- */
+.link-form { display: inline; margin: 0; }
+.link-form button { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
+.link-code { font: 800 2.6rem/1.2 "Barlow Condensed", ui-monospace, monospace; letter-spacing: 0.08em;
+  text-align: center; margin: 12px 0; user-select: all; }

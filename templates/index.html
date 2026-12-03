@@ -23,7 +23,12 @@
     <nav class="topbar-links">
       <a class="lang-switch" href="{{ url_for('set_language', code='en' if lang == 'ar' else 'ar') }}"
          lang="{{ 'en' if lang == 'ar' else 'ar' }}">{{ t('switch_to') }}</a>
-      {% if me %}<a class="signout" href="{{ url_for('logout') }}">{{ t('sign_out', name=player_label(me)) }}</a>{% endif %}
+      {% if me %}
+      <form action="{{ url_for('link_new') }}" method="post" class="link-form">
+        <button type="submit" class="signout">{{ t('link_device') }}</button>
+      </form>
+      <a class="signout" href="{{ url_for('logout') }}">{{ t('sign_out', name=player_label(me)) }}</a>
+      {% endif %}
     </nav>
   </header>
 

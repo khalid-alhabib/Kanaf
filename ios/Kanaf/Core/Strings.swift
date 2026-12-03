@@ -10,7 +10,7 @@ enum Lang: String, CaseIterable {
 /// English / Arabic text, the same phrases as the website (i18n.py).
 enum Strings {
     private static let en: [String: String] = [
-        "signin_sub": "Sign in with your Kanaf passkey: Face ID, Touch ID or your fingerprint.",
+        "signin_sub": "Kanaf for two, for you and one guest.",
         "signin_button": "Sign in with passkey",
         "signin_first_time": "First time? Set up your passkey on the website first, then sign in here.",
         "signin_failed": "Sign-in didn't work. Try again.",
@@ -54,6 +54,14 @@ enum Strings {
         "sign_out": "Sign out",
         "sign_out_confirm": "Sign out of Kanaf on this iPhone?",
         "error": "Something went wrong. Try again.",
+        "link_device": "Link a device",
+        "link_title": "Your code",
+        "link_hint": "Type it on your other device within 5 minutes. It works once.",
+        "link_have_code": "Code from your other device",
+        "link_enter": "Sign in",
+        "link_bad": "That code didn't work. Make a new one and try again.",
+        "link_where": "Get a code on a device where you're signed in: Settings → Link a device, or on the website.",
+        "signin_passkey_instead": "Use a passkey instead",
         "habit_name": "Give the category a name.",
         "habit_limit": "That's the most categories Kanaf keeps (12).",
         "habit_last": "Keep at least one category.",
@@ -66,7 +74,7 @@ enum Strings {
     ]
 
     private static let ar: [String: String] = [
-        "signin_sub": "ادخل بمفتاح المرور الخاص بكنف: بصمة الوجه أو بصمة الإصبع.",
+        "signin_sub": "كنف لاثنين: لك ولضيف واحد.",
         "signin_button": "الدخول بمفتاح المرور",
         "signin_first_time": "أول مرة؟ أنشئ مفتاح المرور من الموقع أولًا، ثم ادخل من هنا.",
         "signin_failed": "لم ينجح الدخول. حاول مرة أخرى.",
@@ -110,6 +118,14 @@ enum Strings {
         "sign_out": "تسجيل الخروج",
         "sign_out_confirm": "تسجيل الخروج من كنف على هذا الجوال؟",
         "error": "حدث خطأ ما. حاول مرة أخرى.",
+        "link_device": "ربط جهاز",
+        "link_title": "رمزك",
+        "link_hint": "اكتبه على جهازك الآخر خلال 5 دقائق. يعمل مرة واحدة.",
+        "link_have_code": "رمز من جهازك الآخر",
+        "link_enter": "دخول",
+        "link_bad": "لم ينجح الرمز. أنشئ رمزًا جديدًا وحاول مرة أخرى.",
+        "link_where": "خذ رمزًا من جهاز دخلت منه: الإعدادات ← ربط جهاز، أو من الموقع.",
+        "signin_passkey_instead": "استخدم مفتاح المرور بدلًا من ذلك",
         "habit_name": "اكتب اسمًا للفئة.",
         "habit_limit": "هذا أقصى عدد للفئات في كنف (12).",
         "habit_last": "أبقِ فئة واحدة على الأقل.",
