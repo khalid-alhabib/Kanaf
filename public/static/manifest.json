@@ -3,7 +3,7 @@
   "short_name": "Kanaf",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f5f2fa",
+  "background_color": "#ffffff",
   "theme_color": "#f5f2fa",
   "icons": [
     { "src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
