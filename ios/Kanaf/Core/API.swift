@@ -121,6 +121,13 @@ struct API {
         _ = try await send("api/app/nudge", method: "POST", body: body, contentType: "application/json")
     }
 
+    /// Change your friend's name. Returns the server's confirmation, already in your language.
+    func renameGuest(_ name: String) async throws -> String {
+        let body = try JSONSerialization.data(withJSONObject: ["name": name])
+        let data = try await send("api/app/guest-name", method: "POST", body: body, contentType: "application/json")
+        return (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["message"] as? String ?? ""
+    }
+
     func markNudgesSeen() async {
         _ = try? await send("api/app/nudges/seen", method: "POST")
     }

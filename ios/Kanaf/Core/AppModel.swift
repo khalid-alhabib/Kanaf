@@ -216,6 +216,13 @@ final class AppModel {
         do { stats = try await api.stats() } catch { handle(error) }
     }
 
+    func renameGuest(_ name: String) async {
+        do {
+            message = try await api.renameGuest(name)
+            await reload()
+        } catch APIError.server(let key) { message = t(key) } catch { handle(error) }
+    }
+
     func sendNudge(words: String? = nil) async {
         do {
             try await api.nudge(message: words)

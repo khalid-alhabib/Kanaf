@@ -4,6 +4,8 @@ import SwiftUI
 /// Until they join, an invite shares the sign-up page; they need the setup code you give them yourself.
 struct NeighbourhoodSection: View {
     @Environment(AppModel.self) private var model
+    @State private var renaming = false
+    @State private var newName = ""
 
     var body: some View {
         if let home = model.home, let other = home.players.first(where: { $0.name != home.me }) {
@@ -23,6 +25,18 @@ struct NeighbourhoodSection: View {
                                     : (model.lang.isArabic ? "لم ينضمّ بعد" : "Hasn't joined yet"))
                             .font(KFont.text(14, model.lang))
                             .foregroundStyle(.secondary)
+                    }
+                }
+                if joined {
+                    Button {
+                        newName = name; renaming = true
+                    } label: {
+                        Label(model.t("rename"), systemImage: "pencil")
+                    }
+                    .alert(model.t("friend_name"), isPresented: $renaming) {
+                        TextField(model.t("friend_name"), text: $newName)
+                        Button(model.t("rename")) { Task { await model.renameGuest(newName) } }
+                        Button(model.lang.isArabic ? "إلغاء" : "Cancel", role: .cancel) {}
                     }
                 }
                 if !joined {

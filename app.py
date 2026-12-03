@@ -225,8 +225,8 @@ def passkey_register_options():
     guest_name = None
     if player == config.GUEST:
         # The guest names themselves: letters, spaces and . ' - only, up to 24.
-        guest_name = " ".join((data.get("guest_name") or "").split())
-        if not re.fullmatch(r"[^\W\d_][\w .'-]{0,23}", guest_name or "", re.UNICODE):
+        guest_name = clean_guest_name(data.get("guest_name"))
+        if not guest_name:
             return jsonify(error=i18n.t("bad_guest_name")), 400
 
     rp_id, _ = relying_party()
@@ -610,6 +610,43 @@ def nudge():
     elif result == "wait":
         flash(i18n.t("nudge_wait"), "error")
     return redirect(url_for("home"))
+
+
+def clean_guest_name(raw):
+    """A friend's name: letters, spaces and . ' - only, up to 24. None if it isn't one."""
+    name = " ".join((raw or "").split())
+    return name if re.fullmatch(r"[^\W\d_][\w .'-]{0,23}", name, re.UNICODE) else None
+
+
+def rename_guest(raw):
+    """Either of you can change the friend's name, once they've joined. Returns (ok, message)."""
+    if not database.get_meta("guest_name"):
+        return False, i18n.t("rename_wait")
+    name = clean_guest_name(raw)
+    if not name:
+        return False, i18n.t("bad_guest_name")
+    database.set_meta("guest_name", name)
+    return True, i18n.t("renamed", name=name)
+
+
+@app.route("/api/app/guest-name", methods=["POST"])
+def app_guest_name():
+    ok, message = rename_guest((request.get_json(silent=True) or {}).get("name"))
+    return (jsonify(ok=True, message=message), 200) if ok else (jsonify(error=message), 400)
+
+
+@app.route("/settings")
+def settings_page():
+    """Kept off the home page: your friend's name."""
+    name = database.get_meta("guest_name")
+    return render_template("settings.html", friend_joined=bool(name), friend_name=name or "")
+
+
+@app.route("/guest-name", methods=["POST"])
+def guest_name():
+    ok, message = rename_guest(request.form.get("name"))
+    flash(message, "ok" if ok else "error")
+    return redirect(url_for("settings_page"))
 
 
 @app.route("/api/app/nudge", methods=["POST"])

@@ -16,6 +16,11 @@ STRINGS = {
     "en": {
         "wordmark": "Kanaf",
         "habit_name": "Give the category a name.",
+        "settings": "Settings",
+        "friend_name": "Your friend's name",
+        "rename": "Change name",
+        "renamed": "Saved: {name}",
+        "rename_wait": "Your friend hasn't joined yet.",
         "habit_sacred": "Islam and its practices, the Quran and hadith, are to keep, never to leave.",
         "habit_limit": "That's the most categories Kanaf keeps (12).",
         "habit_last": "Keep at least one category.",
@@ -107,6 +112,11 @@ STRINGS = {
     "ar": {
         "wordmark": "كنف",
         "habit_name": "اكتب اسمًا للفئة.",
+        "settings": "الإعدادات",
+        "friend_name": "اسم صديقك",
+        "rename": "تغيير الاسم",
+        "renamed": "تم الحفظ: {name}",
+        "rename_wait": "لم ينضمّ صديقك بعد.",
         "habit_sacred": "الإسلام وشعائره والقرآن والحديث تُبنى، ولا تُترك.",
         "habit_limit": "هذا أقصى عدد للفئات في كنف (12).",
         "habit_last": "أبقِ فئة واحدة على الأقل.",

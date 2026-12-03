@@ -387,6 +387,8 @@ textarea { width: 100%; }
 /* Missed one day, and the sources page */
 .missed-one { font-weight:600; }
 .missed-one small { display:block; font-weight:400; opacity:.7; font-size:12px; }
+.rename { display:flex; flex-direction:column; gap:10px; margin:16px 0; text-align:start; }
+.rename label { font-weight:700; }
 .sources-link { text-align:center; font-size:13px; opacity:.7; margin:32px 0 8px; }
 .sources dl { text-align:start; margin:8px 0 16px; }
 .sources dt { font-weight:700; margin-top:14px; }

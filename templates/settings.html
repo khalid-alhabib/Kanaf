@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanaf</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <meta name="color-scheme" content="light dark">
+</head>
+<body class="login-page">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="toast toast-{{ category }}" role="status">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+  <main class="login sources">
+    <div class="login-lid"></div>
+    <h1>{{ t('settings') }}</h1>
+    {% if friend_joined %}
+    <form class="rename" method="post" action="{{ url_for('guest_name') }}">
+      <label for="friend">{{ t('friend_name') }}</label>
+      <input id="friend" name="name" maxlength="24" required value="{{ friend_name }}">
+      <button type="submit">{{ t('rename') }}</button>
+    </form>
+    {% else %}
+    <p class="sub">{{ t('rename_wait') }}</p>
+    {% endif %}
+    <p class="sub"><a href="{{ url_for('home') }}">{{ t('back') }}</a></p>
+  </main>
+</body>
+</html>
