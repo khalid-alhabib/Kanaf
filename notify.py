@@ -55,7 +55,7 @@ def check_for_slackers(ignore_hour=False):
         code = i18n.player_lang(player)          # written in the language this person uses
         name = i18n.display_name(player, code)
         message = i18n.t_in(code, "slack_body", name=name)
-        if summary["streak"]:
+        if summary["streak"] and not summary["freezes"]:   # a freeze would save it, so don't warn
             message += i18n.t_in(code, "slack_streak", n=summary["streak"])
         message += "\n\n" + poetry.as_text(poetry.pick("effort"))
         send(i18n.t_in(code, "slack_title", name=name), message, ["eyes"])

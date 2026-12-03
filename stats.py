@@ -20,38 +20,60 @@ def active_days(player, logs):
     return {log_date(log) for log in logs if log["player"] == player}
 
 
-def current_streak(player, logs, today=None):
-    """Consecutive days with a log, counting back from today.
+FREEZE_EVERY = 7    # every 7 days logged in a row earns a streak freeze
+FREEZE_MAX = 2      # and you can hold at most 2
 
-    If you haven't logged *yet* today, the streak still counts from yesterday —
-    it only breaks once a whole day passes with nothing.
+
+def streak_walk(player, logs, today=None):
+    """Walk through every day from your first log, applying streak freezes.
+
+    A missed day uses a freeze, if you have one, and the streak survives (the frozen day
+    doesn't add to it). Freezes come from the logs alone, so nothing extra is stored.
+    Today doesn't count as missed until it's over.
+    Returns (streak, best, freezes left, days that were frozen).
     """
     today = today or clock.today()
     days = active_days(player, logs)
-    day = today if today in days else today - ONE_DAY
-    streak = 0
-    while day in days:
-        streak += 1
-        day -= ONE_DAY
-    return streak
+    if not days:
+        return 0, 0, 0, []
+    end = today if today in days else today - ONE_DAY
+    day, streak, best, freezes, toward, frozen = min(days), 0, 0, 0, 0, []
+    while day <= end:
+        if day in days:
+            streak += 1
+            toward += 1
+            if toward == FREEZE_EVERY:
+                toward, freezes = 0, min(FREEZE_MAX, freezes + 1)
+        elif streak and freezes:
+            freezes -= 1
+            frozen.append(day)
+        else:
+            streak = toward = 0
+        best = max(best, streak)
+        day += ONE_DAY
+    return streak, best, freezes, frozen
+
+
+def current_streak(player, logs, today=None):
+    """Days in a row with a log, with freezes covering missed days.
+    If you haven't logged *yet* today, the streak still stands until the day is over."""
+    return streak_walk(player, logs, today)[0]
 
 
 def best_streak(player, logs):
-    best = run = 0
-    previous = None
-    for day in sorted(active_days(player, logs)):
-        run = run + 1 if previous and day - previous == ONE_DAY else 1
-        best = max(best, run)
-        previous = day
-    return best
+    return streak_walk(player, logs)[1]
 
 
 def player_summary(player, logs):
     """Everything the player's side of the page needs."""
+    streak, best, freezes, frozen = streak_walk(player, logs)
     return {
         "name": player,
-        "streak": current_streak(player, logs),
-        "best": best_streak(player, logs),
+        "streak": streak,
+        "best": best,
+        "freezes": freezes,
+        # a freeze saved your streak yesterday or the day before: say so
+        "just_frozen": bool(frozen) and frozen[-1] >= clock.today() - 2 * ONE_DAY,
         "done_today": clock.today() in active_days(player, logs),
         "total": sum(1 for log in logs if log["player"] == player),
     }

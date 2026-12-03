@@ -57,6 +57,8 @@ struct PlayerSummary: Decodable, Identifiable {
     let best: Int
     let doneToday: Bool
     let total: Int
+    var freezes: Int? = nil       // streak freezes held (one per 7 days in a row, at most 2)
+    var justFrozen: Bool? = nil   // a freeze saved the streak in the last two days
     var id: String { name }
 }
 

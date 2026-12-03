@@ -94,6 +94,16 @@ struct PlayerCard: View {
     @ViewBuilder private var facts: some View {
         Text(model.t("best", player.best)).foregroundStyle(Palette.muted)
         Text(model.t("total", player.total)).foregroundStyle(Palette.muted)
+        if let n = player.freezes, n > 0 {
+            Label("\(n)", systemImage: "snowflake")
+                .foregroundStyle(.cyan)
+                .accessibilityLabel(model.lang.isArabic ? "تجميد السلسلة: \(n)" : "Streak freezes: \(n)")
+        }
+        if player.justFrozen == true {
+            Label(model.lang.isArabic ? "حفظ التجميد سلسلتك" : "A freeze saved your streak", systemImage: "snowflake")
+                .font(KFont.text(14, model.lang, bold: true))
+                .foregroundStyle(.cyan)
+        }
         Text(player.doneToday ? model.t("done_today") : model.t("not_logged"))
             .font(KFont.text(14, model.lang, bold: true))
             .foregroundStyle(player.doneToday ? Palette.good : colorway.text)
