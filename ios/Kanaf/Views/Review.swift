@@ -39,7 +39,7 @@ struct MyWordsView: View {
                                        description: Text(model.lang.isArabic ? "كل كلمة يوم تفتحها تُحفظ هنا." : "Each word of the day you open is kept here."))
             }
         }
-        .navigationTitle(model.lang.isArabic ? "كلماتي (\(words.count))" : "My words (\(words.count))")
+        .navigationTitle(model.lang.isArabic ? "الكلمات المتعلَّمة (\(words.count))" : "Learned words (\(words.count))")
     }
 }
 

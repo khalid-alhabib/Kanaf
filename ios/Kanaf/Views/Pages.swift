@@ -99,6 +99,19 @@ struct WordsPage: View {
                         WordOfDayCard(entry: entry)
                             .onAppear { Learned.markToday() }
                     }
+                    NavigationLink { MyWordsView() } label: {
+                        HStack {
+                            Label(model.lang.isArabic ? "الكلمات المتعلَّمة" : "Learned words", systemImage: "bookmark.fill")
+                                .font(KFont.text(17, model.lang, bold: true))
+                            Spacer()
+                            Text("\(Learned.days.count)").font(.title3.bold()).contentTransition(.numericText())
+                            Image(systemName: "chevron.forward").font(.footnote.bold()).foregroundStyle(.tertiary)
+                        }
+                        .foregroundStyle(AyahGreen.green)
+                        .padding(18)
+                        .background(AyahGreen.leaf, in: RoundedRectangle(cornerRadius: 18))
+                    }
+                    .buttonStyle(.plain)
                     ChallengeCard()
                     SayingCard(saying: Sayings.ofToday)
                 }
@@ -193,6 +206,7 @@ struct SettingsPage: View {
             List {
                 Section {
                     Button(model.t("language")) { model.lang = model.lang.isArabic ? .en : .ar }
+                    Button(model.lang.isArabic ? "عرض الجولة مرة أخرى" : "Show the tour again") { Intro.reset() }
                     Button(model.t("reminders_on")) {
                         Task {
                             if await Reminders.requestPermission() { await model.reload() }

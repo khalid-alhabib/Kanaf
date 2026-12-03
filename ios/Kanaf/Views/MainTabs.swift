@@ -10,20 +10,23 @@ struct MainTabs: View {
     @State private var tab = 0
     #endif
 
+    @State private var showTour = !Intro.toured
+
     var body: some View {
         TabView(selection: $tab) {
-            TodayView().touchesSpot(0)
+            TodayView().touchesSpot(0).pageIntro(0)
                 .tabItem { Label(model.lang.isArabic ? "اليوم" : "Today", systemImage: "flame") }.tag(0)
-            ProofPage().touchesSpot(1)
+            ProofPage().touchesSpot(1).pageIntro(1)
                 .tabItem { Label(model.lang.isArabic ? "الإثبات" : "Proof", systemImage: "checkmark.seal") }.tag(1)
-            WordsPage().touchesSpot(2)
+            WordsPage().touchesSpot(2).pageIntro(2)
                 .tabItem { Label(model.lang.isArabic ? "كلمات" : "Words", systemImage: "text.quote") }.tag(2)
-            NumbersPage().touchesSpot(3)
+            NumbersPage().touchesSpot(3).pageIntro(3)
                 .tabItem { Label(model.lang.isArabic ? "الأرقام" : "Numbers", systemImage: "chart.xyaxis.line") }.tag(3)
-            SettingsPage()
+            SettingsPage().pageIntro(4)
                 .tabItem { Label(model.lang.isArabic ? "الإعدادات" : "Settings", systemImage: "gearshape") }.tag(4)
         }
         .modifier(AdaptiveTabs())
+        .fullScreenCover(isPresented: $showTour) { TourView() }
         .task {
             if model.home == nil { await model.reload() }
             // Ask once for the nightly reminder, then schedule it.
