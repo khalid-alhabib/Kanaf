@@ -17,6 +17,7 @@
 		25422D5460504870FF60FA72 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A942EA8BFA5F4844138E2AB /* Models.swift */; };
 		2871BCE268C40D4DC70FC347 /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9470DCB06C479A29FAF7979F /* Config.swift */; };
 		308889746264A3F4C4905982 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6224D5416069D05BC5C02389 /* Theme.swift */; };
+		34DDD8A3120C7CE30632F8E3 /* Neighbourhood.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6284B98CF247E21CAFFDB9F4 /* Neighbourhood.swift */; };
 		3FF541F43B0565C2B17479AF /* KanafWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E7F42C38FAC555001312F84 /* KanafWidget.swift */; };
 		49BDBFFA8B70E37C0C3C0D66 /* WidgetShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF87AF5CC108678066FEEE96 /* WidgetShare.swift */; };
 		544CEB802D24FC7257AEBF1E /* KanafWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FB62339A1C5569DFD9E43635 /* KanafWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -90,6 +91,7 @@
 		5B38CC06B6F686F81777FC7C /* Leaving.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Leaving.swift; sourceTree = "<group>"; };
 		5EA66D0004AA17579E778BF6 /* MainTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabs.swift; sourceTree = "<group>"; };
 		6224D5416069D05BC5C02389 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		6284B98CF247E21CAFFDB9F4 /* Neighbourhood.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Neighbourhood.swift; sourceTree = "<group>"; };
 		730CF3F506E2A29E5AEC6441 /* LICENSES-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSES-OFL.txt"; sourceTree = "<group>"; };
 		770CAD8ADA34FE25A2C409A9 /* ProofWall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofWall.swift; sourceTree = "<group>"; };
 		7E51E2663DE37CE7483885D5 /* KanafApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanafApp.swift; sourceTree = "<group>"; };
@@ -160,6 +162,7 @@
 				5B38CC06B6F686F81777FC7C /* Leaving.swift */,
 				86BB3FAEC6B178390F46E8E2 /* LogSheet.swift */,
 				5EA66D0004AA17579E778BF6 /* MainTabs.swift */,
+				6284B98CF247E21CAFFDB9F4 /* Neighbourhood.swift */,
 				7F72C9D0B46C0F0B20B9FF76 /* NumbersPage.swift */,
 				BD283C3C1BC43E3C60EB1439 /* Pages.swift */,
 				42BF7DB472A2EB9F507C7047 /* Pieces.swift */,
@@ -363,6 +366,7 @@
 				1011F4894B9A49BD201CA445 /* MainTabs.swift in Sources */,
 				0A9B37EC3ED8CE2E7FDE7CE9 /* MathFacts.swift in Sources */,
 				25422D5460504870FF60FA72 /* Models.swift in Sources */,
+				34DDD8A3120C7CE30632F8E3 /* Neighbourhood.swift in Sources */,
 				9C9C47B18862609EB097EB53 /* NumbersPage.swift in Sources */,
 				C38AEFE6D92E942E27DA2F92 /* Pages.swift in Sources */,
 				E4E27196F6820831A7B7272C /* Pieces.swift in Sources */,

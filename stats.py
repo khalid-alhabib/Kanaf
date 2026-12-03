@@ -135,4 +135,5 @@ def two_week_review(logs, today=None):
         players.append({"name": player, "days": len(days), "logs": len(mine), "longest": longest,
                         "top_habit": top[0][0] if top else None})
     return {"start": start.isoformat(), "end": end.isoformat(),
+            "weeks": ((end - REVIEW_START).days + 1) // 7,      # how long you've been each other's جوار
             "show": (today - end).days <= 2, "players": players}

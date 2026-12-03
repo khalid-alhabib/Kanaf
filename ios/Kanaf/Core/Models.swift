@@ -32,6 +32,7 @@ struct Review: Decodable {
     let end: String
     let show: Bool
     let players: [Row]
+    let weeks: Int?          // how long the two of you have been in each other's جوار
 
     struct Row: Decodable, Identifiable {
         let name: String

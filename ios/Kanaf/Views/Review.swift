@@ -145,10 +145,30 @@ struct ReviewCard: View {
     @Environment(AppModel.self) private var model
     let review: Review
 
+    /// «أجَرتَ فلانًا لمدة أسبوعين»: you've given your جوار shelter this long.
+    private var sheltered: String? {
+        guard let weeks = review.weeks, weeks >= 2, let home = model.home,
+              let other = home.players.first(where: { $0.name != home.me }) else { return nil }
+        let name = Strings.player(other.name, model.lang)
+        if !model.lang.isArabic { return "You've sheltered \(name) for \(weeks) weeks." }
+        let span: String
+        switch weeks {
+        case 2: span = "أسبوعين"
+        case 3...10: span = "\(weeks) أسابيع"
+        default: span = "\(weeks) أسبوعًا"
+        }
+        return "أجَرتَ \(name) لمدة \(span)"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(model.lang.isArabic ? "حصاد الأسبوعين" : "Your two weeks")
                 .font(KFont.title(24, model.lang))
+            if let line = sheltered {
+                Label(line, systemImage: "house.fill")
+                    .font(KFont.text(17, model.lang, bold: true))
+                    .foregroundStyle(AyahGreen.green)
+            }
             Text("\(Dates.format(Dates.parseDay(review.start) ?? Date(), "MMMd", model.lang)) – \(Dates.format(Dates.parseDay(review.end) ?? Date(), "MMMd", model.lang))")
                 .font(.subheadline).foregroundStyle(.secondary)
             HStack(alignment: .top, spacing: 12) {

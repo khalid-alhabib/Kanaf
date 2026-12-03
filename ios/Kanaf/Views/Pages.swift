@@ -219,6 +219,8 @@ struct SettingsPage: View {
                 .font(KFont.text(17, model.lang))
                 .foregroundStyle(Palette.ink)
 
+                NeighbourhoodSection()
+
                 Section {
                     ForEach(model.home?.habits ?? []) { habit in
                         Text("\(habit.emoji)  \(Strings.habit(habit.name, model.lang))")
