@@ -249,7 +249,7 @@ struct PalmPage: View {
                 .frame(maxWidth: .infinity)
             }
             .background(Palette.paper.ignoresSafeArea())
-            .navigationTitle(model.lang.isArabic ? "النخلة" : "The palm")
+            .navigationTitle(model.lang.isArabic ? "النخلة" : "The Palm")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -272,7 +272,7 @@ struct PalmTimeline: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            row(title: model.lang.isArabic ? "أعمار النخلة" : "The palm's ages", stages: PalmStage.all,
+            row(title: model.lang.isArabic ? "أعمار النخلة" : "The Palm's ages", stages: PalmStage.all,
                 current: PalmStage.of(streak).from, source: PalmStage.source)
             row(title: model.lang.isArabic ? "أطوار الثمر" : "The fruit's stages", stages: FruitStage.all,
                 current: FruitStage.of(streak)?.from, source: FruitStage.source)
@@ -362,7 +362,7 @@ struct PalmCard: View {
             HStack(spacing: 14) {
                 PalmTree(streak: streak, best: Palm.best(model)).frame(width: 64, height: 76)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.lang.isArabic ? "النخلة" : "The palm").font(KFont.title(22, model.lang))
+                    Text(model.lang.isArabic ? "النخلة" : "The Palm").font(KFont.title(22, model.lang))
                     Text(model.lang.isArabic ? PalmStage.of(streak).ar : PalmStage.of(streak).en)
                         .font(KFont.text(15, model.lang)).foregroundStyle(.secondary)
                 }
