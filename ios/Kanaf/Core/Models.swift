@@ -1,0 +1,70 @@
+import Foundation
+
+/// What /api/app/state returns: everything the home screen needs.
+struct HomeState: Decodable {
+    let me: String?
+    let players: [PlayerSummary]
+    let score: [Int]
+    let habits: [Habit]
+    let feed: [FeedItem]
+    let nudges: [Nudge]
+
+    enum CodingKeys: String, CodingKey { case me, players, score, habits, feed, nudges }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        me = try c.decodeIfPresent(String.self, forKey: .me)
+        players = try c.decode([PlayerSummary].self, forKey: .players)
+        score = try c.decode([Int].self, forKey: .score)
+        habits = try c.decode([Habit].self, forKey: .habits)
+        feed = try c.decode([FeedItem].self, forKey: .feed)
+        nudges = try c.decodeIfPresent([Nudge].self, forKey: .nudges) ?? []
+    }
+}
+
+/// A poke from your friend, with the verse that came with it.
+struct Nudge: Decodable, Hashable {
+    let from: String
+    let createdAt: String
+    let verse: Verse
+}
+
+struct PlayerSummary: Decodable, Identifiable {
+    let name: String
+    let streak: Int
+    let best: Int
+    let doneToday: Bool
+    let total: Int
+    var id: String { name }
+}
+
+struct Habit: Decodable, Hashable, Identifiable {
+    let name: String
+    let emoji: String
+    let isPrivate: Bool
+    var id: String { name }
+
+    enum CodingKeys: String, CodingKey { case name, emoji, isPrivate = "private" }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        emoji = try c.decode(String.self, forKey: .emoji)
+        isPrivate = try c.decodeIfPresent(Bool.self, forKey: .isPrivate) ?? false
+    }
+}
+
+struct FeedItem: Decodable, Identifiable {
+    let id: Int
+    let player: String
+    let habit: String
+    let createdAt: String
+    let isPrivate: Bool
+    let mine: Bool
+    let note: String?      // nil for someone else's private log: the server never sends it
+    let hasPhoto: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id, player, habit, createdAt, mine, note, hasPhoto, isPrivate = "private"
+    }
+}

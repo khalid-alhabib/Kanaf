@@ -1,0 +1,78 @@
+import SwiftUI
+import UIKit
+
+// MARK: - Colours: the website's palette, light and dark (dark follows the iPhone's setting)
+
+extension Color {
+    /// A colour that switches with Light / Dark mode.
+    init(light: UInt32, dark: UInt32) {
+        self.init(UIColor { traits in
+            UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
+        })
+    }
+}
+
+extension UIColor {
+    convenience init(hex: UInt32) {
+        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+}
+
+enum Palette {
+    static let paper = Color(light: 0xF5F2FA, dark: 0x17151F)
+    static let surface = Color(light: 0xFFFFFF, dark: 0x211E2B)
+    static let ink = Color(light: 0x2E2A3D, dark: 0xECE8F4)
+    static let muted = Color(light: 0x6B6680, dark: 0xA7A1B8)
+    static let rule = Color(light: 0xE2DCEC, dark: 0x363144)
+    static let empty = Color(light: 0xEBE6F2, dark: 0x2A2636)
+    static let inverse = Color(light: 0x2E2A3D, dark: 0x0C0B11)
+    static let good = Color(light: 0x2D7A3E, dark: 0x6CC77F)
+    static let bad = Color(light: 0xA8324A, dark: 0xFF8FA3)
+}
+
+/// Each player's two-tone "water bottle" colourway: mint with a lilac lid, peach with a butter lid.
+struct Colorway {
+    let base: Color, deep: Color, tint: Color, lid: Color, soft: Color, text: Color
+    let heat: [Color]   // empty, then 1, 2, 3, 4+ logs a day
+
+    static let all: [Colorway] = [
+        Colorway(base: Color(light: 0x0A8C7C, dark: 0x3CC3AD), deep: Color(light: 0x0B6F63, dark: 0x17907E),
+                 tint: Color(light: 0xD9F1EA, dark: 0x142B28), lid: Color(light: 0xC9B8EF, dark: 0x6F5FA8),
+                 soft: Color(hex: 0xA8E0D1), text: Color(light: 0x0B6F63, dark: 0x3CC3AD),
+                 heat: [Palette.empty, Color(light: 0xC6EBE2, dark: 0x1B4640), Color(light: 0x7FD0BE, dark: 0x1F7466),
+                        Color(light: 0x2AA592, dark: 0x2AA592), Color(light: 0x0B6F63, dark: 0x7FD0BE)]),
+        Colorway(base: Color(hex: 0xEE8F55), deep: Color(light: 0xB9532A, dark: 0xC4622F),
+                 tint: Color(light: 0xFDE5D6, dark: 0x31221B), lid: Color(light: 0xF6D77E, dark: 0x9C8236),
+                 soft: Color(hex: 0xF9C3A2), text: Color(light: 0xB9532A, dark: 0xEE8F55),
+                 heat: [Palette.empty, Color(light: 0xFCDCC8, dark: 0x4D2F20), Color(light: 0xF6B48A, dark: 0x80472A),
+                        Color(light: 0xEE8F55, dark: 0xC4622F), Color(light: 0xB9532A, dark: 0xF6B48A)]),
+    ]
+
+    static func of(index: Int) -> Colorway { all[max(0, min(index, all.count - 1))] }
+}
+
+extension Color {
+    init(hex: UInt32) { self.init(UIColor(hex: hex)) }
+}
+
+// MARK: - Fonts: the "Kanaf" type system
+
+/// Arabic: Ruqaa for titles and short labels, Plex for sentences and data.
+/// English: Barlow Condensed for titles, the iPhone's own font for text.
+/// Numbers always use Barlow Condensed; the logo is always Ruqaa.
+enum KFont {
+    static func logo(_ size: CGFloat) -> Font { .custom("ArefRuqaa-Bold", fixedSize: size) }
+
+    static func title(_ size: CGFloat, _ lang: Lang) -> Font {
+        lang.isArabic ? .custom("ArefRuqaa-Bold", size: size * 1.05, relativeTo: .title)
+                      : .custom("BarlowCondensed-ExtraBold", size: size, relativeTo: .title)
+    }
+
+    static func text(_ size: CGFloat, _ lang: Lang, bold: Bool = false) -> Font {
+        lang.isArabic ? .custom(bold ? "IBMPlexSansArabic-SemiBold" : "IBMPlexSansArabic-Medium", size: size, relativeTo: .body)
+                      : .system(size: size, weight: bold ? .semibold : .regular)
+    }
+
+    static func number(_ size: CGFloat) -> Font { .custom("BarlowCondensed-ExtraBold", fixedSize: size) }
+}

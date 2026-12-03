@@ -1,0 +1,115 @@
+import Foundation
+import UIKit
+
+enum APIError: LocalizedError {
+    case signedOut
+    case server(String)
+    case network
+
+    var errorDescription: String? {
+        switch self {
+        case .signedOut: return "signed_out"
+        case .server(let key): return key
+        case .network: return "network"
+        }
+    }
+}
+
+/// Talks to the Kanaf server. Every request carries "Authorization: Bearer <token>".
+struct API {
+    var token: String?
+
+    private var session: URLSession {
+        let config = URLSessionConfiguration.ephemeral   // no shared cookies or disk cache
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.timeoutIntervalForRequest = 20
+        return URLSession(configuration: config)
+    }
+
+    private static let decoder: JSONDecoder = {
+        let d = JSONDecoder()
+        d.keyDecodingStrategy = .convertFromSnakeCase
+        return d
+    }()
+
+    private func send(_ path: String, method: String = "GET", body: Data? = nil,
+                      contentType: String? = nil, authorized: Bool = true) async throws -> Data {
+        var request = URLRequest(url: Config.baseURL.appendingPathComponent(path))
+        request.httpMethod = method
+        request.httpBody = body
+        if let contentType { request.setValue(contentType, forHTTPHeaderField: "Content-Type") }
+        if authorized, let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+
+        let data: Data, response: URLResponse
+        do { (data, response) = try await session.data(for: request) } catch { throw APIError.network }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 401 { throw APIError.signedOut }
+        guard (200..<300).contains(status) else {
+            let key = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
+            throw APIError.server(key ?? "status_\(status)")
+        }
+        return data
+    }
+
+    // MARK: Sign-in
+
+    /// Trade the one-time code (plus the PKCE verifier only this app knows) for a token.
+    func exchange(code: String, verifier: String) async throws -> (token: String, player: String) {
+        struct Reply: Decodable { let token: String; let player: String }
+        let body = try JSONSerialization.data(withJSONObject: ["code": code, "verifier": verifier])
+        let data = try await send("api/app/token", method: "POST", body: body,
+                                  contentType: "application/json", authorized: false)
+        let reply = try Self.decoder.decode(Reply.self, from: data)
+        return (reply.token, reply.player)
+    }
+
+    func signOut() async {
+        _ = try? await send("api/app/signout", method: "POST")
+    }
+
+    // MARK: Data
+
+    func state() async throws -> HomeState {
+        try Self.decoder.decode(HomeState.self, from: try await send("api/app/state"))
+    }
+
+    func nudge() async throws {
+        _ = try await send("api/app/nudge", method: "POST")
+    }
+
+    func markNudgesSeen() async {
+        _ = try? await send("api/app/nudges/seen", method: "POST")
+    }
+
+    func photo(id: Int) async throws -> UIImage? {
+        UIImage(data: try await send("photo/\(id)"))
+    }
+
+    func delete(id: Int) async throws {
+        _ = try await send("api/app/delete/\(id)", method: "POST")
+    }
+
+    /// Save a log. Sent as a form with an optional JPEG, like the website does.
+    func log(habit: String, note: String, jpeg: Data?) async throws {
+        let boundary = "kanaf-\(UUID().uuidString)"
+        var body = Data()
+        func field(_ name: String, _ value: String) {
+            body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n")
+        }
+        field("habit", habit)
+        field("note", note)
+        if let jpeg {
+            body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"proof.jpg\"\r\n")
+            body.append("Content-Type: image/jpeg\r\n\r\n")
+            body.append(jpeg)
+            body.append("\r\n")
+        }
+        body.append("--\(boundary)--\r\n")
+        _ = try await send("api/app/log", method: "POST", body: body,
+                           contentType: "multipart/form-data; boundary=\(boundary)")
+    }
+}
+
+private extension Data {
+    mutating func append(_ text: String) { append(Data(text.utf8)) }
+}

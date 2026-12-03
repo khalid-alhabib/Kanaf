@@ -1,0 +1,80 @@
+import SwiftUI
+
+/// Four pages, each doing one thing. On iOS 26 and later the tab bar is Liquid Glass
+/// and shrinks out of the way while you scroll.
+struct MainTabs: View {
+    @Environment(AppModel.self) private var model
+    #if DEBUG
+    @State private var tab = Int(ProcessInfo.processInfo.environment["KANAF_TAB"] ?? "") ?? 0
+    #else
+    @State private var tab = 0
+    #endif
+
+    var body: some View {
+        TabView(selection: $tab) {
+            TodayView()
+                .tabItem { Label(model.lang.isArabic ? "اليوم" : "Today", systemImage: "flame") }.tag(0)
+            ProofPage()
+                .tabItem { Label(model.lang.isArabic ? "الإثبات" : "Proof", systemImage: "checkmark.seal") }.tag(1)
+            WordsPage()
+                .tabItem { Label(model.lang.isArabic ? "كلمات" : "Words", systemImage: "text.quote") }.tag(2)
+            SettingsPage()
+                .tabItem { Label(model.lang.isArabic ? "الإعدادات" : "Settings", systemImage: "gearshape") }.tag(3)
+        }
+        .modifier(AdaptiveTabs())
+        .task {
+            if model.home == nil { await model.reload() }
+            // Ask once for the nightly reminder, then schedule it.
+            if !UserDefaults.standard.bool(forKey: "askedReminders") {
+                UserDefaults.standard.set(true, forKey: "askedReminders")
+                if await Reminders.requestPermission() { await model.reload() }
+            }
+        }
+    }
+}
+
+/// iOS 26+: Liquid Glass tab bar that shrinks on scroll. iOS 18+: becomes a sidebar on wide screens.
+private struct AdaptiveTabs: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.tabViewStyle(.sidebarAdaptable).tabBarMinimizeBehavior(.onScrollDown)
+        } else if #available(iOS 18.0, *) {
+            content.tabViewStyle(.sidebarAdaptable)
+        } else {
+            content
+        }
+    }
+}
+
+// MARK: - Liquid Glass, with a plain fallback for older iOS
+
+extension View {
+    /// Glass on iOS 26+, a soft material before that.
+    @ViewBuilder func kanafGlass<S: Shape>(in shape: S, tint: Color? = nil) -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(tint.map { Glass.regular.tint($0) } ?? .regular, in: shape)
+        } else {
+            self.background(.ultraThinMaterial, in: shape)
+        }
+    }
+}
+
+/// A page's title row: the كنف logo in Ruqaa and the page name.
+struct PageHeader: View {
+    @Environment(AppModel.self) private var model
+    let title: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(KFont.title(34, model.lang))
+                .foregroundStyle(Palette.ink)
+            Spacer()
+            Text("كنف")
+                .font(KFont.logo(30))
+                .foregroundStyle(Palette.ink)
+                .accessibilityLabel("Kanaf")
+        }
+        .padding(.top, 8)
+    }
+}

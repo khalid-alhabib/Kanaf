@@ -1,0 +1,141 @@
+import SwiftUI
+
+/// The dark badge with this week's score, sitting on the seam like the website.
+struct Scoreboard: View {
+    @Environment(AppModel.self) private var model
+    let score: [Int]
+
+    var body: some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 10) {
+                Text("\(score.first ?? 0)").foregroundStyle(Colorway.of(index: 0).soft)
+                Text(":").foregroundStyle(.white.opacity(0.5))
+                Text("\(score.last ?? 0)").foregroundStyle(Colorway.of(index: 1).soft)
+            }
+            .font(KFont.number(42))
+            .environment(\.layoutDirection, model.lang.isArabic ? .rightToLeft : .leftToRight)
+            Text(model.t("score_caption"))
+                .font(model.lang.isArabic ? .custom("ArefRuqaa-Bold", size: 14) : .system(size: 12))
+                .foregroundStyle(.white.opacity(0.75))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(Palette.inverse)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct PlayerCard: View {
+    @Environment(AppModel.self) private var model
+    let player: PlayerSummary
+    let colorway: Colorway
+    let isMe: Bool
+    let otherSignedIn: Bool
+    let onLog: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(Strings.player(player.name, model.lang))
+                .font(KFont.title(40, model.lang))
+                .foregroundStyle(colorway.text)
+
+            HStack(alignment: .lastTextBaseline, spacing: 10) {
+                Text("\(player.streak)")
+                    .font(KFont.number(96))
+                    .foregroundStyle(Palette.ink)
+                Text(model.t("day_streak") + (player.streak >= 3 ? " 🔥" : ""))
+                    .font(model.lang.isArabic ? KFont.title(20, model.lang) : KFont.text(16, model.lang, bold: true))
+                    .foregroundStyle(Palette.muted)
+            }
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { facts }
+                VStack(alignment: .leading, spacing: 2) { facts }
+            }
+            .font(KFont.text(14, model.lang))
+
+            if isMe {
+                BigButton(title: model.t("log_it"), colorway: colorway, action: onLog)
+                    .padding(.top, 6)
+            } else if otherSignedIn {
+                Button {
+                    Task { await model.sendNudge() }
+                } label: {
+                    Text(model.t("nudge", Strings.player(player.name, model.lang)))
+                        .font(KFont.text(16, model.lang, bold: true))
+                        .foregroundStyle(colorway.text)
+                        .padding(.horizontal, 18)
+                        .frame(minHeight: 44)
+                        .background(Palette.surface, in: Capsule())
+                        .overlay(Capsule().stroke(colorway.base, lineWidth: 1.5))
+                }
+                .buttonStyle(PressDown())
+                .padding(.top, 4)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(20)
+        .padding(.top, 4)
+        .background(colorway.tint)
+        .overlay(alignment: .top) { colorway.lid.frame(height: 14) }
+        .padding(.top, 0)
+    }
+
+    @ViewBuilder private var facts: some View {
+        Text(model.t("best", player.best)).foregroundStyle(Palette.muted)
+        Text(model.t("total", player.total)).foregroundStyle(Palette.muted)
+        Text(player.doneToday ? model.t("done_today") : model.t("not_logged"))
+            .font(KFont.text(14, model.lang, bold: true))
+            .foregroundStyle(player.doneToday ? Palette.good : colorway.text)
+    }
+}
+
+/// Dates in Kanaf's timezone, in the chosen language.
+enum Dates {
+    private static let parser: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = Config.timeZone
+        f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        return f
+    }()
+
+    private static var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = Config.timeZone
+        return c
+    }
+
+    static func parse(_ iso: String) -> Date? {
+        parser.date(from: iso) ?? parseDay(iso)
+    }
+
+    static func parseDay(_ iso: String) -> Date? {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = Config.timeZone
+        f.dateFormat = "yyyy-MM-dd"
+        return f.date(from: String(iso.prefix(10)))
+    }
+
+    static func format(_ date: Date, _ template: String, _ lang: Lang) -> String {
+        let f = DateFormatter()
+        f.locale = lang.locale
+        f.timeZone = Config.timeZone
+        f.setLocalizedDateFormatFromTemplate(template)
+        return f.string(from: date)
+    }
+
+    static func longToday(_ lang: Lang) -> String { format(Date(), "EEEEMMMMd", lang) }
+
+    /// "Today, 14:05" / "Yesterday, 22:40" / "Mon Nov 30, 09:15", like the website.
+    static func when(_ iso: String, _ lang: Lang) -> String {
+        guard let date = parse(iso) else { return iso }
+        let time = format(date, "HHmm", lang)
+        let label: String
+        if calendar.isDateInToday(date) { label = Strings.t("today", lang) }
+        else if calendar.isDateInYesterday(date) { label = Strings.t("yesterday", lang) }
+        else { label = format(date, "EEEMMMd", lang) }
+        return label + (lang.isArabic ? "، " : ", ") + time
+    }
+}

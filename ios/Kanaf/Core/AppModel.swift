@@ -1,0 +1,170 @@
+import AuthenticationServices
+import Observation
+import SwiftUI
+import UIKit
+
+@MainActor
+@Observable
+final class AppModel {
+    var token: String?
+    var home: HomeState?
+    var nudge: Nudge?             // shown once as a card, then marked seen
+    var isLoading = false
+    var isSigningIn = false
+    var message: String?          // a short toast after an action
+    var signInError: String?
+    var photos: [Int: UIImage] = [:]
+
+    var lang: Lang {
+        didSet { UserDefaults.standard.set(lang.rawValue, forKey: "lang") }
+    }
+
+    var isSignedIn: Bool { token != nil }
+    var api: API { API(token: token) }
+
+    init() {
+        lang = Lang(rawValue: UserDefaults.standard.string(forKey: "lang") ?? "") ?? .en
+        #if DEBUG
+        // Testing only: KANAF_DEBUG_TOKEN skips sign-in in the Simulator. Never in release builds.
+        if let debugToken = ProcessInfo.processInfo.environment["KANAF_DEBUG_TOKEN"] { token = debugToken; return }
+        #endif
+        token = Keychain.load()
+    }
+
+    func t(_ key: String, _ args: CVarArg...) -> String {
+        Strings.t(key, lang, args: args)
+    }
+
+    // MARK: Sign in / out
+
+    func signIn(using session: WebAuthenticationSession) async {
+        isSigningIn = true
+        signInError = nil
+        defer { isSigningIn = false }
+        let request = SignIn.makeRequest()
+        do {
+            let callback = try await session.authenticate(using: request.url,
+                                                          callbackURLScheme: Config.callbackScheme,
+                                                          preferredBrowserSession: .shared)
+            guard let code = SignIn.code(from: callback, expecting: request.state) else {
+                signInError = t("signin_failed"); return
+            }
+            let result = try await API(token: nil).exchange(code: code, verifier: request.verifier)
+            Keychain.save(result.token)
+            token = result.token
+            await reload()
+        } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+            // You closed the sheet: nothing to report.
+        } catch APIError.network {
+            signInError = t("network")
+        } catch {
+            signInError = t("signin_failed")
+        }
+    }
+
+    func signOut() async {
+        await api.signOut()
+        Keychain.delete()
+        token = nil
+        home = nil
+        photos = [:]
+        await Reminders.reschedule(loggedToday: true, streak: 0, lang: lang, cancelAll: true)
+    }
+
+    // MARK: Data
+
+    func reload() async {
+        guard isSignedIn else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let state = try await api.state()
+            home = state
+            if let latest = state.nudges.first {
+                nudge = latest
+                await api.markNudgesSeen()
+            }
+            if let me = state.players.first(where: { $0.name == state.me }) {
+                await Reminders.reschedule(loggedToday: me.doneToday, streak: me.streak, lang: lang)
+            }
+        } catch {
+            handle(error)
+        }
+    }
+
+    func log(habit: Habit, note: String, photo: UIImage?) async -> Bool {
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty && !habit.isPrivate { message = t("note_required"); return false }
+        // A private log never sends a photo.
+        let jpeg = habit.isPrivate ? nil : photo.flatMap { Self.shrink($0) }
+        do {
+            try await api.log(habit: habit.name, note: trimmed, jpeg: jpeg)
+            await reload()
+            if let me = home?.me, let mine = home?.players.first(where: { $0.name == me }) {
+                message = t("logged", Strings.player(me, lang), mine.streak)
+            }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            return true
+        } catch {
+            handle(error)
+            return false
+        }
+    }
+
+    func delete(_ item: FeedItem) async {
+        do {
+            try await api.delete(id: item.id)
+            photos[item.id] = nil
+            message = t("deleted")
+            await reload()
+        } catch {
+            handle(error)
+        }
+    }
+
+    func photo(for id: Int) async -> UIImage? {
+        if let cached = photos[id] { return cached }
+        let image = try? await api.photo(id: id)
+        photos[id] = image
+        return image
+    }
+
+    func sendNudge() async {
+        do {
+            try await api.nudge()
+            let other = home?.players.first(where: { $0.name != home?.me })?.name ?? ""
+            message = t("nudged", Strings.player(other, lang))
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        } catch APIError.server(let key) where key == "wait" {
+            message = t("nudge_wait")
+        } catch {
+            handle(error)
+        }
+    }
+
+    private func handle(_ error: Error) {
+        switch error {
+        case APIError.signedOut:
+            Keychain.delete(); token = nil; home = nil
+        case APIError.network:
+            message = t("network")
+        case APIError.server(let key) where key == "note_required":
+            message = t("note_required")
+        default:
+            message = t("error")
+        }
+    }
+
+    /// Phone photos are 3-8 MB. Resize to 1280 px as JPEG (~200 KB), like the website does.
+    static func shrink(_ image: UIImage) -> Data? {
+        let longest = max(image.size.width, image.size.height)
+        let scale = min(1, 1280 / max(longest, 1))
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let resized = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
+        return resized.jpegData(compressionQuality: 0.8)
+    }
+}
