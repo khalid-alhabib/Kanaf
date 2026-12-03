@@ -397,18 +397,79 @@ struct CelebrationView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let words: (verse: Saying, hadith: Saying)
     @State private var shown = false
+    @State private var twinkle = false
+    private var light: Sayings.Light { Sayings.light(of: words) }
+    private static let dawn = Color(red: 0.98, green: 0.62, blue: 0.32)
+    private static let night = Color(red: 0.10, green: 0.12, blue: 0.32)
+
+    private var glow: Color {
+        switch light { case .quran: .yellow; case .prayer: Self.dawn; case .fasting: .indigo }
+    }
+
+    /// The light behind the card.
+    @ViewBuilder private var sky: some View {
+        switch light {
+        case .quran:     // warm light from above
+            RadialGradient(colors: [Color.yellow.opacity(shown ? 0.32 : 0), .clear], center: .top,
+                           startRadius: 0, endRadius: shown ? 520 : 80)
+        case .prayer:    // dawn rising from the horizon
+            LinearGradient(colors: [.clear, Self.dawn.opacity(shown ? 0.30 : 0), Color.yellow.opacity(shown ? 0.22 : 0)],
+                           startPoint: .top, endPoint: .bottom)
+        case .fasting:   // night falls, the crescent appears
+            LinearGradient(colors: [Self.night.opacity(shown ? 0.55 : 0), .clear], startPoint: .top, endPoint: .bottom)
+        }
+    }
+
+    /// The small picture at the top of the card.
+    @ViewBuilder private var mark: some View {
+        switch light {
+        case .quran:
+            Image(systemName: "sun.max.fill")
+                .font(.system(size: 34))
+                .foregroundStyle(.yellow.gradient)
+                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+        case .prayer:    // the sun at the horizon, then five lights, one for each prayer
+            VStack(spacing: 8) {
+                Image(systemName: "sun.horizon.fill")
+                    .font(.system(size: 34))
+                    .foregroundStyle(Self.dawn.gradient)
+                    .offset(y: shown ? 0 : 14)
+                    .animation(.easeOut(duration: 1.4), value: shown)
+                HStack(spacing: 9) {
+                    ForEach(0..<5) { i in
+                        Circle().fill(Self.dawn.gradient).frame(width: 7, height: 7)
+                            .opacity(shown ? 1 : 0.15)
+                            .scaleEffect(shown ? 1 : 0.5)
+                            .animation(.easeOut(duration: 0.5).delay(0.5 + Double(i) * 0.35), value: shown)
+                    }
+                }
+            }
+        case .fasting:   // a crescent with stars that twinkle
+            ZStack {
+                Image(systemName: "moon.fill")
+                    .font(.system(size: 34))
+                    .foregroundStyle(Color.yellow.gradient)
+                    .rotationEffect(.degrees(-20))
+                    .opacity(shown ? 1 : 0)
+                    .scaleEffect(shown ? 1 : 0.7)
+                ForEach(Array([(-34.0, -10.0, 0.0), (30.0, -16.0, 0.5), (38.0, 14.0, 1.0), (-28.0, 18.0, 0.8)].enumerated()), id: \.offset) { _, star in
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 9))
+                        .foregroundStyle(.yellow)
+                        .offset(x: star.0, y: star.1)
+                        .opacity(shown ? (twinkle ? 1 : 0.25) : 0)
+                        .animation(.easeInOut(duration: 1.6).repeatForever().delay(star.2), value: twinkle)
+                }
+            }
+            .frame(height: 44)
+        }
+    }
 
     var body: some View {
         ZStack(alignment: .top) {
-            // Warm light from above, breathing softly.
-            RadialGradient(colors: [Color.yellow.opacity(shown ? 0.32 : 0), .clear], center: .top,
-                           startRadius: 0, endRadius: shown ? 520 : 80)
-                .ignoresSafeArea()
+            sky.ignoresSafeArea()
             VStack(spacing: 14) {
-                Image(systemName: "sun.max.fill")
-                    .font(.system(size: 34))
-                    .foregroundStyle(.yellow.gradient)
-                    .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+                mark
                 ForEach(Array([words.verse, words.hadith].enumerated()), id: \.offset) { i, s in
                     VStack(spacing: 3) {
                         Text(s.text)
@@ -424,7 +485,7 @@ struct CelebrationView: View {
             .padding(22)
             .frame(maxWidth: 400)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26))
-            .shadow(color: .yellow.opacity(0.25), radius: 20)
+            .shadow(color: glow.opacity(0.25), radius: 20)
             .padding(.horizontal, 20)
             .padding(.top, 70)
             .environment(\.layoutDirection, .rightToLeft)
@@ -434,6 +495,7 @@ struct CelebrationView: View {
         .accessibilityAddTraits(.isButton)
         .task {
             withAnimation(.easeOut(duration: 1.2)) { shown = true }
+            if !reduceMotion { withAnimation(.easeInOut(duration: 1.6).repeatForever()) { twinkle = true } }
             try? await Task.sleep(for: .seconds(6))
             model.celebration = nil                       // fades away by itself
         }

@@ -34,6 +34,24 @@ enum Sayings {
         hadith: Saying(text: "قال رسول الله ﷺ: «بلّغوا عنّي ولو آية»", source: "رواه البخاري")
     )
 
+    static let prayer = (
+        verse: Saying(text: "﴿حَافِظُوا عَلَى الصَّلَوَاتِ وَالصَّلَاةِ الْوُسْطَىٰ وَقُومُوا لِلَّهِ قَانِتِينَ﴾", source: "سورة البقرة، الآية 238"),
+        hadith: Saying(text: "سُئل رسول الله ﷺ: أيّ العمل أحبّ إلى الله؟ قال: «الصلاة على وقتها»", source: "متفق عليه")
+    )
+    static let fasting = (
+        verse: Saying(text: "﴿يَا أَيُّهَا الَّذِينَ آمَنُوا كُتِبَ عَلَيْكُمُ الصِّيَامُ كَمَا كُتِبَ عَلَى الَّذِينَ مِن قَبْلِكُمْ لَعَلَّكُمْ تَتَّقُونَ﴾", source: "سورة البقرة، الآية 183"),
+        hadith: Saying(text: "قال رسول الله ﷺ: «للصائم فرحتان: فرحة عند فطره، وفرحة عند لقاء ربه»", source: "متفق عليه")
+    )
+
+    /// How the moment looks: warm light for the Quran and hadith, dawn and five lights for prayer,
+    /// a crescent in a night sky for fasting.
+    enum Light { case quran, prayer, fasting }
+    static func light(of words: (verse: Saying, hadith: Saying)) -> Light {
+        if words.verse == prayer.verse { return .prayer }
+        if words.verse == fasting.verse { return .fasting }
+        return .quran
+    }
+
     /// Which celebration a habit gets, if any.
     /// قرآن، قران، القرآن الكريم، حفظ قرآن، تلاوة، Quran, Qur'an ... and حديث، أحاديث، hadith ...
     /// Same rules as the server (habit_names.py): spelling, تشكيل, "ال" and capitals don't matter.
@@ -41,9 +59,13 @@ enum Sayings {
         let words = Set(normalisedWords(habit))
         if !words.isDisjoint(with: quranWords) { return quran }
         if !words.isDisjoint(with: hadithWords) { return hadith }
+        if !words.isDisjoint(with: prayerWords) { return prayer }
+        if !words.isDisjoint(with: fastingWords) { return fasting }
         return nil
     }
     private static let quranWords: Set<String> = ["قران", "قرءان", "تلاوه", "تلاوت", "quran", "quraan", "koran", "tilawa", "tilawah"]
+    private static let prayerWords: Set<String> = ["صلاه", "صلوات", "صلاتي", "قيام", "تراويح", "prayer", "prayers", "pray", "praying", "salah", "salat", "namaz"]
+    private static let fastingWords: Set<String> = ["صوم", "صيام", "صائم", "fasting", "fast", "fasts", "sawm", "siyam"]
     private static let hadithWords: Set<String> = ["حديث", "احاديث", "hadith", "hadiths", "ahadith", "hadeeth"]
 
     /// Same rule as the server (habit_names.leaves_faith): Islam, its practices, the Quran and hadith
