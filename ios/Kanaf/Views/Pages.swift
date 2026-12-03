@@ -47,7 +47,7 @@ struct TodayView: View {
             .frame(maxWidth: 900)
             .frame(maxWidth: .infinity)
         }
-        .refreshable { await model.reload() }
+        .refreshable { await model.refreshAll() }
         .sheet(isPresented: $showLog) {
             if let home = model.home { LogSheet(home: home) }
         }
@@ -72,7 +72,7 @@ struct ProofPage: View {
             .frame(maxWidth: 700)
             .frame(maxWidth: .infinity)
         }
-        .refreshable { await model.reload() }
+        .refreshable { await model.refreshAll() }
     }
 }
 
@@ -296,6 +296,7 @@ struct SettingsPage: View {
                     DeleteAccountButton().font(KFont.text(17, model.lang))
                 }
             }
+            .refreshable { await model.refreshAll() }
             .navigationTitle(model.lang.isArabic ? "الإعدادات" : "Settings")
             .sheet(isPresented: $addingHabit) { AddHabitSheet() }
             .sheet(item: Binding(get: { model.checkingSafety }, set: { model.checkingSafety = $0 })) { friend in

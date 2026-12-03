@@ -25,7 +25,7 @@ struct NumbersPage: View {
                 .frame(maxWidth: .infinity)
             }
             .navigationTitle(model.lang.isArabic ? "الأرقام" : "Numbers")
-            .refreshable { await model.loadStats() }
+            .refreshable { await model.refreshAll() }
         }
         .task { await model.loadStats() }
         .onAppear { withAnimation(.spring) { fact = MathFacts.random() } }   // a new fact every visit

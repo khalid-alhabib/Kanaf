@@ -358,6 +358,13 @@ final class AppModel {
         } catch { handle(error) }
     }
 
+    /// Pull down on any page: names, logs, notes, photos and charts all come fresh.
+    func refreshAll() async {
+        photos = [:]
+        await reload()
+        await loadStats()
+    }
+
     func loadStats() async {
         do { stats = try await api.stats() } catch { handle(error) }
     }
@@ -365,7 +372,7 @@ final class AppModel {
     func renameGuest(_ name: String, partner: String? = nil) async {
         do {
             message = try await api.renameGuest(name, with: partner ?? group)
-            await reload()
+            await refreshAll()          // the new name shows on every page at once
         } catch APIError.server(let key) { message = t(key) } catch { handle(error) }
     }
 
