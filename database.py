@@ -106,9 +106,48 @@ def init_db():
                 expires_at  TEXT NOT NULL
             )
         """)
+        # Nudges: a friendly poke from one player to the other, with a verse.
+        run(conn, f"""
+            CREATE TABLE IF NOT EXISTS nudges (
+                id          {id_column},
+                from_player TEXT NOT NULL,
+                to_player   TEXT NOT NULL,
+                verse       INTEGER NOT NULL,
+                created_at  TEXT NOT NULL,
+                seen        INTEGER NOT NULL DEFAULT 0
+            )
+        """)
         # One passkey per player, ever. The database itself refuses a second one,
         # so even two sign-ups at the same moment can't sneak past the check in app.py.
         run(conn, "CREATE UNIQUE INDEX IF NOT EXISTS passkeys_one_per_player ON passkeys (player)")
+
+
+# ---------- Nudges ----------
+
+def add_nudge(from_player, to_player, verse):
+    created_at = clock.now().isoformat(timespec="seconds")
+    with connect() as conn:
+        run(conn, "INSERT INTO nudges (from_player, to_player, verse, created_at) VALUES (?, ?, ?, ?)",
+            (from_player, to_player, verse, created_at))
+
+
+def last_nudge_time(from_player):
+    with connect() as conn:
+        row = run(conn, "SELECT created_at FROM nudges WHERE from_player = ? ORDER BY created_at DESC LIMIT 1",
+                  (from_player,)).fetchone()
+    return row["created_at"] if row else None
+
+
+def unseen_nudges(to_player):
+    with connect() as conn:
+        rows = run(conn, "SELECT id, from_player, verse, created_at FROM nudges WHERE to_player = ? AND seen = 0 "
+                         "ORDER BY created_at DESC", (to_player,)).fetchall()
+    return [dict(row) for row in rows]
+
+
+def mark_nudges_seen(to_player):
+    with connect() as conn:
+        run(conn, "UPDATE nudges SET seen = 1 WHERE to_player = ?", (to_player,))
 
 
 # ---------- iPhone app sign-in ----------

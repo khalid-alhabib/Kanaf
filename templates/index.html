@@ -36,6 +36,15 @@
 
   <main>
 
+    {# A nudge from your friend: shown once, with its verse #}
+    {% for n in nudges %}
+    <aside class="nudge-banner" role="status">
+      <p class="nudge-title">{{ t('nudge_from', name=player_label(n['from'])) }}</p>
+      <p class="verse" lang="ar" dir="rtl"><span>{{ n.verse.first }}</span><span>{{ n.verse.second }}</span></p>
+      <p class="poet" lang="ar" dir="rtl">{{ n.verse.poet }}</p>
+    </aside>
+    {% endfor %}
+
     <!-- ===== The two sides ===== -->
     <section class="arena" aria-label="Log a habit">
 
@@ -65,6 +74,9 @@
 
         {% if me and me != p.name %}
         <p class="not-yours">{{ t('not_yours', name=player_label(p.name)) }}</p>
+        <form action="{{ url_for('nudge') }}" method="post" class="nudge-form">
+          <button type="submit" class="nudge-button">{{ t('nudge', name=player_label(p.name)) }}</button>
+        </form>
         {% else %}
         <form class="log-form" action="{{ url_for('log') }}" method="post" enctype="multipart/form-data">
           <input type="hidden" name="player" value="{{ p.name }}">

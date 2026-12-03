@@ -332,3 +332,20 @@ html[lang="ar"] .habits legend, html[lang="ar"] .field-label { font-size: 1.15re
 html[lang="ar"] .streak-label { font-size: 1.2rem; }
 html[lang="ar"] .score-caption { font-size: 0.85rem; }
 html[lang="ar"] .heatmap-name { font-size: 1.1rem; }
+
+/* ---------- Nudges and poetry ---------- */
+.nudge-form { margin: 0; }
+.nudge-button {
+  font: 700 1rem var(--body); color: var(--c-deep); background: var(--surface);
+  border: 1.5px solid var(--c); border-radius: 999px; padding: 10px 18px; min-height: 44px; cursor: pointer;
+}
+.nudge-button:hover { background: var(--c-soft); }
+.nudge-banner {
+  margin: 0 0 18px; padding: 16px 20px; border-radius: 16px;
+  background: var(--surface); border: 1px solid var(--rule); border-inline-start: 6px solid var(--p1);
+}
+.nudge-title { margin: 0 0 8px; font-weight: 700; }
+/* A بيت: two hemistichs side by side on wide screens, stacked on phones. Always Ruqaa. */
+.verse { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 32px; justify-content: center;
+  font: 700 1.35rem/1.7 "Kanaf Display", "Aref Ruqaa", serif; color: var(--ink); }
+.poet { margin: 4px 0 0; text-align: center; color: var(--muted); font: 500 0.95rem "Kanaf Text", system-ui, sans-serif; }

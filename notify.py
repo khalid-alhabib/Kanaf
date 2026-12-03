@@ -9,6 +9,7 @@ import requests
 import clock
 import config
 import database
+import poetry
 import stats
 
 
@@ -53,6 +54,7 @@ def check_for_slackers(ignore_hour=False):
         message = f"{player} hasn't logged anything today."
         if summary["streak"]:
             message += f" Their {summary['streak']}-day streak ends at midnight."
+        message += "\n\n" + poetry.as_text(poetry.pick("effort"))
         send(f"{player} is slacking", message, ["eyes"])
         called_out.append(player)
 

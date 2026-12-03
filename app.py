@@ -25,6 +25,7 @@ import config
 import database
 import i18n
 import notify
+import poetry
 import stats
 
 # Static files live in public/static so Vercel can serve them from its CDN.
@@ -282,6 +283,9 @@ def passkey_login_verify():
 @app.route("/")
 def home():
     logs = database.get_logs()
+    nudges = nudges_for(current_player()) if current_player() else []
+    if nudges:
+        database.mark_nudges_seen(current_player())  # shown once, then gone
     return render_template(
         "index.html",
         players=[stats.player_summary(p, logs) for p in config.PLAYERS],
@@ -292,6 +296,7 @@ def home():
         private_habits=config.PRIVATE_HABITS,
         today=clock.today(),
         me=current_player(),
+        nudges=nudges,
     )
 
 
@@ -316,9 +321,11 @@ def save_log(player, habit, note, photo_file):
     days = f"Streak: {streak} day{'s' if streak != 1 else ''}"
     if private:
         # The notification goes to both phones, so it never includes the note.
-        notify.send(f"{player} stayed clean today {HABIT_EMOJI[habit]}", days, ["shield"])
+        notify.send(f"{player} stayed clean today {HABIT_EMOJI[habit]}",
+                    f"{days}\n\n{poetry.as_text(poetry.pick('clean'))}", ["shield"])
     else:
-        notify.send(f"{player} did {habit} {HABIT_EMOJI[habit]}", f"“{note}”\n{days}", ["white_check_mark"])
+        notify.send(f"{player} did {habit} {HABIT_EMOJI[habit]}",
+                    f"“{note}”\n{days}\n\n{poetry.as_text(poetry.pick('pride'))}", ["white_check_mark"])
     return 200, "logged", streak
 
 
@@ -433,6 +440,7 @@ def app_state():
         score=stats.week_score(logs),
         habits=config.HABITS,
         feed=feed,
+        nudges=nudges_for(me),
     )
 
 
@@ -449,6 +457,64 @@ def app_log():
 def app_delete(log_id):
     if not database.delete_log(log_id, current_player()):
         return jsonify(error="not_yours"), 403
+    return jsonify(ok=True)
+
+
+# ---------- Nudges: poke your friend, with a verse ----------
+
+NUDGE_GAP = timedelta(minutes=30)
+
+
+def other_player(player):
+    return next((p for p in config.PLAYERS if p != player), None)
+
+
+def send_nudge(sender):
+    """Returns "sent", "wait" (nudged less than 30 minutes ago) or "no"."""
+    target = other_player(sender)
+    if not sender or not target:
+        return "no"
+    last = database.last_nudge_time(sender)
+    if last and datetime.fromisoformat(last) > clock.now() - NUDGE_GAP:
+        return "wait"
+    index = poetry.VERSES.index(poetry.pick("effort"))
+    database.add_nudge(sender, target, index)
+    notify.send(f"{sender} nudged {target} 👋", poetry.as_text(poetry.VERSES[index]), ["wave"])
+    return "sent"
+
+
+def nudges_for(player):
+    """Unseen nudges for this player, each with its verse."""
+    found = []
+    for n in database.unseen_nudges(player):
+        verse = poetry.VERSES[n["verse"] % len(poetry.VERSES)]
+        found.append({"from": n["from_player"], "created_at": n["created_at"],
+                      "verse": {k: verse[k] for k in ("first", "second", "poet")}})
+    return found
+
+
+@app.route("/nudge", methods=["POST"])
+def nudge():
+    me = current_player()
+    result = send_nudge(me)
+    if result == "sent":
+        flash(i18n.t("nudged", name=i18n.player_label(other_player(me))), "ok")
+    elif result == "wait":
+        flash(i18n.t("nudge_wait"), "error")
+    return redirect(url_for("home"))
+
+
+@app.route("/api/app/nudge", methods=["POST"])
+def app_nudge():
+    result = send_nudge(current_player())
+    if result != "sent":
+        return jsonify(error=result), 429 if result == "wait" else 400
+    return jsonify(ok=True)
+
+
+@app.route("/api/app/nudges/seen", methods=["POST"])
+def app_nudges_seen():
+    database.mark_nudges_seen(current_player())
     return jsonify(ok=True)
 
 

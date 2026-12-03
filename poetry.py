@@ -1,0 +1,45 @@
+"""
+Verses of Arabic poetry that go out with Kanaf's notifications.
+
+Every notification carries one بيت. Some moments get a fitting theme:
+  "effort"  - nudges and reminders: the climb is worth it
+  "clean"   - a private "stayed clean" day: leaving a habit behind
+  "pride"   - a new log or a streak: honour and high aims
+The iPhone app keeps the same list (ios/Kanaf/Core/Poetry.swift).
+"""
+import random
+
+VERSES = [
+    # المتنبي
+    {"first": "على قدر أهل العزم تأتي العزائم", "second": "وتأتي على قدر الكرام المكارم", "poet": "المتنبي", "theme": "pride"},
+    {"first": "إذا غامرتَ في شرفٍ مرومِ", "second": "فلا تقنع بما دون النجومِ", "poet": "المتنبي", "theme": "effort"},
+    {"first": "وإذا كانت النفوس كبارًا", "second": "تعبت في مرادها الأجسامُ", "poet": "المتنبي", "theme": "effort"},
+    {"first": "لولا المشقة ساد الناس كلهمُ", "second": "الجود يُفقر والإقدام قتّالُ", "poet": "المتنبي", "theme": "effort"},
+    {"first": "ولم أرَ في عيوب الناس عيبًا", "second": "كنقص القادرين على التمامِ", "poet": "المتنبي", "theme": "effort"},
+    {"first": "الخيل والليل والبيداء تعرفني", "second": "والسيف والرمح والقرطاس والقلمُ", "poet": "المتنبي", "theme": "pride"},
+    # أبو فراس الحمداني
+    {"first": "سيذكرني قومي إذا جدّ جدّهم", "second": "وفي الليلة الظلماء يُفتقد البدرُ", "poet": "أبو فراس الحمداني", "theme": "pride"},
+    {"first": "تهون علينا في المعالي نفوسنا", "second": "ومن خطب الحسناء لم يُغلها المهرُ", "poet": "أبو فراس الحمداني", "theme": "effort"},
+    {"first": "ونحن أناسٌ لا توسّط عندنا", "second": "لنا الصدر دون العالمين أو القبرُ", "poet": "أبو فراس الحمداني", "theme": "pride"},
+    # الإمام الشافعي
+    {"first": "بقدر الكدّ تُكتسب المعالي", "second": "ومن طلب العلا سهر الليالي", "poet": "الإمام الشافعي", "theme": "effort"},
+    {"first": "ومن رام العلا من غير كدٍّ", "second": "أضاع العمر في طلب المحالِ", "poet": "الإمام الشافعي", "theme": "effort"},
+    {"first": "شكوت إلى وكيعٍ سوء حفظي", "second": "فأرشدني إلى ترك المعاصي", "poet": "الإمام الشافعي", "theme": "clean"},
+    {"first": "ما حكّ جلدك مثلُ ظفرك", "second": "فتولَّ أنت جميع أمرك", "poet": "الإمام الشافعي", "theme": "effort"},
+    {"first": "دع الأيام تفعل ما تشاء", "second": "وطب نفسًا إذا حكم القضاءُ", "poet": "الإمام الشافعي", "theme": "clean"},
+    # أبو القاسم الشابي
+    {"first": "ومن لا يحب صعود الجبال", "second": "يعش أبد الدهر بين الحفرْ", "poet": "أبو القاسم الشابي", "theme": "effort"},
+    # بيت مأثور
+    {"first": "لا تحسبنّ المجد تمرًا أنت آكله", "second": "لن تبلغ المجد حتى تلعق الصبرا", "poet": "بيت مأثور", "theme": "effort"},
+]
+
+
+def pick(theme=None):
+    """A random verse, from the given theme when there is one."""
+    choices = [v for v in VERSES if v["theme"] == theme] or VERSES
+    return random.choice(choices)
+
+
+def as_text(verse):
+    """One بيت on two lines, with the poet: ready for a notification."""
+    return f"{verse['first']}\n{verse['second']}\n— {verse['poet']}"

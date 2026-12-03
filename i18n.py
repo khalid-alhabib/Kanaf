@@ -15,6 +15,10 @@ COOKIE = "lang"
 STRINGS = {
     "en": {
         "wordmark": "Kanaf",
+        "nudge": "Nudge {name} 👋",
+        "nudged": "{name} has been nudged.",
+        "nudge_wait": "You nudged a moment ago. Give it half an hour.",
+        "nudge_from": "{name} nudged you 👋",
         "switch_to": "عربي",
         "sign_out": "Sign out {name}",
         "score_caption": "days this week",
@@ -79,6 +83,10 @@ STRINGS = {
     },
     "ar": {
         "wordmark": "كنف",
+        "nudge": "نبّه {name} 👋",
+        "nudged": "تم تنبيه {name}.",
+        "nudge_wait": "نبّهت قبل قليل. انتظر نصف ساعة.",
+        "nudge_from": "{name} ينبّهك 👋",
         "switch_to": "English",
         "sign_out": "تسجيل خروج {name}",
         "score_caption": "أيام هذا الأسبوع",
