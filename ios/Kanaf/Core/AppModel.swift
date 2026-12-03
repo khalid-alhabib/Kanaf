@@ -12,7 +12,8 @@ final class AppModel {
     var isLoading = false
     var isSigningIn = false
     var message: String?          // a short toast after an action
-    var celebration: (verse: Saying, hadith: Saying)?   // after logging Quran or hadith memorisation
+    var celebration: (verse: Saying, hadith: Saying)?
+    var confetti = 0              // bump to fire a burst   // after logging Quran or hadith memorisation
     var signInError: String?
     var photos: [Int: UIImage] = [:]
 
@@ -105,6 +106,7 @@ final class AppModel {
                 message = t("logged", Strings.player(me, lang), mine.streak)
             }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
+            confetti += 1
             if let words = Sayings.memorisation(habit.name) { celebration = words }
             return true
         } catch {

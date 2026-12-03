@@ -29,6 +29,7 @@ struct RootView: View {
         }
         .background(Palette.paper.ignoresSafeArea())
         .overlay(alignment: .bottom) { Toast() }
+        .overlay(alignment: .bottom) { Confetti(trigger: model.confetti).padding(.bottom, 120) }
         .overlay {
             if let words = model.celebration { CelebrationView(words: words) }
         }

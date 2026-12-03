@@ -29,12 +29,12 @@ def key(text):
     return re.sub("[أإآ]", "ا", bare(text)).replace("ى", "ي")
 
 
-def leaves(root, text, limit=8):
+def leaves(root, text, limit=60, per_kind=10):
     """Up to `limit` words of different types (two at most of one type), in the entry's order."""
     found, per_type, seen = [], {}, set()
     strong = [c for c in bare(root) if c not in "اويىءأإآؤئ"]
     tried = set()
-    for token in WORD.findall(text[:5000].replace("|", " ")):
+    for token in WORD.findall(text[:30000].replace("|", " ")):
         if token in tried or len(HARAKAT.findall(token)) < 2 or not awzan_letters(bare(token), strong):
             continue
         tried.add(token)
@@ -43,13 +43,19 @@ def leaves(root, text, limit=8):
             continue
         word, kind = hit
         plain = bare(word)
-        if plain in seen or per_type.get(kind, 0) >= 2:
+        if plain in seen or per_type.get(kind, 0) >= per_kind:
             continue
         seen.add(plain)
         per_type[kind] = per_type.get(kind, 0) + 1
         found.append({"w": word, "t": kind})
     found.sort(key=lambda leaf: awzan.ORDER.index(leaf["t"]) if leaf["t"] in awzan.ORDER else 99)
-    return found[:limit]
+    found = found[:limit]
+    # The tree shows 8: as many different types as possible, the first of each, then the rest.
+    firsts, rest, kinds = [], [], set()
+    for leaf in found:
+        (rest if leaf["t"] in kinds else firsts).append(leaf)
+        kinds.add(leaf["t"])
+    return firsts + rest
 
 
 def meanings(root, text, limit=8):

@@ -9,8 +9,10 @@ struct Scoreboard: View {
         VStack(spacing: 2) {
             HStack(spacing: 10) {
                 Text("\(score.first ?? 0)").foregroundStyle(Colorway.of(index: 0).soft)
+                    .contentTransition(.numericText(value: Double(score.first ?? 0)))
                 Text(":").foregroundStyle(.white.opacity(0.5))
                 Text("\(score.last ?? 0)").foregroundStyle(Colorway.of(index: 1).soft)
+                    .contentTransition(.numericText(value: Double(score.last ?? 0)))
             }
             .font(KFont.number(42))
             .environment(\.layoutDirection, model.lang.isArabic ? .rightToLeft : .leftToRight)
@@ -43,7 +45,15 @@ struct PlayerCard: View {
                 Text("\(player.streak)")
                     .font(KFont.number(96))
                     .foregroundStyle(Palette.ink)
-                Text(model.t("day_streak") + (player.streak >= 3 ? " 🔥" : ""))
+                    .contentTransition(.numericText(value: Double(player.streak)))
+                    .animation(.spring(response: 0.5, dampingFraction: 0.7), value: player.streak)
+                if player.streak >= 3 {
+                    Image(systemName: "flame.fill")
+                        .font(.title2)
+                        .foregroundStyle(.orange)
+                        .symbolEffect(.bounce, value: player.streak)
+                }
+                Text(model.t("day_streak"))
                     .font(model.lang.isArabic ? KFont.title(20, model.lang) : KFont.text(16, model.lang, bold: true))
                     .foregroundStyle(Palette.muted)
             }

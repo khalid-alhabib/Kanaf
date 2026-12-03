@@ -127,7 +127,10 @@ struct ChallengeCard: View {
             .buttonStyle(.borderedProminent)
             .tint(done ? AyahGreen.green : .accentColor)
             .sensoryFeedback(.success, trigger: done) { _, new in new }
-            .onChange(of: done) { _, new in Sayings.challengeDone = new }
+            .onChange(of: done) { _, new in
+                Sayings.challengeDone = new
+                if new { model.confetti += 1 }
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(18)

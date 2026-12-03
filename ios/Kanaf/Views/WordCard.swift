@@ -18,6 +18,17 @@ struct WordOfDayCard: View {
                     .background(.quaternary, in: Capsule())
             }
             WordTree(entry: entry)
+            if entry.leaves.count > 8 {
+                NavigationLink {
+                    AllLeavesView(entry: entry)
+                } label: {
+                    Label(model.lang.isArabic ? "كل الكلمات من الجذر (\(entry.leaves.count))"
+                                              : "Every word from this root (\(entry.leaves.count))",
+                          systemImage: "list.bullet.indent")
+                        .font(KFont.text(16, model.lang, bold: true))
+                }
+                .tint(AyahGreen.green)
+            }
             MeaningsList(entry: entry)
             if let example = entry.example { ExampleView(example: example) }
             if let story = entry.story { StoryView(story: story) }
@@ -38,6 +49,8 @@ struct WordOfDayCard: View {
 
 struct WordTree: View {
     let entry: RootEntry
+    @State private var grown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let leaves = Array(entry.leaves.prefix(8))
@@ -47,24 +60,18 @@ struct WordTree: View {
             let leafSize = CGSize(width: min(112, geo.size.width / perRow - 6), height: 66)
             let trunkTop = CGPoint(x: geo.size.width / 2, y: geo.size.height - 112)
             ZStack {
-                // Branches
-                Canvas { context, _ in
-                    var trunk = Path()
-                    trunk.move(to: CGPoint(x: geo.size.width / 2, y: geo.size.height - 56))
-                    trunk.addLine(to: trunkTop)
-                    context.stroke(trunk, with: .color(Color.brown.opacity(0.6)), style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                    for spot in spots {
-                        var branch = Path()
-                        branch.move(to: trunkTop)
-                        branch.addQuadCurve(to: CGPoint(x: spot.x, y: spot.y + 20),
-                                            control: CGPoint(x: (trunkTop.x + spot.x) / 2, y: trunkTop.y - 10))
-                        context.stroke(branch, with: .color(.brown.opacity(0.4)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                    }
-                }
+                // Trunk and branches draw themselves in.
+                Branches(base: CGPoint(x: geo.size.width / 2, y: geo.size.height - 56), top: trunkTop, ends: spots)
+                    .trim(from: 0, to: grown ? 1 : 0)
+                    .stroke(Color.brown.opacity(0.55), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                    .animation(.easeOut(duration: 0.9), value: grown)
                 // Leaves: the word, and its type underneath
                 ForEach(Array(leaves.enumerated()), id: \.offset) { index, leaf in
                     LeafView(leaf: leaf)
                         .frame(width: leafSize.width, height: leafSize.height)
+                        .scaleEffect(grown ? 1 : 0.1, anchor: .bottom)
+                        .opacity(grown ? 1 : 0)
+                        .animation(.spring(response: 0.45, dampingFraction: 0.6).delay(0.5 + Double(index) * 0.07), value: grown)
                         .position(spots[index])
                 }
                 // The root at the base of the trunk
@@ -86,6 +93,10 @@ struct WordTree: View {
             }
         }
         .frame(height: leaves.count > 4 ? 380 : 290)
+        .onAppear {
+            if reduceMotion { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { grown = true } }
+            else { grown = true }
+        }
         .environment(\.layoutDirection, .rightToLeft)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("الجذر \(entry.root): " + entry.leaves.map { "\($0.w)، \($0.t)" }.joined(separator: "؛ "))
@@ -137,6 +148,22 @@ struct LeafView: View {
     }
 }
 
+/// The trunk, then one curved branch to each leaf.
+struct Branches: Shape {
+    let base: CGPoint, top: CGPoint, ends: [CGPoint]
+
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: base)
+        p.addLine(to: top)
+        for end in ends {
+            p.move(to: top)
+            p.addQuadCurve(to: CGPoint(x: end.x, y: end.y + 20), control: CGPoint(x: (top.x + end.x) / 2, y: top.y - 10))
+        }
+        return p
+    }
+}
+
 /// A leaf: pointed at both ends, wider in the middle.
 struct LeafShape: Shape {
     func path(in r: CGRect) -> Path {
@@ -145,6 +172,36 @@ struct LeafShape: Shape {
         p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.midY), control: CGPoint(x: r.midX, y: r.minY - r.height * 0.35))
         p.addQuadCurve(to: CGPoint(x: r.minX, y: r.midY), control: CGPoint(x: r.midX, y: r.maxY + r.height * 0.35))
         return p
+    }
+}
+
+/// Every word from the root, grouped by type like a dictionary: all the verbs, all the اسم مفعول, and so on.
+struct AllLeavesView: View {
+    let entry: RootEntry
+    private static let order = ["فعل ماضٍ", "فعل مضارع", "فعل ماضٍ مزيد", "مصدر", "اسم فاعل", "اسم مفعول",
+                                "صيغة مبالغة", "صفة مشبهة", "صفة أو اسم تفضيل", "اسم مكان أو زمان", "اسم مكان",
+                                "اسم آلة", "اسم مرّة", "اسم هيئة", "جمع", "اسم أو مصدر", "اسم", "اسم أو جمع"]
+
+    var body: some View {
+        let groups = Dictionary(grouping: entry.leaves, by: \.t)
+        let kinds = groups.keys.sorted { (Self.order.firstIndex(of: $0) ?? 99) < (Self.order.firstIndex(of: $1) ?? 99) }
+        List {
+            ForEach(kinds, id: \.self) { kind in
+                Section {
+                    ForEach(groups[kind] ?? [], id: \.self) { leaf in
+                        Text(leaf.w)
+                            .font(.custom("ArefRuqaa-Bold", size: 22, relativeTo: .title3))
+                            .foregroundStyle(AyahGreen.green)
+                    }
+                } header: {
+                    Text("\(kind) (\(groups[kind]?.count ?? 0))")
+                        .font(.custom("IBMPlexSansArabic-SemiBold", size: 15, relativeTo: .headline))
+                }
+            }
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .navigationTitle(entry.root)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

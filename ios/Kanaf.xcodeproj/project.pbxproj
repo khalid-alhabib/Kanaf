@@ -35,6 +35,7 @@
 		E89483EC748186A4565118F2 /* Sayings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3C8F5C00CD462645332D5F7 /* Sayings.swift */; };
 		E8C14C9BBCF113F4FB883A2C /* BarlowCondensed-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F30C92E8D89AA382ABB627C /* BarlowCondensed-ExtraBold.ttf */; };
 		ED739D4D8DE1254A1A74C6C9 /* LogSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86BB3FAEC6B178390F46E8E2 /* LogSheet.swift */; };
+		FADA665E9080C27A5ECFA56B /* Confetti.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8256495B5725CA68B940722A /* Confetti.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -51,6 +52,7 @@
 		730CF3F506E2A29E5AEC6441 /* LICENSES-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSES-OFL.txt"; sourceTree = "<group>"; };
 		770CAD8ADA34FE25A2C409A9 /* ProofWall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProofWall.swift; sourceTree = "<group>"; };
 		7E51E2663DE37CE7483885D5 /* KanafApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanafApp.swift; sourceTree = "<group>"; };
+		8256495B5725CA68B940722A /* Confetti.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Confetti.swift; sourceTree = "<group>"; };
 		86BB3FAEC6B178390F46E8E2 /* LogSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogSheet.swift; sourceTree = "<group>"; };
 		8A1661FBF32761EEBD2FA83C /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
 		9470DCB06C479A29FAF7979F /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
@@ -100,6 +102,7 @@
 		53BA29E5B46499535BA0AB7C /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				8256495B5725CA68B940722A /* Confetti.swift */,
 				86BB3FAEC6B178390F46E8E2 /* LogSheet.swift */,
 				5EA66D0004AA17579E778BF6 /* MainTabs.swift */,
 				BD283C3C1BC43E3C60EB1439 /* Pages.swift */,
@@ -233,6 +236,7 @@
 			files = (
 				0A204B589FD0CC57A9209054 /* API.swift in Sources */,
 				98C9DED43355DD8DC3DC0570 /* AppModel.swift in Sources */,
+				FADA665E9080C27A5ECFA56B /* Confetti.swift in Sources */,
 				2871BCE268C40D4DC70FC347 /* Config.swift in Sources */,
 				B5D477BFD31DB3B40D42C4A5 /* KanafApp.swift in Sources */,
 				98671174EF41F72F5879BD73 /* Keychain.swift in Sources */,
