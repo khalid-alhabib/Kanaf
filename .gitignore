@@ -7,3 +7,4 @@ habits.db
 ios/build/
 ios/*.xcodeproj/xcuserdata/
 ios/*.xcodeproj/project.xcworkspace/xcuserdata/
+scripts/.explain_batch_id

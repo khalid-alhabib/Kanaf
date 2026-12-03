@@ -17,7 +17,7 @@ struct WordOfDayCard: View {
                     .padding(.horizontal, 10).padding(.vertical, 4)
                     .background(.quaternary, in: Capsule())
             }
-            WordTree(entry: entry)
+            if entry.leaves.isEmpty { NoLeavesView(entry: entry) } else { WordTree(entry: entry) }
             if entry.leaves.count > 8 {
                 NavigationLink {
                     AllLeavesView(entry: entry)
@@ -29,7 +29,9 @@ struct WordOfDayCard: View {
                 }
                 .tint(AyahGreen.green)
             }
-            MeaningsList(entry: entry)
+            if let gist = Lisan.shared.gist(day: entry.day) {
+                if !entry.leaves.isEmpty { GistView(gist: gist).id("meaning") }    // leafless days show it with the leaf message
+            } else { MeaningsList(entry: entry) }
             if let example = entry.example { ExampleView(example: example) }
             if let story = entry.story { StoryView(story: story) }
             NavigationLink {
@@ -58,7 +60,7 @@ struct WordTree: View {
         GeometryReader { geo in
             let spots = positions(count: leaves.count, in: geo.size)
             let perRow = CGFloat(leaves.count > 4 ? Int(ceil(Double(leaves.count) / 2)) : max(leaves.count, 1))
-            let leafSize = CGSize(width: min(112, geo.size.width / perRow - 6), height: 66)
+            let leafSize = CGSize(width: min(116, geo.size.width / perRow - 6), height: 84)
             let junction = CGPoint(x: geo.size.width / 2, y: 112)   // the root sits on top; branches hang down
             ZStack {
                 // Trunk and branches draw themselves in.
@@ -98,7 +100,7 @@ struct WordTree: View {
                 .position(x: geo.size.width / 2, y: 30)
             }
         }
-        .frame(height: leaves.count > 4 ? 380 : 290)
+        .frame(height: leaves.count > 4 ? 420 : 310)
         .onAppear {
             if reduceMotion { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { grown = true } }
             else { grown = true }
@@ -114,7 +116,7 @@ struct WordTree: View {
         let rows: [Int] = count > 4 ? [Int(ceil(Double(count) / 2)), count / 2] : [count]
         var spots: [CGPoint] = []
         for (r, n) in rows.enumerated() {
-            let y = size.height - 44 - CGFloat(rows.count - 1 - r) * 90
+            let y = size.height - 50 - CGFloat(rows.count - 1 - r) * 104
             for i in 0..<n {
                 let step = size.width / CGFloat(n)
                 let x = step * (CGFloat(i) + 0.5)
@@ -130,13 +132,15 @@ struct LeafView: View {
     let leaf: Leaf
 
     var body: some View {
-        VStack(spacing: 1) {
+        VStack(spacing: 2) {
+            // Regular, not Bold: in Bold the vowel marks crowd into the letters.
             Text(leaf.w)
-                .font(.custom("ArefRuqaa-Bold", size: 21, relativeTo: .title3))
+                .font(.custom("ArefRuqaa-Regular", size: 24, relativeTo: .title3))
                 .foregroundStyle(AyahGreen.green)
                 .lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.top, 6)                 // room for marks above the letters
             Text(leaf.t)      // as written: «فعل مضارع»، «اسم فاعل»، «مصدر»
-                .font(.custom("IBMPlexSansArabic-Medium", size: 11, relativeTo: .caption2))
+                .font(.custom("IBMPlexSansArabic-Medium", size: 11.5, relativeTo: .caption2))
                 .foregroundStyle(AyahGreen.grey)
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
@@ -233,7 +237,7 @@ struct MeaningsList: View {
                 ForEach(Array(entry.meanings.prefix(6).enumerated()), id: \.offset) { i, m in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("\(i + 1)").font(.caption.bold()).foregroundStyle(.secondary).monospacedDigit()
-                        (Text(m.w).font(.custom("ArefRuqaa-Bold", size: 19, relativeTo: .body)).foregroundColor(AyahGreen.green)
+                        (Text(m.w).font(.custom("ArefRuqaa-Regular", size: 22, relativeTo: .body)).foregroundColor(AyahGreen.green)
                          + Text(": ") + Text(m.m))
                             .font(.custom("IBMPlexSansArabic-Medium", size: 16, relativeTo: .body))
                             .multilineTextAlignment(.leading)
@@ -369,5 +373,99 @@ struct UsagePopover: View {
         .padding(16)
         .frame(width: 280, alignment: .leading)
         .environment(\.layoutDirection, .rightToLeft)
+    }
+}
+
+/// For a root whose entry has no words to hang as leaves: say so gently, then Ibn Manzur's own explanation.
+struct NoLeavesView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let entry: RootEntry
+    @State private var fall = false
+
+    var body: some View {
+        VStack(spacing: 14) {
+            // The root's letters, as on the tree
+            HStack(spacing: 6) {
+                ForEach(Array(entry.letters.enumerated()), id: \.offset) { _, letter in
+                    Text(letter)
+                        .font(.custom("ArefRuqaa-Bold", size: 22, relativeTo: .title2))
+                        .foregroundStyle(.white)
+                        .frame(width: 40, height: 40)
+                        .background(Color.brown.opacity(0.85), in: Circle())
+                }
+            }
+            .environment(\.layoutDirection, .rightToLeft)
+            // A single leaf drifts down and settles: there's no tree today.
+            Image(systemName: "leaf")
+                .font(.system(size: 30))
+                .foregroundStyle(AyahGreen.green)
+                .rotationEffect(.degrees(fall ? -18 : 24))
+                .offset(x: fall ? -10 : 14, y: fall ? 0 : -26)
+                .opacity(fall ? 1 : 0)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 1.8), value: fall)
+            Text(model.lang.isArabic ? "للأسف لا أوراق لهذه الكلمة، لكن إليك شرحها"
+                                     : "Unfortunately this word has no leaves, but here is its explanation")
+                .font(KFont.text(16, model.lang, bold: true))
+                .multilineTextAlignment(.center)
+                .opacity(fall ? 1 : 0)
+                .animation(.easeOut(duration: 0.8).delay(reduceMotion ? 0 : 1.2), value: fall)
+            if let gist = Lisan.shared.gist(day: entry.day) {
+                GistView(gist: gist)
+                    .opacity(fall ? 1 : 0)
+                    .animation(.easeOut(duration: 0.8).delay(reduceMotion ? 0 : 1.4), value: fall)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(model.lang.isArabic ? "شرح ابن منظور" : "Ibn Manzur's explanation")
+                    .font(KFont.title(18, model.lang))
+                Text(Lisan.shared.fullText(day: entry.day).replacingOccurrences(of: "|", with: "\n"))
+                    .font(.custom("IBMPlexSansArabic-Medium", size: 17, relativeTo: .body))
+                    .lineSpacing(6)
+                    .arabicBlock()
+                    .textSelection(.enabled)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(AyahGreen.leaf.opacity(0.6), in: RoundedRectangle(cornerRadius: 16))
+            .opacity(fall ? 1 : 0)
+            .animation(.easeOut(duration: 0.8).delay(reduceMotion ? 0 : 1.6), value: fall)
+        }
+        .frame(maxWidth: .infinity)
+        .onAppear { fall = true }
+    }
+}
+
+/// What the root means, simply: one or two sentences, then its main words with a plain meaning each.
+/// In English, each word also shows how to say it.
+struct GistView: View {
+    @Environment(AppModel.self) private var model
+    let gist: Gist
+
+    var body: some View {
+        let ar = model.lang.isArabic
+        VStack(alignment: .leading, spacing: 12) {
+            Text(ar ? "معناها" : "What it means").font(KFont.title(20, model.lang))
+            Text(ar ? gist.core_ar : gist.core_en)
+                .font(KFont.text(17, model.lang))
+                .lineSpacing(5)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(Array(gist.meanings.prefix(5).enumerated()), id: \.offset) { _, m in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(m.word)
+                        .font(.custom("ArefRuqaa-Regular", size: 24, relativeTo: .title3))
+                        .foregroundStyle(AyahGreen.green)
+                        .padding(.vertical, 2)
+                    VStack(alignment: .leading, spacing: 2) {
+                        if !ar { Text(m.translit).font(.subheadline.italic()).foregroundStyle(.secondary) }
+                        Text(ar ? m.ar : m.en).font(KFont.text(16, model.lang))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+            Text(ar ? "بتصرّف من لسان العرب لابن منظور" : "In our own words, from Lisan al-Arab by Ibn Manzur")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

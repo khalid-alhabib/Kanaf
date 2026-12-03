@@ -83,6 +83,7 @@ struct WordsPage: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { reader in
             ScrollView {
                 VStack(spacing: 16) {
                     if Learned.reviewDue {
@@ -120,6 +121,14 @@ struct WordsPage: View {
                 .padding(.bottom, 30)
                 .frame(maxWidth: 700)
                 .frame(maxWidth: .infinity)
+            }
+            #if DEBUG
+            .task {   // testing only: KANAF_SCROLL jumps to the explanation
+                if ProcessInfo.processInfo.environment["KANAF_SCROLL"] != nil {
+                    try? await Task.sleep(for: .seconds(2)); withAnimation { reader.scrollTo("meaning", anchor: .top) }
+                }
+            }
+            #endif
             }
             .navigationTitle(model.lang.isArabic ? "كلمات" : "Words")
             .toolbar {

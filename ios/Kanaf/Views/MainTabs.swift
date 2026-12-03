@@ -20,7 +20,6 @@ struct MainTabs: View {
                 .tabItem { Label(model.lang.isArabic ? "الإعدادات" : "Settings", systemImage: "gearshape") }.tag(4)
         }
         .modifier(AdaptiveTabs())
-        .fullScreenCover(isPresented: $model.showTour) { TourView() }
         #if DEBUG
         .overlay {   // every palm stage at once, for checking the drawing
             if ProcessInfo.processInfo.environment["KANAF_PALMS"] != nil {

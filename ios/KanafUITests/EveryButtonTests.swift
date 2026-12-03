@@ -161,7 +161,8 @@ final class EveryButtonTests: XCTestCase {
             for _ in 0..<3 where !(row.exists && row.isHittable) { app.swipeUp() }
             record(lang, "Settings", "Add a category", row.exists ? "ok" : "FAILED (not in list)")
             guard row.exists else { continue }
-            row.swipeLeft(); sleep(1)
+            if lang == "ar" { row.swipeRight() } else { row.swipeLeft() }   // Arabic mirrors the swipe
+            sleep(1)
             let del = app.buttons[lang == "ar" ? "حذف" : "Delete"]
             if del.waitForExistence(timeout: 3) { del.tap() }
             sleep(4)
@@ -223,5 +224,19 @@ final class EveryButtonTests: XCTestCase {
                !tour && onSettings ? "ok" : "FAILED (tour: \(tour), on Settings: \(onSettings))")
         app.buttons["Show the tour again"].tap()
         record("en", "Settings", "Show the tour again", app.buttons["Next"].waitForExistence(timeout: 5) ? "ok" : "FAILED")
+    }
+}
+
+extension EveryButtonTests {
+    func test8_ShowTourAgainEnglish() {
+        for round in 1...2 {
+            let app = launch("en", extra: ["KANAF_TAB": "4"])
+            let button = app.buttons["Show the tour again"]
+            XCTAssertTrue(button.waitForExistence(timeout: 20))
+            sleep(2); button.tap()
+            let opened = app.buttons["Next"].waitForExistence(timeout: 6)
+            record("en", "Settings", "Show the tour again (fresh launch \(round))", opened ? "ok" : "FAILED")
+            app.terminate()
+        }
     }
 }

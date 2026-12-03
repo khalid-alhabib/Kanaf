@@ -15,6 +15,20 @@ struct KanafApp: App {
                 .environment(\.layoutDirection, model.lang.isArabic ? .rightToLeft : .leftToRight)
                 .environment(\.locale, model.lang.locale)
                 .tint(Palette.ink)
+                // The tour is a layer above the app, outside the rebuild above: a language switch
+                // must neither show it nor stop it opening (a full-screen cover did both).
+                .overlay {
+                    if model.showTour && model.isSignedIn {
+                        TourView()
+                            .environment(model)
+                            .environment(\.layoutDirection, model.lang.isArabic ? .rightToLeft : .leftToRight)
+                            .environment(\.locale, model.lang.locale)
+                            .tint(Palette.ink)
+                            .background(Color(.systemBackground).ignoresSafeArea())
+                            .transition(.move(edge: .bottom))
+                    }
+                }
+                .animation(.easeInOut(duration: 0.35), value: model.showTour)
         }
     }
 }

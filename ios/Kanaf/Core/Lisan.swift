@@ -6,6 +6,15 @@ struct Leaf: Decodable, Hashable { let w: String; let t: String }          // wo
 struct Meaning: Decodable, Hashable { let w: String; let m: String }       // word, its meaning
 struct Example: Decodable, Hashable { let text: String; let kind: String; let by: String? }
 
+/// A plain explanation of the root, in our own words from Ibn Manzur's entry (scripts/explain_lisan.py),
+/// for readers who may not know Arabic.
+struct Gist: Decodable, Hashable {
+    struct Word: Decodable, Hashable { let word: String; let translit: String; let ar: String; let en: String }
+    let core_ar: String
+    let core_en: String
+    let meanings: [Word]
+}
+
 struct RootEntry: Identifiable, Hashable {
     let day: Int
     let root: String
@@ -33,6 +42,9 @@ final class Lisan {
 
     /// Day 0 was 3 December 2026 (كنف). One root a day, through the whole dictionary.
     static var todayIndex: Int {
+        #if DEBUG
+        if let day = Int(ProcessInfo.processInfo.environment["KANAF_DAY"] ?? "") { return day }   // testing only
+        #endif
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
         let start = calendar.date(from: DateComponents(year: 2026, month: 12, day: 3))!
@@ -46,6 +58,12 @@ final class Lisan {
     }
 
     var today: RootEntry? { entry(day: Self.todayIndex) }
+
+    /// The plain explanation, once scripts/explain_lisan.py has written it (nil before that).
+    func gist(day: Int) -> Gist? {
+        query("SELECT gist FROM roots WHERE day = ?", [String(day % max(count, 1))]) { Self.optionalString($0, 0) }
+            .first.flatMap { $0 }.flatMap { try? JSONDecoder().decode(Gist.self, from: Data($0.utf8)) }
+    }
 
     /// Ibn Manzur's full entry. Lines of poetry are separated by "|".
     func fullText(day: Int) -> String {

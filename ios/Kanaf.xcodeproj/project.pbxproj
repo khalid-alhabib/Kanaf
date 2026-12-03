@@ -19,6 +19,7 @@
 		308889746264A3F4C4905982 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6224D5416069D05BC5C02389 /* Theme.swift */; };
 		34DDD8A3120C7CE30632F8E3 /* Neighbourhood.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6284B98CF247E21CAFFDB9F4 /* Neighbourhood.swift */; };
 		3FF541F43B0565C2B17479AF /* KanafWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E7F42C38FAC555001312F84 /* KanafWidget.swift */; };
+		47034B74E8382ACF103D7CED /* ArefRuqaa-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8D125A098D19B28E86F1D803 /* ArefRuqaa-Regular.ttf */; };
 		49BDBFFA8B70E37C0C3C0D66 /* WidgetShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF87AF5CC108678066FEEE96 /* WidgetShare.swift */; };
 		4A7A5AE261CED211FDEC420D /* Palm.swift in Sources */ = {isa = PBXBuildFile; fileRef = B085C0DCC819CC65CF5D6785 /* Palm.swift */; };
 		544CEB802D24FC7257AEBF1E /* KanafWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FB62339A1C5569DFD9E43635 /* KanafWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -113,6 +114,7 @@
 		8256495B5725CA68B940722A /* Confetti.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Confetti.swift; sourceTree = "<group>"; };
 		86BB3FAEC6B178390F46E8E2 /* LogSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogSheet.swift; sourceTree = "<group>"; };
 		8A1661FBF32761EEBD2FA83C /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
+		8D125A098D19B28E86F1D803 /* ArefRuqaa-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "ArefRuqaa-Regular.ttf"; sourceTree = "<group>"; };
 		9470DCB06C479A29FAF7979F /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
 		949E255DC84B8D22A3CAEF22 /* WordsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordsCard.swift; sourceTree = "<group>"; };
 		954A770B03E1EED8CE7BF27D /* Touches.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Touches.swift; sourceTree = "<group>"; };
@@ -146,6 +148,7 @@
 			isa = PBXGroup;
 			children = (
 				CE24A652E8609C7A14CEB0D6 /* ArefRuqaa-Bold.ttf */,
+				8D125A098D19B28E86F1D803 /* ArefRuqaa-Regular.ttf */,
 				1F30C92E8D89AA382ABB627C /* BarlowCondensed-ExtraBold.ttf */,
 				9C52C47ED7F88D3C2E239AFB /* IBMPlexSansArabic-Medium.ttf */,
 				11A5B19C74D2F7B940713FAC /* IBMPlexSansArabic-SemiBold.ttf */,
@@ -370,6 +373,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				91388A2A0989F6E3AD6B2A7B /* ArefRuqaa-Bold.ttf in Resources */,
+				47034B74E8382ACF103D7CED /* ArefRuqaa-Regular.ttf in Resources */,
 				B5C173B1B8223A82EF8B6ABC /* Assets.xcassets in Resources */,
 				E8C14C9BBCF113F4FB883A2C /* BarlowCondensed-ExtraBold.ttf in Resources */,
 				238AD003899F6B37627DCF47 /* IBMPlexSansArabic-Medium.ttf in Resources */,
