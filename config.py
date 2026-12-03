@@ -8,7 +8,7 @@ Locally, the defaults below are used.
 import os
 
 # The two players. The first is the left (mint) side, the second the right (peach) side.
-PLAYERS = ["Khalid", "Friend"]
+PLAYERS = ["Khalid", "Bader"]
 
 # The habits you can log. Add, remove or rename freely.
 HABITS = [
