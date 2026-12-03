@@ -46,6 +46,9 @@ enum Sayings {
 
     /// The well-known wording «من ترك شيئًا لله عوّضه الله خيرًا منه» is not proven as the Prophet's words;
     /// this is the authentic one, with the same meaning.
+    /// Shown when you add a habit to build: keep it small enough to keep.
+    static let lasting = Saying(text: "قال رسول الله ﷺ: «أحبُّ الأعمالِ إلى الله أدومُها وإن قلّ»", source: "متفق عليه")
+
     static let leaving = Saying(
         text: "قال رسول الله ﷺ: «إنك لن تدع شيئًا لله عز وجل إلا بدّلك الله به ما هو خير لك منه»",
         source: "رواه أحمد، وإسناده صحيح")

@@ -294,6 +294,29 @@ struct AddHabitSheet: View {
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: isPrivate) { _, quit in emoji = quit ? "🌱" : "⭐️" }
+
+                if !isPrivate {
+                    // Make it realistic: a goal small enough to keep every day.
+                    Section {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(Sayings.lasting.text)
+                                .font(.custom("IBMPlexSansArabic-Medium", size: 16, relativeTo: .body))
+                                .foregroundStyle(AyahGreen.green)
+                                .environment(\.layoutDirection, .rightToLeft)
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                                .multilineTextAlignment(.trailing)
+                            Text("— " + Sayings.lasting.source)
+                                .font(.caption).foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                            Label(model.lang.isArabic ? "اجعلها صغيرة تقدر عليها كل يوم، حتى في أتعب أيامك: صفحة لا جزء، ودقيقتان لا ساعة."
+                                                      : "Make it small enough to do every day, even on your hardest day: a page, not a chapter; two minutes, not an hour.",
+                                  systemImage: "lightbulb")
+                                .font(KFont.text(15, model.lang))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
             }
             .navigationTitle(model.lang.isArabic ? "فئة جديدة" : "New category")
             .navigationBarTitleDisplayMode(.inline)
@@ -310,7 +333,7 @@ struct AddHabitSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.large])
     }
 }
 
