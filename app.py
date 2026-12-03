@@ -12,7 +12,7 @@ import webauthn
 from flask import (Flask, Response, abort, flash, jsonify, redirect, render_template,
                    request, session, url_for)
 from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
-from webauthn.helpers.structs import (AuthenticatorSelectionCriteria, PublicKeyCredentialDescriptor,
+from webauthn.helpers.structs import (AuthenticatorSelectionCriteria,
                                       ResidentKeyRequirement, UserVerificationRequirement)
 
 import clock
@@ -86,7 +86,9 @@ def sign_in_as(player):
 def login():
     if not SIGN_IN_ENABLED:
         return redirect(url_for("home"))
-    return render_template("login.html", players=config.PLAYERS)
+    # Only offer set-up to players who don't have their passkey yet. Once both do, it's gone.
+    taken = database.players_with_passkeys()
+    return render_template("login.html", players=[p for p in config.PLAYERS if p not in taken])
 
 
 @app.route("/logout")
@@ -105,6 +107,8 @@ def passkey_register_options():
         return jsonify(error="Pick your name first."), 400
     if not hmac.compare_digest(typed.encode(), config.SETUP_CODE.encode()):  # safe string compare
         return jsonify(error="That setup code isn't right."), 403
+    if player in database.players_with_passkeys():
+        return jsonify(error=f"{player} is already set up. Each player gets one passkey, for good."), 403
 
     rp_id, _ = relying_party()
     options = webauthn.generate_registration_options(
@@ -116,8 +120,6 @@ def passkey_register_options():
             resident_key=ResidentKeyRequirement.REQUIRED,  # lets you sign in without typing a name
             user_verification=UserVerificationRequirement.PREFERRED,
         ),
-        exclude_credentials=[PublicKeyCredentialDescriptor(id=base64url_to_bytes(cid))
-                             for cid in database.get_passkey_ids(player)],
     )
     session["register"] = {"player": player, "challenge": bytes_to_base64url(options.challenge)}
     return Response(webauthn.options_to_json(options), mimetype="application/json")
@@ -141,8 +143,10 @@ def passkey_register_verify():
         app.logger.warning("Passkey registration failed: %s", error)
         return jsonify(error="That passkey couldn't be saved. Try again."), 400
 
-    database.add_passkey(bytes_to_base64url(verified.credential_id), pending["player"],
-                         verified.credential_public_key, verified.sign_count)
+    saved = database.add_passkey(bytes_to_base64url(verified.credential_id), pending["player"],
+                                 verified.credential_public_key, verified.sign_count)
+    if not saved:
+        return jsonify(error=f"{pending['player']} is already set up. Each player gets one passkey, for good."), 403
     sign_in_as(pending["player"])
     return jsonify(ok=True)
 

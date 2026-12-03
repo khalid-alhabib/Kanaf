@@ -25,9 +25,10 @@
       <button type="button" id="sign-in" class="big-button">Sign in with passkey</button>
     </div>
 
-    <!-- First time on this device: create a passkey for yourself -->
+    <!-- First time: create your passkey. Disappears once both players have one. -->
+    {% if players %}
     <details class="setup">
-      <summary>First time on this device? Set up your passkey</summary>
+      <summary>First time? Set up your passkey (one per person, for good)</summary>
       <form id="setup" class="login-form side-1">
         <fieldset class="habits">
           <legend>Who are you?</legend>
@@ -45,6 +46,7 @@
         <button type="submit" class="big-button">Create passkey</button>
       </form>
     </details>
+    {% endif %}
   </main>
 
   <script src="{{ url_for('static', filename='js/passkey.js') }}"></script>

@@ -60,7 +60,7 @@ document.getElementById("sign-in").addEventListener("click", async () => {
 });
 
 // ---------- Create a passkey on this device ----------
-document.getElementById("setup").addEventListener("submit", async (event) => {
+document.getElementById("setup")?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = new FormData(event.target);
   try {
@@ -87,7 +87,7 @@ document.getElementById("setup").addEventListener("submit", async (event) => {
     });
     location.href = "/";
   } catch (error) {
-    if (error.name === "InvalidStateError") return show("This device already has a passkey for you. Use Sign in above.");
+    if (error.name === "InvalidStateError") return show("This device already has a Kanaf passkey. Delete it in your phone's Passwords settings, then try again.");
     if (error.name === "NotAllowedError") return show("Passkey setup was cancelled. Try again.");
     show(error.message);
   }

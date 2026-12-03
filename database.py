@@ -88,17 +88,34 @@ def init_db():
                 created_at     TEXT NOT NULL
             )
         """)
+        # One passkey per player, ever. The database itself refuses a second one,
+        # so even two sign-ups at the same moment can't sneak past the check in app.py.
+        run(conn, "CREATE UNIQUE INDEX IF NOT EXISTS passkeys_one_per_player ON passkeys (player)")
 
 
 # ---------- Passkeys ----------
 
 def add_passkey(credential_id, player, public_key, sign_count):
+    """Save a player's passkey. Returns False if that player already has one."""
     created_at = clock.now().isoformat(timespec="seconds")
+    try:
+        with connect() as conn:
+            run(conn, """
+                INSERT INTO passkeys (credential_id, player, public_key, sign_count, created_at)
+                VALUES (?, ?, ?, ?, ?)
+            """, (credential_id, player, public_key, sign_count, created_at))
+    except Exception as error:
+        if "unique" in str(error).lower():  # the one-per-player rule kicked in
+            return False
+        raise
+    return True
+
+
+def players_with_passkeys():
+    """The players who have already set up their passkey."""
     with connect() as conn:
-        run(conn, """
-            INSERT INTO passkeys (credential_id, player, public_key, sign_count, created_at)
-            VALUES (?, ?, ?, ?, ?)
-        """, (credential_id, player, public_key, sign_count, created_at))
+        rows = run(conn, "SELECT player FROM passkeys").fetchall()
+    return {row["player"] for row in rows}
 
 
 def get_passkey(credential_id):
@@ -109,13 +126,6 @@ def get_passkey(credential_id):
     if not row:
         return None
     return {"player": row["player"], "public_key": bytes(row["public_key"]), "sign_count": row["sign_count"]}
-
-
-def get_passkey_ids(player):
-    """The credential ids a player already has, so a device isn't registered twice."""
-    with connect() as conn:
-        rows = run(conn, "SELECT credential_id FROM passkeys WHERE player = ?", (player,)).fetchall()
-    return [row["credential_id"] for row in rows]
 
 
 def update_sign_count(credential_id, sign_count):
