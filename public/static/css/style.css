@@ -430,3 +430,8 @@ textarea { width: 100%; }
 .chart-box, .heatmaps, .heatmap { direction: ltr; }
 html[data-theme="light"] { color-scheme: light; }
 html[data-theme="dark"] { color-scheme: dark; }
+
+/* The ضد bar: whoever is ahead glows in their own colour. */
+.scoreboard .score.ahead { text-shadow: 0 0 10px currentColor, 0 0 22px currentColor; animation: score-glow 2.4s ease-in-out infinite; }
+@keyframes score-glow { 50% { text-shadow: 0 0 4px currentColor, 0 0 12px currentColor; } }
+@media (prefers-reduced-motion: reduce) { .scoreboard .score.ahead { animation: none; } }

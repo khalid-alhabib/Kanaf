@@ -72,9 +72,10 @@
       {% endif %}
       {% if players | length > 1 %}
       <div class="scoreboard" aria-label="{{ t('score_caption') }}">
-        <span class="score score-0">{{ players[0].wins }}</span>
+        {% set w1 = players[1].wins if players|length > 1 else 0 %}
+        <span class="score score-0{% if players[0].wins > w1 %} ahead{% endif %}">{{ players[0].wins }}</span>
         <span class="score-sep">{{ t('versus') }}</span>
-        <span class="score score-1">{% if players|length > 1 %}{{ players[1].wins }}{% else %}0{% endif %}</span>
+        <span class="score score-1{% if w1 > players[0].wins %} ahead{% endif %}">{% if players|length > 1 %}{{ players[1].wins }}{% else %}0{% endif %}</span>
         <span class="score-caption">{{ t('score_caption') }}</span>
         {% if first_today %}<span class="score-caption">{{ t('first_today', name=player_label(first_today)) }}</span>{% endif %}
       </div>

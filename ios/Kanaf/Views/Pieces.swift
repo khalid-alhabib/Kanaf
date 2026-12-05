@@ -6,6 +6,8 @@ struct Scoreboard: View {
     @Environment(AppModel.self) private var model
     let score: [Int]
     var first: String? = nil     // who logged first today: the day's race
+    @State private var glow = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Whoever logged first today, from the feed (newest first, so the last of today's logs).
     static func firstToday(_ home: HomeState) -> String? {
@@ -34,7 +36,13 @@ struct Scoreboard: View {
 
     private func side(_ i: Int) -> some View {
         let n = i == 0 ? (score.first ?? 0) : (score.last ?? 0)
-        return Text("\(n)").foregroundStyle(Colorway.of(index: i).soft)
+        let ahead = n > (i == 0 ? (score.last ?? 0) : (score.first ?? 0))
+        let color = Colorway.of(index: i).soft
+        // Whoever is ahead glows in their own colour, breathing gently.
+        return Text("\(n)").foregroundStyle(color)
+            .shadow(color: ahead ? color.opacity(glow ? 0.95 : 0.55) : .clear, radius: ahead ? (glow ? 14 : 8) : 0)
+            .shadow(color: ahead ? color.opacity(0.5) : .clear, radius: ahead ? 4 : 0)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: glow)
             .contentTransition(.numericText(value: Double(n)))
             .animation(.spring(response: 0.5, dampingFraction: 0.7), value: n)
     }
@@ -67,6 +75,7 @@ struct Scoreboard: View {
         .padding(.vertical, 10)
         .background(Palette.inverse)
         .accessibilityElement(children: .combine)
+        .onAppear { glow = true }
     }
 }
 
