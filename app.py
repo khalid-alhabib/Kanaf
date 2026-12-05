@@ -367,7 +367,6 @@ def home():
     return render_template(
         "index.html",
         players=summaries(people, logs),
-        first_today=stats.first_wins(logs, people)[1],
         habits=public_habits(),
         habit_emoji=habit_emoji(people),
         score=stats.week_score(logs, people),
