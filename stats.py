@@ -91,6 +91,19 @@ def player_summary(player, logs, partner=None):
     }
 
 
+def first_wins(logs, players):
+    """The race to log first: for each day, whoever of the pair logged earliest wins it.
+    Returns ({player: days won}, today's winner or None). The logs are one group's, so each pair has its own race."""
+    first = {}
+    for log in sorted(logs, key=lambda l: (l["created_at"], l["id"])):
+        if log["player"] in players:
+            first.setdefault(log_date(log), log["player"])
+    wins = {p: 0 for p in players}
+    for winner in first.values():
+        wins[winner] += 1
+    return wins, first.get(clock.today())
+
+
 def week_score(logs, players):
     """Days active since Monday, per player — the scoreboard in the middle."""
     today = clock.today()

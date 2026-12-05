@@ -122,8 +122,10 @@ def circle():
 
 
 def summaries(people, logs):
-    """Each person's side of the page. Streaks are per group: each one counts days you both logged."""
-    return [stats.player_summary(p, logs, next((q for q in people if q != p), None)) for p in people]
+    """Each person's side of the page. Streaks are per group: each one counts days you both logged.
+    wins: days this person logged first in this group, the score on the «ضد» bar."""
+    wins, _ = stats.first_wins(logs, people)
+    return [dict(stats.player_summary(p, logs, next((q for q in people if q != p), None)), wins=wins[p]) for p in people]
 
 
 def habit_emoji(people=None):
@@ -365,6 +367,7 @@ def home():
     return render_template(
         "index.html",
         players=summaries(people, logs),
+        first_today=stats.first_wins(logs, people)[1],
         habits=public_habits(),
         habit_emoji=habit_emoji(people),
         score=stats.week_score(logs, people),
@@ -596,6 +599,7 @@ def app_state():
         groups=[{"id": p["id"], "name": i18n.display_name(p["id"])} for p in my_partners()],
         group=people[1] if len(people) > 1 else None,
         max_groups=database.MAX_PAIRS,
+        first_today=stats.first_wins(logs, people)[1],     # who logged first today in this group
     )
 
 

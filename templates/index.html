@@ -71,11 +71,12 @@
       </nav>
       {% endif %}
       {% if players | length > 1 %}
-      <div class="scoreboard" aria-label="Days active this week">
-        <span class="score score-0">{{ score[0] }}</span>
-        <span class="score-sep">:</span>
-        <span class="score score-1">{{ score[1] }}</span>
+      <div class="scoreboard" aria-label="{{ t('score_caption') }}">
+        <span class="score score-0">{% if players[0].wins > (players[1].wins if players|length > 1 else 0) %}👑 {% endif %}{{ players[0].wins }}</span>
+        <span class="score-sep">{{ t('versus') }}</span>
+        <span class="score score-1">{% if players|length > 1 %}{% if players[1].wins > players[0].wins %}👑 {% endif %}{{ players[1].wins }}{% else %}0{% endif %}</span>
         <span class="score-caption">{{ t('score_caption') }}</span>
+        {% if first_today %}<span class="score-caption">{{ t('first_today', name=player_label(first_today)) }}</span>{% endif %}
       </div>
       {% else %}
       <p class="empty"><a href="{{ url_for('settings_page') }}">{{ t('no_partner_yet') }}</a></p>

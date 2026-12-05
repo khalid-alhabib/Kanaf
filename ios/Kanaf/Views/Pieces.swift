@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The dark badge at the top: a race between your two streaks. Each person's streak is their own,
-/// so the numbers differ; a crown marks whoever is ahead.
+/// The dark badge at the top: the race to log first. Each side is the days that person logged first
+/// with this جار (each group has its own race); a crown marks whoever is ahead.
 struct Scoreboard: View {
     @Environment(AppModel.self) private var model
     let score: [Int]

@@ -13,10 +13,11 @@ struct HomeState: Decodable {
     let groups: [Group]          // your جيران, up to 3: each is its own group of two
     let group: String?           // the one you're looking at
     let maxGroups: Int
+    let firstToday: String?      // who logged first today in this group (the server knows every log, not just 30)
 
     struct Group: Decodable, Hashable, Identifiable { let id: String; let name: String }
 
-    enum CodingKeys: String, CodingKey { case me, players, score, habits, feed, nudges, review, names, groups, group, maxGroups }
+    enum CodingKeys: String, CodingKey { case me, players, score, habits, feed, nudges, review, names, groups, group, maxGroups, firstToday }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -31,6 +32,7 @@ struct HomeState: Decodable {
         groups = try c.decodeIfPresent([Group].self, forKey: .groups) ?? []
         group = try c.decodeIfPresent(String.self, forKey: .group)
         maxGroups = try c.decodeIfPresent(Int.self, forKey: .maxGroups) ?? 3
+        firstToday = try c.decodeIfPresent(String.self, forKey: .firstToday)
     }
 }
 
@@ -70,6 +72,7 @@ struct PlayerSummary: Decodable, Identifiable {
     var justFrozen: Bool? = nil   // a freeze saved the streak in the last two days
     var missedOne: Bool? = nil    // missed yesterday, not written yet today: don't let it become two
     var waiting: Bool? = nil      // logged today; the day counts once their جار logs too
+    var wins: Int? = nil          // days they logged first with this جار: their score in the race
     var id: String { name }
 }
 
