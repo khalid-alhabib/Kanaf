@@ -5,17 +5,13 @@ import SwiftUI
 struct MainTabs: View {
     @Environment(AppModel.self) private var model
 
-    /// The Numbers chart, mirrored so its line rises from right to left, in every language.
-    /// Drawn flipped into a new picture: the tab bar ignores SwiftUI's flip on its icons.
+    /// The Numbers chart reads left to right in every language, like the charts inside it.
+    /// Drawn into a fixed picture, so Arabic's right-to-left layout never mirrors it.
     private static let numbersIcon: UIImage = {
         let config = UIImage.SymbolConfiguration(textStyle: .body, scale: .large)
         guard let symbol = UIImage(systemName: "chart.xyaxis.line", withConfiguration: config) else { return UIImage() }
-        let flipped = UIGraphicsImageRenderer(size: symbol.size).image { ctx in
-            ctx.cgContext.translateBy(x: symbol.size.width, y: 0)
-            ctx.cgContext.scaleBy(x: -1, y: 1)
-            symbol.draw(at: .zero)
-        }
-        return flipped.withRenderingMode(.alwaysTemplate)
+        let fixed = UIGraphicsImageRenderer(size: symbol.size).image { _ in symbol.draw(at: .zero) }
+        return fixed.withRenderingMode(.alwaysTemplate)
     }()
 
     var body: some View {
