@@ -5,23 +5,8 @@ import SwiftUI
 struct Scoreboard: View {
     @Environment(AppModel.self) private var model
     let score: [Int]
-    var first: String? = nil     // who logged first today: the day's race
     @State private var glow = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    /// Whoever logged first today, from the feed (newest first, so the last of today's logs).
-    static func firstToday(_ home: HomeState) -> String? {
-        let f = DateFormatter()
-        f.calendar = Calendar(identifier: .gregorian)
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = Config.timeZone
-        f.dateFormat = "yyyy-MM-dd"
-        let today = f.string(from: Date())
-        // Each log belongs to one group, so this feed is this pair's alone: the first to log wins the day,
-        // and stays the winner all day. A win in one group never shows in another.
-        guard home.players.count > 1 else { return nil }
-        return home.feed.last { $0.createdAt.hasPrefix(today) }?.player
-    }
 
     /// Days each player logged first, from the server; if the server doesn't send them yet,
     /// counted here from this pair's feed (oldest log of each day wins it).
@@ -64,12 +49,6 @@ struct Scoreboard: View {
             Text(model.t("score_caption"))
                 .font(model.lang.isArabic ? .custom("ArefRuqaa-Bold", size: 14) : .system(size: 12))
                 .foregroundStyle(.white.opacity(0.75))
-            if let first {
-                Text(model.t("first_today", Strings.player(first, model.lang)))
-                    .font(KFont.text(13, model.lang, bold: true))
-                    .foregroundStyle(.yellow)
-                    .padding(.top, 2)
-            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
