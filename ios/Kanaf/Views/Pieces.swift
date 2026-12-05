@@ -231,7 +231,7 @@ enum Dates {
         return f.string(from: date)
     }
 
-    static func longToday(_ lang: Lang) -> String { format(Date(), "EEEEMMMMd", lang) }
+    static func longToday(_ lang: Lang) -> String { format(Date(), "EEEEMMMMd", lang, in: .current) }   // your own today
 
     /// "Today, 14:05" / "Yesterday, 22:40" / "Mon Nov 30, 09:15", like the website.
     /// Logs are saved in Kanaf's timezone, but shown in this phone's own timezone, so a friend's log

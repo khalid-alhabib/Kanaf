@@ -12,7 +12,8 @@ ONE_DAY = timedelta(days=1)
 
 
 def log_date(log):
-    return datetime.fromisoformat(log["created_at"]).date()
+    """The day a log belongs to, on its writer's own clock (where they live)."""
+    return clock.local(log["created_at"], log["player"]).date()
 
 
 def active_days(player, logs):
@@ -34,7 +35,7 @@ def streak_walk(player, logs, today=None, partner=None):
     Today doesn't count as missed until it's over.
     Returns (streak, best, freezes left, days that were frozen).
     """
-    today = today or clock.today()
+    today = today or clock.today(player)
     days = active_days(player, logs)
     if not days:
         return 0, 0, 0, []
@@ -72,51 +73,61 @@ def best_streak(player, logs, partner=None):
 def player_summary(player, logs, partner=None):
     """Everything the player's side of the page needs. `partner`: the جار of this group."""
     streak, best, freezes, frozen = streak_walk(player, logs, partner=partner)
+    today = clock.today(player)          # their own today, where they live
     return {
         "name": player,
         "streak": streak,
         "best": best,
         "freezes": freezes,
         # missed exactly one day (yesterday) and not written yet today: don't let it become two
-        "missed_one": (clock.today() not in active_days(player, logs)
-                       and clock.today() - ONE_DAY not in active_days(player, logs)
-                       and clock.today() - 2 * ONE_DAY in active_days(player, logs)),
+        "missed_one": (today not in active_days(player, logs)
+                       and today - ONE_DAY not in active_days(player, logs)
+                       and today - 2 * ONE_DAY in active_days(player, logs)),
         # a freeze saved your streak yesterday or the day before: say so
-        "just_frozen": bool(frozen) and frozen[-1] >= clock.today() - 2 * ONE_DAY,
-        "done_today": clock.today() in active_days(player, logs),
+        "just_frozen": bool(frozen) and frozen[-1] >= today - 2 * ONE_DAY,
+        "done_today": today in active_days(player, logs),
         # you've logged today, your جار hasn't yet: the day will count once they do
-        "waiting": bool(partner) and clock.today() in active_days(player, logs)
-                   and clock.today() not in active_days(partner, logs),
+        "waiting": bool(partner) and today in active_days(player, logs)
+                   and today not in active_days(partner, logs),
         "total": sum(1 for log in logs if log["player"] == player),
     }
 
 
-def first_wins(logs, players):
-    """The race to log first: for each day, whoever of the pair logged earliest wins it.
+def first_wins(logs, players, today=None):
+    """The race to log first: for each day, whoever of the pair logged earliest *on their own clock* wins it
+    (7:10 in Riyadh beats 8:00 in New York), so living further east is no head start. A tie on the clock
+    goes to whoever logged first in real time. Each person's day is their own date, where they live.
     Returns ({player: days won}, today's winner or None). The logs are one group's, so each pair has its own race."""
-    first = {}
-    for log in sorted(logs, key=lambda l: (l["created_at"], l["id"])):
+    earliest = {}    # (day, player) -> (local time of day, real moment) of their first log that day
+    for log in logs:
         if log["player"] in players:
-            first.setdefault(log_date(log), log["player"])
+            moment = clock.local(log["created_at"], log["player"])
+            key, value = (moment.date(), log["player"]), (moment.time(), log["created_at"], log["id"])
+            earliest[key] = min(earliest.get(key, value), value)
+    first = {}
+    for (day, player), value in earliest.items():
+        if day not in first or value < first[day][1]:
+            first[day] = (player, value)
     wins = {p: 0 for p in players}
-    for winner in first.values():
+    for winner, _ in first.values():
         wins[winner] += 1
-    return wins, first.get(clock.today())
+    today = today or clock.today(players[0] if players else None)
+    return wins, first[today][0] if today in first else None
 
 
 def week_score(logs, players):
-    """Days active since Monday, per player — the scoreboard in the middle."""
-    today = clock.today()
-    monday = today - timedelta(days=today.weekday())
-    return [
-        sum(1 for d in active_days(p, logs) if monday <= d <= today)
-        for p in players
-    ]
+    """Days active since Monday, per player, each on their own calendar."""
+    def days(p):
+        today = clock.today(p)
+        monday = today - timedelta(days=today.weekday())
+        return sum(1 for d in active_days(p, logs) if monday <= d <= today)
+    return [days(p) for p in players]
 
 
 def chart_data(logs, players, habit_names, days=30, weeks=12):
-    """All the numbers the charts need, sent to the browser as JSON."""
-    today = clock.today()
+    """All the numbers the charts need, sent to the browser as JSON.
+    The days are the viewer's (the first player); each log falls on its writer's own date."""
+    today = clock.today(players[0] if players else None)
 
     # 1. Race chart: running total of logs per player over the last `days` days.
     window = [today - timedelta(days=i) for i in range(days - 1, -1, -1)]
@@ -165,7 +176,7 @@ def two_week_review(logs, players, paired_at=None, today=None):
     Shown for the first 2 days after each period ends."""
     if len(players) < 2:
         return None
-    today = today or clock.today()
+    today = today or clock.today(players[0])      # the viewer's today
     review_start = datetime.fromisoformat(paired_at).date() if paired_at else REVIEW_START
     passed = (today - review_start).days
     if passed < REVIEW_DAYS:
@@ -193,7 +204,7 @@ def my_two_weeks(logs, player, today=None):
     """Your own last finished two weeks, every group together, with no one to compare against.
     Each habit you logged and how many times. None until the first two weeks are over.
     `logs` are yours from all your groups; one log written «for all your جيران» is counted once."""
-    today = today or clock.today()
+    today = today or clock.today(player)
     passed = (today - REVIEW_START).days
     if passed < REVIEW_DAYS:
         return None

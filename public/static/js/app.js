@@ -3,6 +3,16 @@
 
 // Read colors from the CSS variables in style.css, so colors live in one place.
 // Phrases and names in this device's language (English or Arabic), from the page.
+// Where this browser is, so the server ends your day at your own midnight. A new timezone reloads once
+// (only if the cookie was really saved, so blocked cookies can't loop).
+(() => {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const saved = (document.cookie.match(/(?:^|; )tz=([^;]*)/) || [])[1];
+  if (!zone || decodeURIComponent(saved || "") === zone) return;
+  document.cookie = `tz=${encodeURIComponent(zone)}; path=/; max-age=31536000; SameSite=Lax; Secure`;
+  if ((document.cookie.match(/(?:^|; )tz=([^;]*)/) || [])[1]) location.reload();
+})();
+
 const I18N = JSON.parse(document.getElementById("i18n").textContent);
 const T = I18N.text;
 let NAMES = {};                                     // filled from /api/stats: each id's name

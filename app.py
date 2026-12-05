@@ -192,6 +192,16 @@ def require_sign_in():
 
 
 @app.before_request
+def remember_timezone():
+    """Keep where each person lives, so their day ends at their own midnight.
+    The app sends its phone's timezone in X-Kanaf-TZ; the website's page puts the browser's in a cookie."""
+    clock.forget()                   # read timezones afresh: another server may have saved a change
+    player = getattr(g, "api_player", None) or session.get("player")
+    if player and database.get_user(player):
+        clock.remember(player, request.headers.get("X-Kanaf-TZ") or request.cookies.get("tz"))
+
+
+@app.before_request
 def remember_language():
     """Keep each person's language, so the notifications they get are in it. Writes only on a change."""
     player = getattr(g, "api_player", None) or session.get("player")
@@ -374,7 +384,7 @@ def home():
         private_habits=private_pairs(people),
         groups=[{"id": p["id"], "name": i18n.display_name(p["id"])} for p in my_partners()],
         group_id=people[1] if len(people) > 1 else None,
-        today=clock.today(),
+        today=clock.today(current_player()),   # the date heading: their own today
         me=current_player(),
         nudges=nudges,
     )
@@ -1106,10 +1116,10 @@ def language_helpers():
 
 @app.template_filter("when")
 def when(iso_text):
-    """Turn '2026-12-03T14:05:00' into 'Today, 14:05' for the proof wall."""
-    from datetime import datetime
-    moment = datetime.fromisoformat(iso_text)
-    day, today = moment.date(), clock.today()
+    """Turn '2026-12-03T14:05:00' into 'Today, 14:05' for the proof wall, on the viewer's own clock."""
+    viewer = current_player()
+    moment = clock.local(iso_text, viewer) if viewer else datetime.fromisoformat(iso_text)
+    day, today = moment.date(), clock.today(viewer)
     if day == today:
         label = i18n.t("today")
     elif day == today - timedelta(days=1):

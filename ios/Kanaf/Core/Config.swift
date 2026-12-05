@@ -16,6 +16,7 @@ enum Config {
     /// The app's own link scheme: the sign-in sheet hands the one-time code back through kanaf://
     static let callbackScheme = "kanaf"
 
-    /// "Today" follows the same timezone as the server, so streaks match the website.
+    /// The timezone the server saves times in. Each person's day follows their own phone's timezone
+    /// (sent with every request); this is only for reading saved times correctly.
     static let timeZone = TimeZone(identifier: "America/New_York")!
 }

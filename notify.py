@@ -37,9 +37,15 @@ def send(title, message, tags=None):
 
 def check_for_slackers(ignore_hour=False):
     """Call out anyone who hasn't logged today. At most once per day.
+    Judged on the reference timezone's day for everyone (the reminder runs once a day).
 
     Returns the list of players who got called out.
     """
+    with clock.reference_only():
+        return _check_for_slackers(ignore_hour)
+
+
+def _check_for_slackers(ignore_hour):
     today = clock.today().isoformat()
     if not ignore_hour and clock.now().hour < config.REMINDER_HOUR:
         return []
