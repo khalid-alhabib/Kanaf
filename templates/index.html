@@ -94,6 +94,8 @@
           <li class="status {{ 'done' if p.done_today else 'todo' }}">
             {{ t('done_today') if p.done_today else t('not_logged') }}
           </li>
+          {% if p.waiting %}{% set other = players[1 - loop.index0] if players|length > 1 else none %}
+          {% if other %}<li class="status">{{ t('waiting', name=player_label(other.name)) }}</li>{% endif %}{% endif %}
         </ul>
 
         {% if me and me != p.name %}

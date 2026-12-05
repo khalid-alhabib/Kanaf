@@ -69,6 +69,7 @@ struct PlayerSummary: Decodable, Identifiable {
     var freezes: Int? = nil       // streak freezes held (one per 7 days in a row, at most 2)
     var justFrozen: Bool? = nil   // a freeze saved the streak in the last two days
     var missedOne: Bool? = nil    // missed yesterday, not written yet today: don't let it become two
+    var waiting: Bool? = nil      // logged today; the day counts once their جار logs too
     var id: String { name }
 }
 

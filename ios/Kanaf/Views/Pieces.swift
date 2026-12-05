@@ -67,6 +67,15 @@ struct PlayerCard: View {
             }
             .font(KFont.text(14, model.lang))
 
+            // The streak grows only on days you both logged: say who the day is waiting on.
+            if player.waiting == true,
+               let other = model.home?.players.first(where: { $0.name != player.name }) {
+                Label(model.t("waiting", Strings.player(other.name, model.lang)), systemImage: "hourglass")
+                    .font(KFont.text(14, model.lang, bold: true))
+                    .foregroundStyle(colorway.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             if isMe, player.missedOne == true {
                 // "Never miss twice": James Clear's idea, in our own words, credited.
                 VStack(alignment: .leading, spacing: 2) {

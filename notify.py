@@ -52,7 +52,8 @@ def check_for_slackers(ignore_hour=False):
     for player in config.PLAYERS:
         if not database.get_user(player):
             continue
-        summary = stats.player_summary(player, logs)
+        partner = next((q for q in config.PLAYERS if q != player), None)   # the first pair: each other
+        summary = stats.player_summary(player, logs, partner)
         if summary["done_today"]:
             continue
         code = i18n.player_lang(player)          # written in the language this person uses

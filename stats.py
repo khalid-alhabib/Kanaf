@@ -24,10 +24,12 @@ FREEZE_EVERY = 7    # every 7 days logged in a row earns a streak freeze
 FREEZE_MAX = 2      # and you can hold at most 2
 
 
-def streak_walk(player, logs, today=None):
+def streak_walk(player, logs, today=None, partner=None):
     """Walk through every day from your first log, applying streak freezes.
 
-    A missed day uses a freeze, if you have one, and the streak survives (the frozen day
+    Your streak is yours, and it's kept per جار: a day adds to it only once you *and* your
+    جار have both logged. If you logged and they didn't, the day is held: no step up, no break.
+    A day you missed uses a freeze, if you have one, and the streak survives (the frozen day
     doesn't add to it). Freezes come from the logs alone, so nothing extra is stored.
     Today doesn't count as missed until it's over.
     Returns (streak, best, freezes left, days that were frozen).
@@ -36,10 +38,13 @@ def streak_walk(player, logs, today=None):
     days = active_days(player, logs)
     if not days:
         return 0, 0, 0, []
+    together = days & active_days(partner, logs) if partner else days
     end = today if today in days else today - ONE_DAY
     day, streak, best, freezes, toward, frozen = min(days), 0, 0, 0, 0, []
     while day <= end:
-        if day in days:
+        if day in days and day not in together:
+            pass                    # you did your part; waiting on your جار
+        elif day in days:
             streak += 1
             toward += 1
             if toward == FREEZE_EVERY:
@@ -54,19 +59,19 @@ def streak_walk(player, logs, today=None):
     return streak, best, freezes, frozen
 
 
-def current_streak(player, logs, today=None):
-    """Days in a row with a log, with freezes covering missed days.
+def current_streak(player, logs, today=None, partner=None):
+    """Days in a row you both logged, with freezes covering days you missed.
     If you haven't logged *yet* today, the streak still stands until the day is over."""
-    return streak_walk(player, logs, today)[0]
+    return streak_walk(player, logs, today, partner)[0]
 
 
-def best_streak(player, logs):
-    return streak_walk(player, logs)[1]
+def best_streak(player, logs, partner=None):
+    return streak_walk(player, logs, partner=partner)[1]
 
 
-def player_summary(player, logs):
-    """Everything the player's side of the page needs."""
-    streak, best, freezes, frozen = streak_walk(player, logs)
+def player_summary(player, logs, partner=None):
+    """Everything the player's side of the page needs. `partner`: the جار of this group."""
+    streak, best, freezes, frozen = streak_walk(player, logs, partner=partner)
     return {
         "name": player,
         "streak": streak,
@@ -79,6 +84,9 @@ def player_summary(player, logs):
         # a freeze saved your streak yesterday or the day before: say so
         "just_frozen": bool(frozen) and frozen[-1] >= clock.today() - 2 * ONE_DAY,
         "done_today": clock.today() in active_days(player, logs),
+        # you've logged today, your جار hasn't yet: the day will count once they do
+        "waiting": bool(partner) and clock.today() in active_days(player, logs)
+                   and clock.today() not in active_days(partner, logs),
         "total": sum(1 for log in logs if log["player"] == player),
     }
 

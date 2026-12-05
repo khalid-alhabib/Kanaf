@@ -121,6 +121,11 @@ def circle():
     return [current_player()] + ([partner["id"]] if partner else [])
 
 
+def summaries(people, logs):
+    """Each person's side of the page. Streaks are per group: each one counts days you both logged."""
+    return [stats.player_summary(p, logs, next((q for q in people if q != p), None)) for p in people]
+
+
 def habit_emoji(people=None):
     """Emoji for each category of these people (yours win if you share a name)."""
     found = {}
@@ -359,7 +364,7 @@ def home():
         database.mark_nudges_seen(current_player())  # shown once, then gone
     return render_template(
         "index.html",
-        players=[stats.player_summary(p, logs) for p in people],
+        players=summaries(people, logs),
         habits=public_habits(),
         habit_emoji=habit_emoji(people),
         score=stats.week_score(logs, people),
@@ -393,7 +398,8 @@ def save_log(player, habit, sealed=None):
     if sealed:
         database.save_seal(log_id, sealed["note"], sealed["photo"], sealed["envelopes"])
 
-    streak = stats.current_streak(player, database.get_logs([player]))
+    partner = group()["id"] if group() else None
+    streak = stats.current_streak(player, database.get_logs([player] + ([partner] if partner else [])), partner=partner)
     days = f"Streak: {streak} day{'s' if streak != 1 else ''}"
     if player not in config.PLAYERS:
         return 200, "logged", streak    # the shared ntfy channel is only for the first pair; push comes later
@@ -580,7 +586,7 @@ def app_state():
         })
     return jsonify(
         me=me_id,
-        players=[stats.player_summary(p, logs) for p in people],
+        players=summaries(people, logs),
         score=stats.week_score(logs, people),
         habits=public_habits(),
         feed=feed,
