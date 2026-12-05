@@ -91,6 +91,17 @@ struct PlayerCard: View {
                     .foregroundStyle(Palette.ink)
                     .contentTransition(.numericText(value: Double(player.streak)))
                     .animation(.spring(response: 0.5, dampingFraction: 0.7), value: player.streak)
+                // Logged today, but the day counts only once your جار logs too: show the day waiting.
+                if player.waiting == true {
+                    Text("+1")
+                        .font(KFont.number(34))
+                        .foregroundStyle(colorway.text.opacity(0.45))
+                        .overlay(alignment: .topTrailing) {
+                            Image(systemName: "hourglass").font(.caption2.bold())
+                                .foregroundStyle(colorway.text.opacity(0.6)).offset(x: 10, y: -4)
+                        }
+                        .accessibilityLabel(model.lang.isArabic ? "يوم ينتظر جارك" : "a day waiting for your جار")
+                }
                 if player.streak >= 3 {
                     Image(systemName: "flame.fill")
                         .font(.title2)
