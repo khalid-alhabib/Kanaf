@@ -14,6 +14,7 @@ struct JiranBar: View {
     @State private var frames: [String: CGRect] = [:]   // each name, in the bar's own space
     @State private var dragX: CGFloat?                  // the finger, while sliding the pill
     @State private var hovered: String?                 // the name under the finger
+    @State private var contentWidth: CGFloat?           // the names' own width, so the bar hugs them
 
     private var selected: String? { offersAll && model.numbersAll ? Self.allID : model.group }
     private var ids: [String] { (offersAll ? [Self.allID] : []) + model.groups.map(\.id) }
@@ -22,15 +23,14 @@ struct JiranBar: View {
     var body: some View {
         if model.groups.count > 1 {
             ScrollViewReader { proxy in
-                // As wide as the names in it; it scrolls only if they don't fit on the screen.
-                ViewThatFits(in: .horizontal) {
-                    names(proxy).kanafGlass(in: Capsule())
-                    ScrollView(.horizontal, showsIndicators: false) { names(proxy) }.kanafGlass(in: Capsule())
-                }
+                // One layout always: as wide as the names, and it scrolls only if they don't fit.
+                // (Swapping between a fitting and a scrolling layout made the bar twitch.)
+                ScrollView(.horizontal, showsIndicators: false) { names(proxy) }
+                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                    .frame(maxWidth: contentWidth ?? .infinity)
+                    .kanafGlass(in: Capsule())
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .animation(spring, value: model.group)
-            .animation(spring, value: model.numbersAll)
         }
     }
 
@@ -63,6 +63,7 @@ struct JiranBar: View {
         }
         .coordinateSpace(name: "jiran")
         .onPreferenceChange(FramesKey.self) { frames = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
     }
 
     /// The glass pill under the chosen name; while sliding, it follows the finger and grows a little.
@@ -79,9 +80,9 @@ struct JiranBar: View {
             .frame(width: rect.width, height: rect.height)
             .scaleEffect(dragX == nil ? 1 : 1.1)
             .offset(x: x - rect.width / 2, y: rect.minY)
-            .animation(dragX == nil ? spring : .interactiveSpring(response: 0.2, dampingFraction: 0.85), value: x)
-            .animation(spring, value: rect)
-            .animation(spring, value: dragX == nil)
+            // One animation for the pill: a spring when it moves to a name, a quicker one under the finger.
+            .animation(dragX == nil ? spring : .interactiveSpring(response: 0.2, dampingFraction: 0.85),
+                       value: [x, rect.minY, rect.width, rect.height, dragX == nil ? 0 : 1])
             .allowsHitTesting(false)
         }
     }
@@ -93,7 +94,7 @@ struct JiranBar: View {
             HStack(spacing: 8) {
                 icon()
                 Text(title())
-                    .font(KFont.text(15, model.lang, bold: on))
+                    .font(KFont.text(15, model.lang))   // same weight always, so no name changes width
                     .foregroundStyle(on ? Palette.ink : Palette.muted)
                     .lineLimit(1)
             }
