@@ -21,6 +21,17 @@ struct Scoreboard: View {
         return home.feed.last { $0.createdAt.hasPrefix(today) }?.player
     }
 
+    /// Days each player logged first, from the server; if the server doesn't send them yet,
+    /// counted here from this pair's feed (oldest log of each day wins it).
+    static func wins(_ home: HomeState) -> [Int] {
+        if home.players.allSatisfy({ $0.wins != nil }) { return home.players.map { $0.wins ?? 0 } }
+        var first: [String: String] = [:]
+        for log in home.feed.reversed() where first[String(log.createdAt.prefix(10))] == nil {
+            first[String(log.createdAt.prefix(10))] = log.player
+        }
+        return home.players.map { p in first.values.filter { $0 == p.name }.count }
+    }
+
     private func side(_ i: Int) -> some View {
         let n = i == 0 ? (score.first ?? 0) : (score.last ?? 0)
         let ahead = n > (i == 0 ? (score.last ?? 0) : (score.first ?? 0))
