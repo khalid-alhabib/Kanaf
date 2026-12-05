@@ -58,8 +58,9 @@ let dir = CommandLine.arguments[1]
 let green = rgb(0x2F7A57), mint = rgb(0x7DBE96), pale = rgb(0xCDE8D4), white = rgb(0xFFFFFF)
 // Light: the design's app icon.
 draw(size: 1024, background: green, stroke: white, head1: white, head2: pale, markWidth: 0.755, out: "\(dir)/icon-1024.png")
-// Dark: the design's dark version, the green mark on soft charcoal, the second person in mint.
-draw(size: 1024, background: rgb(0x1F2623), stroke: green, head1: green, head2: mint, markWidth: 0.755, out: "\(dir)/icon-dark-1024.png")
+// Dark: the green mark on a clear background, the second person in mint. iOS draws its own dark
+// background behind it, the same one as Messages and Calculator, so it sits with them on the home screen.
+draw(size: 1024, background: nil, stroke: green, head1: green, head2: mint, markWidth: 0.755, out: "\(dir)/icon-dark-1024.png")
 // Tinted: iOS colours it itself from a grey picture; the second person a little lighter.
 draw(size: 1024, background: nil, stroke: white, head1: white, head2: rgb(0xFFFFFF, 0.6), markWidth: 0.755, out: "\(dir)/icon-tinted-1024.png")
 // The big logo on the design's pale ground, to compare with the original.
