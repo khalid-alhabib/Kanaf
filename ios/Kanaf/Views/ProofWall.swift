@@ -54,6 +54,16 @@ struct ProofRow: View {
                 headline
                     .font(KFont.text(16, model.lang))
                     .foregroundStyle(Palette.ink)
+                if item.isPrivate {
+                    // A habit being left: marked as the harder road, never as something to be ashamed of.
+                    Text(model.t("leaving_tag"))
+                        .font(KFont.text(12, model.lang, bold: true))
+                        .foregroundStyle(Palette.good)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Palette.good.opacity(0.12), in: Capsule())
+                    Text(model.t("leaving_cheer"))
+                        .font(KFont.text(13, model.lang)).foregroundStyle(Palette.muted)
+                }
                 if let note = model.noteText(item), !note.isEmpty {
                     Text(note).font(KFont.text(16, model.lang)).foregroundStyle(Palette.ink)
                     if item.isPrivate {

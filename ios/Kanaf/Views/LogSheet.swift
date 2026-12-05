@@ -53,6 +53,9 @@ struct LogSheet: View {
                         .onChange(of: note) { _, new in if new.count > 280 { note = String(new.prefix(280)) } }
 
                     if isPrivate {
+                        Label(model.t("leaving_log_hint"), systemImage: "leaf.fill")
+                            .font(KFont.text(15, model.lang, bold: true))
+                            .foregroundStyle(Palette.good)
                         Text(model.t("private_hint", otherName))
                             .font(KFont.text(14, model.lang))
                             .foregroundStyle(Palette.muted)

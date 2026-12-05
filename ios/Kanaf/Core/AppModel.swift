@@ -274,7 +274,8 @@ final class AppModel {
             }
             if targets.count > 1 { await refreshAll() } else { await reload() }
             if let me = home?.me, let mine = home?.players.first(where: { $0.name == me }) {
-                message = t("logged", Strings.player(me, lang), mine.streak)
+                // Leaving a habit is the harder road: say so, so it feels like the win it is.
+                message = t(habit.isPrivate ? "logged_leaving" : "logged", Strings.player(me, lang), mine.streak)
             }
             celebrate()
             confetti += 1
