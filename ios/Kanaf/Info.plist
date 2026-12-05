@@ -2,10 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>To add proof photos. Choose all photos or only the ones you select. Photos are end to end encrypted. / لإضافة صور الإثبات. اختر كل الصور أو ما تحدده فقط. الصور مشفّرة من طرف إلى طرف.</string>
-	<key>NSCameraUsageDescription</key>
-	<string>To take proof photos, and to scan your جار's safety code. Photos are end to end encrypted. / لالتقاط صور الإثبات، ولمسح رمز الأمان من جارك. الصور مشفّرة من طرف إلى طرف.</string>
+	<key>AppIdentifierPrefix</key>
+	<string>$(AppIdentifierPrefix)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
@@ -27,12 +25,27 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>io.github.khalid-alhabib.kanaf</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>kanaf</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>To take proof photos, and to scan your جار's safety code. Photos are end to end encrypted. / لالتقاط صور الإثبات، ولمسح رمز الأمان من جارك. الصور مشفّرة من طرف إلى طرف.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>To add proof photos. Choose all photos or only the ones you select. Photos are end to end encrypted. / لإضافة صور الإثبات. اختر كل الصور أو ما تحدده فقط. الصور مشفّرة من طرف إلى طرف.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>ArefRuqaa-Bold.ttf</string>
@@ -52,17 +65,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-	</array>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>io.github.khalid-alhabib.kanaf</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>kanaf</string>
-			</array>
-		</dict>
 	</array>
 </dict>
 </plist>
