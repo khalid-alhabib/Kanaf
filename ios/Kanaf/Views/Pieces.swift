@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The dark badge at the top: the race to log first. Each side is the days that person logged first
-/// with this جار (each group has its own race); a crown marks whoever is ahead.
+/// with this جار (each group has its own race).
 struct Scoreboard: View {
     @Environment(AppModel.self) private var model
     let score: [Int]
@@ -34,17 +34,9 @@ struct Scoreboard: View {
 
     private func side(_ i: Int) -> some View {
         let n = i == 0 ? (score.first ?? 0) : (score.last ?? 0)
-        let ahead = n > (i == 0 ? (score.last ?? 0) : (score.first ?? 0))
-        return VStack(spacing: 0) {
-            Image(systemName: "crown.fill")
-                .font(.system(size: 13))
-                .foregroundStyle(.yellow)
-                .opacity(ahead ? 1 : 0)
-                .symbolEffect(.bounce, value: ahead)
-            Text("\(n)").foregroundStyle(Colorway.of(index: i).soft)
-                .contentTransition(.numericText(value: Double(n)))
-                .animation(.spring(response: 0.5, dampingFraction: 0.7), value: n)
-        }
+        return Text("\(n)").foregroundStyle(Colorway.of(index: i).soft)
+            .contentTransition(.numericText(value: Double(n)))
+            .animation(.spring(response: 0.5, dampingFraction: 0.7), value: n)
     }
 
     var body: some View {
@@ -57,7 +49,6 @@ struct Scoreboard: View {
                     .foregroundStyle(.white.opacity(0.85))
                     .padding(.horizontal, 10).padding(.vertical, 2)
                     .background(.white.opacity(0.12), in: Capsule())
-                    .offset(y: 8)            // level with the numbers, below the crown's space
                 side(1)
             }
             .font(KFont.number(42))
