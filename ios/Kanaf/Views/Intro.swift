@@ -25,8 +25,8 @@ enum Intro {
     /// One card per tab, shown the first time you open it.
     static let pages: [Int: Page] = [
         0: Page(symbol: "flame", ar: "اليوم", en: "Today",
-                bodyAr: "سلسلتك وسلسلة صاحبك، ونتيجة الأسبوع. اضغط «دوّن» لتسجيل عادة اليوم.",
-                bodyEn: "Your streak, your partner's, and this week's score. Tap Log it to write today's habit."),
+                bodyAr: "سلسلتك وسلسلة جارك في سباق: لكلٍّ سلسلته، ولا يُحسب اليوم إلا إذا سجّلتما معًا. اضغط «دوّن» لتسجيل عادة اليوم.",
+                bodyEn: "Your streak and your partner's, racing: each has their own, and a day counts only when you both log. Tap Log it to write today's habit."),
         1: Page(symbol: "checkmark.seal", ar: "جدار الإثبات", en: "Proof wall",
                 bodyAr: "كل ما دوّنتماه بالملاحظات والصور. العادات الخاصة تظهر «صمود» فقط.",
                 bodyEn: "Everything you've both written, with notes and photos. Private habits show only “stayed clean”."),

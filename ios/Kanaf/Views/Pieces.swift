@@ -1,18 +1,32 @@
 import SwiftUI
 
-/// The dark badge with this week's score, sitting on the seam like the website.
+/// The dark badge at the top: a race between your two streaks. Each person's streak is their own,
+/// so the numbers differ; a crown marks whoever is ahead.
 struct Scoreboard: View {
     @Environment(AppModel.self) private var model
     let score: [Int]
 
+    private func side(_ i: Int) -> some View {
+        let n = i == 0 ? (score.first ?? 0) : (score.last ?? 0)
+        let ahead = n > (i == 0 ? (score.last ?? 0) : (score.first ?? 0))
+        return VStack(spacing: 0) {
+            Image(systemName: "crown.fill")
+                .font(.system(size: 13))
+                .foregroundStyle(.yellow)
+                .opacity(ahead ? 1 : 0)
+                .symbolEffect(.bounce, value: ahead)
+            Text("\(n)").foregroundStyle(Colorway.of(index: i).soft)
+                .contentTransition(.numericText(value: Double(n)))
+                .animation(.spring(response: 0.5, dampingFraction: 0.7), value: n)
+        }
+    }
+
     var body: some View {
         VStack(spacing: 2) {
-            HStack(spacing: 10) {
-                Text("\(score.first ?? 0)").foregroundStyle(Colorway.of(index: 0).soft)
-                    .contentTransition(.numericText(value: Double(score.first ?? 0)))
+            HStack(alignment: .lastTextBaseline, spacing: 10) {
+                side(0)
                 Text(":").foregroundStyle(.white.opacity(0.5))
-                Text("\(score.last ?? 0)").foregroundStyle(Colorway.of(index: 1).soft)
-                    .contentTransition(.numericText(value: Double(score.last ?? 0)))
+                side(1)
             }
             .font(KFont.number(42))
             .environment(\.layoutDirection, model.lang.isArabic ? .rightToLeft : .leftToRight)
