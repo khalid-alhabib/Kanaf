@@ -35,14 +35,18 @@ struct Scoreboard: View {
     var body: some View {
         VStack(spacing: 2) {
             HStack(alignment: .center, spacing: 14) {
-                side(0)
+                // Each score takes the same room on its side, so «ضد» stays at the very centre of the bar.
+                side(0).frame(maxWidth: .infinity, alignment: .trailing)
                 // «ضد» in Arabic, VS in English: a match between two, in the middle of the scores.
+                // Ruqaa sits low in its line box, so «ضد» is lifted to the true centre of its circle.
                 Text(model.lang.isArabic ? "ضد" : "VS")
                     .font(model.lang.isArabic ? .custom("ArefRuqaa-Bold", size: 30) : KFont.number(28))
                     .foregroundStyle(.white.opacity(0.85))
-                    .padding(.horizontal, 10).padding(.vertical, 2)
-                    .background(.white.opacity(0.12), in: Capsule())
-                side(1)
+                    .fixedSize()
+                    .offset(y: model.lang.isArabic ? -4.4 : 0)
+                    .frame(width: 56, height: 56)
+                    .background(.white.opacity(0.12), in: Circle())
+                side(1).frame(maxWidth: .infinity, alignment: .leading)
             }
             .font(KFont.number(42))
             .environment(\.layoutDirection, model.lang.isArabic ? .rightToLeft : .leftToRight)
