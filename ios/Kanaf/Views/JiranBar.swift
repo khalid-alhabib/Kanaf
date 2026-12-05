@@ -55,7 +55,12 @@ struct JiranBar: View {
             }
         }
         .padding(4)
-        .background(alignment: .topLeading) { lens }
+        // The pill is placed by measured positions, which run left to right even in Arabic; drawn in
+        // left-to-right space so its offset isn't mirrored onto the wrong name.
+        .background {
+            ZStack(alignment: .topLeading) { Color.clear; lens }
+                .environment(\.layoutDirection, .leftToRight)
+        }
         .coordinateSpace(name: "jiran")
         .onPreferenceChange(FramesKey.self) { frames = $0 }
     }
