@@ -5,6 +5,19 @@ import SwiftUI
 struct MainTabs: View {
     @Environment(AppModel.self) private var model
 
+    /// The Numbers chart, mirrored so its line rises from right to left, in every language.
+    /// Drawn flipped into a new picture: the tab bar ignores SwiftUI's flip on its icons.
+    private static let numbersIcon: UIImage = {
+        let config = UIImage.SymbolConfiguration(textStyle: .body, scale: .large)
+        guard let symbol = UIImage(systemName: "chart.xyaxis.line", withConfiguration: config) else { return UIImage() }
+        let flipped = UIGraphicsImageRenderer(size: symbol.size).image { ctx in
+            ctx.cgContext.translateBy(x: symbol.size.width, y: 0)
+            ctx.cgContext.scaleBy(x: -1, y: 1)
+            symbol.draw(at: .zero)
+        }
+        return flipped.withRenderingMode(.alwaysTemplate)
+    }()
+
     var body: some View {
         @Bindable var model = model
         TabView(selection: $model.tab) {
@@ -15,7 +28,7 @@ struct MainTabs: View {
             WordsPage().touchesSpot(2).pageIntro(2).allWordsDone()
                 .tabItem { Label(model.lang.isArabic ? "كلمات" : "Words", systemImage: "text.quote") }.tag(2)
             NumbersPage().touchesSpot(3).pageIntro(3)
-                .tabItem { Label(model.lang.isArabic ? "الأرقام" : "Numbers", systemImage: "chart.xyaxis.line") }.tag(3)
+                .tabItem { Label { Text(model.lang.isArabic ? "الأرقام" : "Numbers") } icon: { Image(uiImage: Self.numbersIcon) } }.tag(3)
             SettingsPage().pageIntro(4)
                 .tabItem { Label(model.lang.isArabic ? "الإعدادات" : "Settings", systemImage: "gearshape") }.tag(4)
         }
