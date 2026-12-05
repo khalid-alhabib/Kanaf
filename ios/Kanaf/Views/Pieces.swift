@@ -207,12 +207,6 @@ enum Dates {
         return f
     }()
 
-    private static var calendar: Calendar {
-        var c = Calendar(identifier: .gregorian)
-        c.timeZone = Config.timeZone
-        return c
-    }
-
     static func parse(_ iso: String) -> Date? {
         parser.date(from: iso) ?? parseDay(iso)
     }
@@ -225,10 +219,10 @@ enum Dates {
         return f.date(from: String(iso.prefix(10)))
     }
 
-    static func format(_ date: Date, _ template: String, _ lang: Lang) -> String {
+    static func format(_ date: Date, _ template: String, _ lang: Lang, in zone: TimeZone = Config.timeZone) -> String {
         let f = DateFormatter()
         f.locale = lang.locale
-        f.timeZone = Config.timeZone
+        f.timeZone = zone
         f.setLocalizedDateFormatFromTemplate(template)
         return f.string(from: date)
     }
@@ -236,13 +230,18 @@ enum Dates {
     static func longToday(_ lang: Lang) -> String { format(Date(), "EEEEMMMMd", lang) }
 
     /// "Today, 14:05" / "Yesterday, 22:40" / "Mon Nov 30, 09:15", like the website.
+    /// Logs are saved in Kanaf's timezone, but shown in this phone's own timezone, so a friend's log
+    /// from another country reads as the time it was here.
     static func when(_ iso: String, _ lang: Lang) -> String {
         guard let date = parse(iso) else { return iso }
-        let time = format(date, "HHmm", lang)
+        let here = TimeZone.current
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = here
+        let time = format(date, "HHmm", lang, in: here)
         let label: String
-        if calendar.isDateInToday(date) { label = Strings.t("today", lang) }
-        else if calendar.isDateInYesterday(date) { label = Strings.t("yesterday", lang) }
-        else { label = format(date, "EEEMMMd", lang) }
+        if local.isDateInToday(date) { label = Strings.t("today", lang) }
+        else if local.isDateInYesterday(date) { label = Strings.t("yesterday", lang) }
+        else { label = format(date, "EEEMMMd", lang, in: here) }
         return label + (lang.isArabic ? "، " : ", ") + time
     }
 }
