@@ -108,8 +108,8 @@
         <form action="{{ url_for('nudge') }}" method="post" class="nudge-form">
           <input type="hidden" name="with" value="{{ group_id or '' }}">
           <input type="text" name="message" maxlength="200" dir="auto" placeholder="{{ t('nudge_message') }}" aria-label="{{ t('nudge_message') }}">
-          <button type="submit" name="kind" value="poetry" class="nudge-button">{{ t('nudge', name=player_label(p.name)) }}</button>
           <button type="submit" name="kind" value="hadith" class="nudge-button">{{ t('nudge_hadith') }}</button>
+          <button type="submit" name="kind" value="poetry" class="nudge-button">{{ t('nudge', name=player_label(p.name)) }}</button>
         </form>
         {% else %}
         <form class="log-form" action="{{ url_for('log') }}" method="post" enctype="multipart/form-data">

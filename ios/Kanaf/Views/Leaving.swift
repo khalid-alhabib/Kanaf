@@ -38,9 +38,9 @@ struct LeavingView: View {
 
                 VStack(spacing: 4) {
                     Text(Sayings.leaving.text)
-                        .font(.custom("ArefRuqaa-Bold", size: 23, relativeTo: .title2))
+                        .font(KFont.custom("ArefRuqaa-Bold", 23, .title2))
                         .multilineTextAlignment(.center)
-                    Text(Sayings.leaving.source).font(.caption).foregroundStyle(.secondary)
+                    Text(Sayings.leaving.source).font(KFont.small(12)).foregroundStyle(.secondary)
                 }
                 .environment(\.layoutDirection, .rightToLeft)
 
@@ -76,7 +76,7 @@ struct TipView: View {
                 .font(KFont.text(15, model.lang))
                 .fixedSize(horizontal: false, vertical: true)
             Text((model.lang.isArabic ? "فكرة من " : "Idea from ") + tip.book)
-                .font(.caption)
+                .font(KFont.small(12))
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

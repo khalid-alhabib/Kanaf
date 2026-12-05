@@ -15,7 +15,11 @@ struct Scoreboard: View {
         f.timeZone = Config.timeZone
         f.dateFormat = "yyyy-MM-dd"
         let today = f.string(from: Date())
-        return home.feed.last { $0.createdAt.hasPrefix(today) }?.player
+        // A race between these two only: decided once both have logged today, so a race won in one
+        // group never shows in another (your log is in every group, your جار's isn't).
+        let logged = home.feed.filter { $0.createdAt.hasPrefix(today) }
+        guard home.players.count > 1, home.players.allSatisfy({ p in logged.contains { $0.player == p.name } }) else { return nil }
+        return logged.last?.player
     }
 
     private func side(_ i: Int) -> some View {
@@ -122,7 +126,7 @@ struct PlayerCard: View {
                         .font(KFont.text(16, model.lang, bold: true))
                         .foregroundStyle(colorway.text)
                     Text(model.lang.isArabic ? "فكرة من كتاب «العادات الذرية» لجيمس كلير" : "An idea from Atomic Habits by James Clear")
-                        .font(.caption).foregroundStyle(Palette.muted)
+                        .font(KFont.small(12)).foregroundStyle(Palette.muted)
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -145,12 +149,12 @@ struct PlayerCard: View {
                 .padding(.top, 4)
                 // Choose: a random line of poetry, or your own words.
                 .confirmationDialog(model.t("nudge", Strings.player(player.name, model.lang)), isPresented: $choosingNudge) {
-                    Button(model.lang.isArabic ? "بيت شعر عشوائي" : "A random line of poetry") {
-                        Task { await model.sendNudge() }
-                    }
-                    // A hadith is not poetry: its own choice, from al-Bukhari and Muslim.
+                    // A hadith is not poetry: its own choice, first, from al-Bukhari and Muslim.
                     Button(model.lang.isArabic ? "حديث شريف" : "A hadith") {
                         Task { await model.sendNudge(hadith: true) }
+                    }
+                    Button(model.lang.isArabic ? "بيت شعر عشوائي" : "A random line of poetry") {
+                        Task { await model.sendNudge() }
                     }
                     Button(model.lang.isArabic ? "اكتب رسالة" : "Write a message") { writingNudge = true }
                     Button(model.t("cancel"), role: .cancel) {}

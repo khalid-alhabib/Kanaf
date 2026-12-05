@@ -9,10 +9,16 @@ struct Example: Decodable, Hashable { let text: String; let kind: String; let by
 /// A plain explanation of the root, in our own words from Ibn Manzur's entry (scripts/explain_lisan.py),
 /// for readers who may not know Arabic.
 struct Gist: Decodable, Hashable {
-    struct Word: Decodable, Hashable { let word: String; let translit: String; let ar: String; let en: String }
+    struct Word: Decodable, Hashable {
+        let word: String; let translit: String; let ar: String; let en: String
+        var form_ar: String? = nil; var form_en: String? = nil      // what this form adds to the meaning
+    }
+    /// A disagreement the entry records: one view, and who held it (or «قيل»).
+    struct View: Decodable, Hashable { let ar: String; let en: String; let by: String }
     let core_ar: String
     let core_en: String
     let meanings: [Word]
+    var khilaf: [View]? = nil
 }
 
 struct RootEntry: Identifiable, Hashable {

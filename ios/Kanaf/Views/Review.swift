@@ -23,9 +23,9 @@ struct MyWordsView: View {
                         .navigationTitle(entry.root).navigationBarTitleDisplayMode(.inline)
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(Learned.headword(entry)).font(.custom("ArefRuqaa-Bold", size: 22, relativeTo: .title3))
+                        Text(Learned.headword(entry)).font(KFont.custom("ArefRuqaa-Bold", 22, .title3))
                         if let m = entry.meanings.first {
-                            Text(m.m).font(.custom("IBMPlexSansArabic-Medium", size: 14, relativeTo: .subheadline))
+                            Text(m.m).font(KFont.custom("IBMPlexSansArabic-Medium", 14, .subheadline))
                                 .foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
@@ -74,12 +74,12 @@ struct QuizView: View {
             Text(model.lang.isArabic ? "أيّ كلمة معناها:" : "Which word means:")
                 .font(KFont.text(16, model.lang)).foregroundStyle(.secondary)
             Text(q.meaning)
-                .font(.custom("IBMPlexSansArabic-SemiBold", size: 20, relativeTo: .title3))
+                .font(KFont.custom("IBMPlexSansArabic-SemiBold", 20, .title3))
                 .arabicBlock(.center)
             ForEach(q.choices, id: \.self) { choice in
                 Button { pick(choice, q) } label: {
                     Text(choice)
-                        .font(.custom("ArefRuqaa-Bold", size: 24, relativeTo: .title2))
+                        .font(KFont.custom("ArefRuqaa-Bold", 24, .title2))
                         .frame(maxWidth: .infinity, minHeight: 56)
                         .foregroundStyle(color(choice, q) == nil ? Color.primary : .white)
                         .background(color(choice, q) ?? Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))

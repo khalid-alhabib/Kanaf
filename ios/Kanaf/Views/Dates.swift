@@ -156,7 +156,7 @@ struct DateUnlockView: View {
             Text(model.lang.isArabic ? "فتحتَ تمر \(kind.ar)!" : "You unlocked \(kind.en)!")
                 .font(KFont.title(34, model.lang))
             Text(model.lang.isArabic ? kind.noteAr : kind.noteEn)
-                .font(kind.id == "ajwa" ? .custom("IBMPlexSansArabic-Medium", size: 18, relativeTo: .body) : KFont.text(18, model.lang))
+                .font(kind.id == "ajwa" ? KFont.custom("IBMPlexSansArabic-Medium", 18, .body) : KFont.text(18, model.lang))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Text(model.lang.isArabic ? "\(kind.day) يومًا متتالية" : "\(kind.day) days in a row")

@@ -3,14 +3,16 @@ Plain explanations of every root in lisan.sqlite, in our own words, from Ibn Man
 
 For each root Claude reads the whole entry and writes:
   core_ar / core_en - what the root means at heart, in one or two simple sentences
-  meanings          - up to 5 of its words: the word, how to say it in Latin letters, and a simple meaning
-                      in Arabic and in English, for someone who doesn't know Arabic
+  meanings          - up to 6 of its words: the word, how to say it in Latin letters, a simple meaning
+                      in Arabic and in English, and a short note on what this form adds to the meaning
+  khilaf            - where the scholars in the entry disagree on a meaning: each view, and who held it
 They're saved as JSON in a new column, roots.gist. The app shows them above Ibn Manzur's own text.
 
 Steps (each costs money, so run them in order and look at the sample first):
   python3 scripts/explain_lisan.py sample 10      # 10 roots now, printed, to judge the quality and cost
   python3 scripts/explain_lisan.py submit         # every root without a gist, as one batch (half price)
   python3 scripts/explain_lisan.py collect        # when the batch has ended: save the results
+  python3 scripts/explain_lisan.py redo 0 5 9     # write these days again (after changing the rules)
 Needs Claude API access: `ant auth login` (or ANTHROPIC_API_KEY).
 """
 import json, sqlite3, sys, time
@@ -31,9 +33,17 @@ Rules:
 - Say only what the entry supports. If the entry is short or unclear, say less rather than guess.
 - core_ar: one or two short sentences in simple Modern Standard Arabic: what the root means at heart.
 - core_en: the same in plain English, for someone who has never studied Arabic.
-- meanings: up to 5 words from the entry built on this root, the most useful first. For each:
+- Be obvious. A reader should understand each meaning at a glance: short, everyday words, no rare synonyms,
+  never explain a word with another hard word.
+- meanings: up to 6 words from the entry built on this root, the most useful first. For each:
   word (Arabic, fully vowelled), translit (simple Latin letters, e.g. "kanaf"), ar (a simple meaning in Arabic),
-  en (a simple meaning in English, a few words).
+  en (a simple meaning in English, a few words),
+  form_ar / form_en: one short line on how this form changes the meaning from the core, naming the pattern
+  where it helps (e.g. «على وزن تفعّل: صار الفعل من كل جانب» / "takes the pattern tafa''ala: done from every side").
+  For the plain base word, say it's the root meaning.
+- khilaf: only where the entry itself records a disagreement about a meaning (قيل، وقال فلان، وقال غيره، اختلفوا).
+  One item per view: ar and en (the view, simply), by (the scholar named in the entry, e.g. "الأصمعي", or "قيل"
+  when unnamed). Never invent a disagreement or a name; if the entry has none, give an empty list.
 - Leave out anything sexual, crude, or about private body parts, and curse words. Ordinary body parts are fine.
 - Western digits only (1 2 3). No dots between words in labels."""
 
@@ -51,13 +61,28 @@ SCHEMA = {
                     "translit": {"type": "string"},
                     "ar": {"type": "string"},
                     "en": {"type": "string"},
+                    "form_ar": {"type": "string"},
+                    "form_en": {"type": "string"},
                 },
-                "required": ["word", "translit", "ar", "en"],
+                "required": ["word", "translit", "ar", "en", "form_ar", "form_en"],
+                "additionalProperties": False,
+            },
+        },
+        "khilaf": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "ar": {"type": "string"},
+                    "en": {"type": "string"},
+                    "by": {"type": "string"},
+                },
+                "required": ["ar", "en", "by"],
                 "additionalProperties": False,
             },
         },
     },
-    "required": ["core_ar", "core_en", "meanings"],
+    "required": ["core_ar", "core_en", "meanings", "khilaf"],
     "additionalProperties": False,
 }
 
@@ -86,9 +111,12 @@ def text_of(message):
     return next((b.text for b in message.content if b.type == "text"), None)
 
 
-def sample(n):
+def sample(n, days=None):
     client, db = anthropic.Anthropic(), connect()
-    rows = db.execute("SELECT day, root, text FROM roots WHERE gist IS NULL ORDER BY day LIMIT ?", (n,)).fetchall()
+    if days:
+        rows = db.execute(f"SELECT day, root, text FROM roots WHERE day IN ({','.join('?' * len(days))})", days).fetchall()
+    else:
+        rows = db.execute("SELECT day, root, text FROM roots WHERE gist IS NULL ORDER BY day LIMIT ?", (n,)).fetchall()
     tokens_in = tokens_out = 0
     for day, root, text in rows:
         msg = client.messages.create(**params(root, text))
@@ -139,6 +167,8 @@ if __name__ == "__main__":
     command = sys.argv[1] if len(sys.argv) > 1 else ""
     if command == "sample":
         sample(int(sys.argv[2]) if len(sys.argv) > 2 else 10)
+    elif command == "redo":
+        sample(0, [int(d) for d in sys.argv[2:]])
     elif command == "submit":
         submit()
     elif command == "collect":

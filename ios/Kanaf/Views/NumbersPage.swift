@@ -69,7 +69,7 @@ struct NumbersPage: View {
                     ForEach(weekTicks(s), id: \.self) { i in
                         if let x = proxy.position(forX: i), let day = Dates.parseDay(s.labels[i]) {
                             Text(Dates.format(day, "d MMM", model.lang))
-                                .font(.caption2).monospacedDigit().foregroundStyle(.secondary)
+                                .font(KFont.small(11)).monospacedDigit().foregroundStyle(.secondary)
                                 .fixedSize()
                                 .position(x: plot.minX + x, y: plot.maxY + 16)
                         }
@@ -81,7 +81,7 @@ struct NumbersPage: View {
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
                 AxisGridLine()
-                AxisValueLabel().font(.caption2)
+                AxisValueLabel().font(KFont.small(11))
             }
         }
         .chartXScale(domain: 0...max(s.labels.count - 1, 1), range: .plotDimension(padding: 22))   // room so the end dates aren't cut

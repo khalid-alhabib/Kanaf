@@ -6,14 +6,14 @@ struct WordOfDayCard: View {
     let entry: RootEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text(model.lang.isArabic ? "كلمة اليوم" : "Word of the day")
                     .font(KFont.title(22, model.lang)).foregroundStyle(.secondary)
                 Spacer()
                 Text(entry.familiar ? (model.lang.isArabic ? "مألوفة" : "Familiar")
                                     : (model.lang.isArabic ? "نادرة" : "Rare"))
-                    .font(.caption.weight(.semibold))
+                    .font(KFont.small(12, bold: true))
                     .padding(.horizontal, 10).padding(.vertical, 4)
                     .background(.quaternary, in: Capsule())
             }
@@ -60,11 +60,11 @@ struct WordTree: View {
         GeometryReader { geo in
             let spots = positions(count: leaves.count, in: geo.size)
             let perRow = CGFloat(leaves.count > 4 ? Int(ceil(Double(leaves.count) / 2)) : max(leaves.count, 1))
-            let leafSize = CGSize(width: min(116, geo.size.width / perRow - 6), height: 84)
-            let junction = CGPoint(x: geo.size.width / 2, y: 112)   // the root sits on top; branches hang down
+            let leafSize = CGSize(width: min(104, geo.size.width / perRow - 6), height: 66)
+            let junction = CGPoint(x: geo.size.width / 2, y: 82)    // the root sits on top; branches hang down
             ZStack {
                 // Trunk and branches draw themselves in.
-                Branches(base: CGPoint(x: geo.size.width / 2, y: 58), top: junction, ends: spots)
+                Branches(base: CGPoint(x: geo.size.width / 2, y: 46), top: junction, ends: spots)
                     .trim(from: 0, to: grown ? 1 : 0)
                     .stroke(Color.brown.opacity(0.55), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                     .animation(.easeOut(duration: 0.9), value: grown)
@@ -88,20 +88,20 @@ struct WordTree: View {
                     HStack(spacing: 6) {
                         ForEach(Array(entry.letters.enumerated()), id: \.offset) { _, letter in
                             Text(letter)
-                                .font(.custom("ArefRuqaa-Bold", size: 22, relativeTo: .title2))
+                                .font(KFont.custom("ArefRuqaa-Bold", 22, .title2))
                                 .foregroundStyle(.white)
-                                .frame(width: 40, height: 40)
+                                .frame(width: 34, height: 34)
                                 .background(Color.brown.opacity(0.85), in: Circle())
                         }
                     }
                     Text("الجذر (\(entry.type))")
-                        .font(.custom("IBMPlexSansArabic-SemiBold", size: 13, relativeTo: .caption))
+                        .font(KFont.custom("IBMPlexSansArabic-SemiBold", 13, .caption))
                         .foregroundStyle(.secondary)
                 }
-                .position(x: geo.size.width / 2, y: 30)
+                .position(x: geo.size.width / 2, y: 24)
             }
         }
-        .frame(height: leaves.count > 4 ? 420 : 310)
+        .frame(height: leaves.count > 4 ? 292 : 212)
         .onAppear {
             if reduceMotion { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { grown = true } }
             else { grown = true }
@@ -117,11 +117,11 @@ struct WordTree: View {
         let rows: [Int] = count > 4 ? [Int(ceil(Double(count) / 2)), count / 2] : [count]
         var spots: [CGPoint] = []
         for (r, n) in rows.enumerated() {
-            let y = size.height - 50 - CGFloat(rows.count - 1 - r) * 104
+            let y = size.height - 36 - CGFloat(rows.count - 1 - r) * 78
             for i in 0..<n {
                 let step = size.width / CGFloat(n)
                 let x = step * (CGFloat(i) + 0.5)
-                let lift = abs(x - size.width / 2) / size.width * 30
+                let lift = abs(x - size.width / 2) / size.width * 18
                 spots.append(CGPoint(x: x, y: y - lift))
             }
         }
@@ -136,12 +136,12 @@ struct LeafView: View {
         VStack(spacing: 2) {
             // Regular, not Bold: in Bold the vowel marks crowd into the letters.
             Text(leaf.w)
-                .font(.custom("ArefRuqaa-Regular", size: 24, relativeTo: .title3))
+                .font(KFont.custom("ArefRuqaa-Regular", 24, .title3))
                 .foregroundStyle(AyahGreen.green)
                 .lineLimit(1).minimumScaleFactor(0.6)
-                .padding(.top, 6)                 // room for marks above the letters
+                .padding(.top, 4)                 // room for marks above the letters
             Text(leaf.t)      // as written: «فعل مضارع»، «اسم فاعل»، «مصدر»
-                .font(.custom("IBMPlexSansArabic-Medium", size: 11.5, relativeTo: .caption2))
+                .font(KFont.custom("IBMPlexSansArabic-Medium", 11.5, .caption2))
                 .foregroundStyle(AyahGreen.grey)
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
@@ -202,19 +202,19 @@ struct AllLeavesView: View {
                 Section {
                     if let note = Usage.note(kind) {
                         Label(note, systemImage: "lightbulb")
-                            .font(.custom("IBMPlexSansArabic-Medium", size: 15, relativeTo: .subheadline))
+                            .font(KFont.custom("IBMPlexSansArabic-Medium", 15, .subheadline))
                             .foregroundStyle(.secondary)
                             .arabicBlock()
                     }
                     ForEach(groups[kind] ?? [], id: \.self) { leaf in
                         Text(leaf.w)
-                            .font(.custom("ArefRuqaa-Bold", size: 22, relativeTo: .title3))
+                            .font(KFont.custom("ArefRuqaa-Bold", 22, .title3))
                             .foregroundStyle(AyahGreen.green)
                             .arabicBlock()
                     }
                 } header: {
                     Text("\(kind) (\(groups[kind]?.count ?? 0))")
-                        .font(.custom("IBMPlexSansArabic-SemiBold", size: 15, relativeTo: .headline))
+                        .font(KFont.custom("IBMPlexSansArabic-SemiBold", 15, .headline))
                         .arabicBlock()
                 }
             }
@@ -237,17 +237,17 @@ struct MeaningsList: View {
                     .font(KFont.title(20, model.lang))
                 ForEach(Array(entry.meanings.prefix(6).enumerated()), id: \.offset) { i, m in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("\(i + 1)").font(.caption.bold()).foregroundStyle(.secondary).monospacedDigit()
-                        (Text(m.w).font(.custom("ArefRuqaa-Regular", size: 22, relativeTo: .body)).foregroundColor(AyahGreen.green)
+                        Text("\(i + 1)").font(KFont.small(12, bold: true)).foregroundStyle(.secondary).monospacedDigit()
+                        (Text(m.w).font(KFont.custom("ArefRuqaa-Regular", 22, .body)).foregroundColor(AyahGreen.green)
                          + Text(": ") + Text(m.m))
-                            .font(.custom("IBMPlexSansArabic-Medium", size: 16, relativeTo: .body))
+                            .font(KFont.custom("IBMPlexSansArabic-Medium", 16, .body))
                             .multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
                     }
                     .environment(\.layoutDirection, .rightToLeft)
                 }
                 Text(model.lang.isArabic ? "من لسان العرب لابن منظور" : "From Lisan al-Arab by Ibn Manzur")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(KFont.small(12)).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -262,11 +262,11 @@ struct ExampleView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(model.lang.isArabic ? "مثال" : "Example").font(KFont.title(20, model.lang))
             Text(example.kind == "شعر" ? example.text : "يُقال: \(example.text)")
-                .font(.custom(example.kind == "شعر" ? "ArefRuqaa-Bold" : "IBMPlexSansArabic-Medium",
-                              size: example.kind == "شعر" ? 20 : 16, relativeTo: .body))
+                .font(KFont.custom(example.kind == "شعر" ? "ArefRuqaa-Bold" : "IBMPlexSansArabic-Medium",
+                                   example.kind == "شعر" ? 20 : 16))
                 .arabicBlock()
             if example.kind == "شعر" {
-                Text("— " + (example.by ?? "مجهول")).font(.caption).foregroundStyle(.secondary).arabicBlock()
+                Text("— " + (example.by ?? "مجهول")).font(KFont.small(12)).foregroundStyle(.secondary).arabicBlock()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -281,13 +281,13 @@ struct StoryView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(model.lang.isArabic ? "قصتها" : "How it came to be").font(KFont.title(20, model.lang))
             Text("وأصلُ ذلك " + story + ".")
-                .font(.custom("IBMPlexSansArabic-Medium", size: 16, relativeTo: .body))
+                .font(KFont.custom("IBMPlexSansArabic-Medium", 16, .body))
                 .arabicBlock()
             // Any story whose chain is not sahih says so plainly, in the reader's language.
             Label(model.lang.isArabic ? "رواية لغوية يذكرها ابن منظور، ولم يثبت لها سند صحيح"
                                       : "A story Ibn Manzur tells; its chain is not sahih",
                   systemImage: "exclamationmark.triangle")
-                .font(.caption.weight(.semibold))
+                .font(KFont.small(12, bold: true))
                 .foregroundStyle(.orange)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -309,8 +309,8 @@ struct FullEntryView: View {
                             .filter { !$0.element.trimmingCharacters(in: .whitespaces).isEmpty }, id: \.offset) { i, part in
                     // Odd parts are lines of poetry. A line cut by clean_lisan.py is empty and skipped.
                     Text(part.trimmingCharacters(in: .whitespaces))
-                        .font(i % 2 == 1 ? .custom("ArefRuqaa-Bold", size: 20, relativeTo: .body)
-                                         : .custom("IBMPlexSansArabic-Medium", size: 17, relativeTo: .body))
+                        .font(i % 2 == 1 ? KFont.custom("ArefRuqaa-Bold", 20, .body)
+                                         : KFont.custom("IBMPlexSansArabic-Medium", 17, .body))
                         .frame(maxWidth: .infinity, alignment: i % 2 == 1 ? .center : .leading)
                         .textSelection(.enabled)
                 }
@@ -336,7 +336,7 @@ struct AllRootsView: View {
                         .navigationTitle(item.root).navigationBarTitleDisplayMode(.inline)
                 }
             } label: {
-                Text(item.root).font(.custom("ArefRuqaa-Bold", size: 22, relativeTo: .title3)).arabicBlock()
+                Text(item.root).font(KFont.custom("ArefRuqaa-Bold", 22, .title3)).arabicBlock()
             }
         }
         .searchable(text: $typed, prompt: model.lang.isArabic ? "ابحث عن جذر" : "Search a root")
@@ -353,21 +353,21 @@ struct UsagePopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(leaf.w)
-                .font(.custom("ArefRuqaa-Bold", size: 26, relativeTo: .title2))
+                .font(KFont.custom("ArefRuqaa-Bold", 26, .title2))
                 .foregroundStyle(AyahGreen.green)
             Text(leaf.t)
-                .font(.custom("IBMPlexSansArabic-SemiBold", size: 14, relativeTo: .caption))
+                .font(KFont.custom("IBMPlexSansArabic-SemiBold", 14, .caption))
                 .foregroundStyle(AyahGreen.grey)
             if let note = Usage.note(leaf.t) {
                 Text("متى تستعمله؟ " + note)
-                    .font(.custom("IBMPlexSansArabic-Medium", size: 16, relativeTo: .body))
+                    .font(KFont.custom("IBMPlexSansArabic-Medium", 16, .body))
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let example {
                 Divider()
-                Text("مثال").font(.custom("IBMPlexSansArabic-SemiBold", size: 13, relativeTo: .caption)).foregroundStyle(AyahGreen.grey)
+                Text("مثال").font(KFont.custom("IBMPlexSansArabic-SemiBold", 13, .caption)).foregroundStyle(AyahGreen.grey)
                 Text("«\(example)»")
-                    .font(.custom("ArefRuqaa-Bold", size: 18, relativeTo: .body))
+                    .font(KFont.custom("ArefRuqaa-Bold", 18, .body))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -390,7 +390,7 @@ struct NoLeavesView: View {
             HStack(spacing: 6) {
                 ForEach(Array(entry.letters.enumerated()), id: \.offset) { _, letter in
                     Text(letter)
-                        .font(.custom("ArefRuqaa-Bold", size: 22, relativeTo: .title2))
+                        .font(KFont.custom("ArefRuqaa-Bold", 22, .title2))
                         .foregroundStyle(.white)
                         .frame(width: 40, height: 40)
                         .background(Color.brown.opacity(0.85), in: Circle())
@@ -420,7 +420,7 @@ struct NoLeavesView: View {
                 Text(model.lang.isArabic ? "شرح ابن منظور" : "Ibn Manzur's explanation")
                     .font(KFont.title(18, model.lang))
                 Text(Lisan.shared.fullText(day: entry.day).replacingOccurrences(of: "|", with: "\n"))
-                    .font(.custom("IBMPlexSansArabic-Medium", size: 17, relativeTo: .body))
+                    .font(KFont.custom("IBMPlexSansArabic-Medium", 17, .body))
                     .lineSpacing(6)
                     .arabicBlock()
                     .textSelection(.enabled)
@@ -444,28 +444,58 @@ struct GistView: View {
 
     var body: some View {
         let ar = model.lang.isArabic
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(ar ? "معناها" : "What it means").font(KFont.title(20, model.lang))
             Text(ar ? gist.core_ar : gist.core_en)
-                .font(KFont.text(17, model.lang))
-                .lineSpacing(5)
+                .font(KFont.text(16, model.lang))
+                .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
-            ForEach(Array(gist.meanings.prefix(5).enumerated()), id: \.offset) { _, m in
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(m.word)
-                        .font(.custom("ArefRuqaa-Regular", size: 24, relativeTo: .title3))
-                        .foregroundStyle(AyahGreen.green)
-                        .padding(.vertical, 2)
-                    VStack(alignment: .leading, spacing: 2) {
-                        if !ar { Text(m.translit).font(.subheadline.italic()).foregroundStyle(.secondary) }
-                        Text(ar ? m.ar : m.en).font(KFont.text(16, model.lang))
-                            .fixedSize(horizontal: false, vertical: true)
+
+            // Each word on one line with its meaning; what its form adds, small, right under the meaning.
+            // A grid keeps every word and every meaning starting at the same edge.
+            Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 10) {
+                ForEach(Array(gist.meanings.prefix(6).enumerated()), id: \.offset) { _, m in
+                    GridRow {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(m.word)
+                                .font(KFont.custom("ArefRuqaa-Regular", 21, .title3))
+                                .foregroundStyle(AyahGreen.green)
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                            if !ar { Text(m.translit).font(KFont.small(12).italic()).foregroundStyle(.secondary) }
+                        }
+                        .frame(minWidth: 70, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(ar ? m.ar : m.en)
+                                .font(KFont.text(15, model.lang, bold: true))
+                            if let form = ar ? m.form_ar : m.form_en, !form.isEmpty {
+                                Text(form).font(KFont.text(13, model.lang)).foregroundStyle(.secondary)
+                            }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 4)
                     }
-                    Spacer(minLength: 0)
                 }
             }
+
+            // Where the scholars differ: each view on its own line, who said it first.
+            if let khilaf = gist.khilaf, !khilaf.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(ar ? "خلاف أهل اللغة" : "Where scholars differ")
+                        .font(KFont.text(15, model.lang, bold: true))
+                    ForEach(Array(khilaf.enumerated()), id: \.offset) { _, view in
+                        (Text(view.by + (ar ? ": " : ": ")).bold().foregroundColor(AyahGreen.green)
+                         + Text(ar ? view.ar : view.en))
+                            .font(KFont.text(14, model.lang))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(12)
+                .background(Palette.empty.opacity(0.6), in: RoundedRectangle(cornerRadius: 14))
+            }
             Text(ar ? "بتصرّف من لسان العرب لابن منظور" : "In our own words, from Lisan al-Arab by Ibn Manzur")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(KFont.small(12)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

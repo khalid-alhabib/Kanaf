@@ -126,7 +126,7 @@ final class AppModel {
         guard token != nil else { return }
         home = API.savedState()
         stats = API.savedStats()
-        if let names = home?.names { Strings.displayNames = names }
+        if let names = home?.names { Strings.displayNames.merge(names) { _, new in new } }
     }
 
     func t(_ key: String, _ args: CVarArg...) -> String {
@@ -206,7 +206,9 @@ final class AppModel {
         defer { isLoading = false }
         do {
             let state = try await api.state()
-            Strings.displayNames = state.names
+            // Keep every جار's name, not only this group's: switching never shows «ضيف» for a moment.
+            Strings.displayNames.merge(state.names) { _, new in new }
+            for g in state.groups { Strings.displayNames[g.id] = g.name }
             home = state
             if group != state.group { setGroup(state.group) }
             groups = state.groups
@@ -403,6 +405,7 @@ final class AppModel {
         buzz(.selection)
         if let g = group { savedHomes[g] = home; savedStats[g] = stats; savedKeys[g] = groupKeys }
         setGroup(partner)
+        if let name = groups.first(where: { $0.id == partner })?.name { Strings.displayNames[partner] = name }
         home = savedHomes[partner]      // never another group's screen, even for a moment
         stats = savedStats[partner]
         groupKeys = savedKeys[partner] ?? []

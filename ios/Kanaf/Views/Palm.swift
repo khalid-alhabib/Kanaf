@@ -241,9 +241,9 @@ struct PalmPage: View {
 
                     VStack(spacing: 4) {
                         Text("قال رسول الله ﷺ: «إن قامت الساعة وفي يد أحدكم فسيلة، فإن استطاع ألّا تقوم حتى يغرسها فليغرسها»")
-                            .font(.custom("IBMPlexSansArabic-Medium", size: 16, relativeTo: .body))
+                            .font(KFont.custom("IBMPlexSansArabic-Medium", 16, .body))
                             .multilineTextAlignment(.center)
-                        Text("رواه أحمد، وصححه الألباني").font(.caption).foregroundStyle(.secondary)
+                        Text("رواه أحمد، وصححه الألباني").font(KFont.small(12)).foregroundStyle(.secondary)
                     }
                     .environment(\.layoutDirection, .rightToLeft)
                     .padding(.top, 8)
@@ -303,10 +303,10 @@ struct PalmTimeline: View {
                                     .fill(reached ? AyahGreen.green : Color.secondary.opacity(0.25))
                                     .frame(width: now ? 16 : 10, height: now ? 16 : 10)
                                     .overlay(Circle().stroke(AyahGreen.green.opacity(now ? 0.35 : 0), lineWidth: 6))
-                                Text(s.ar).font(.custom("ArefRuqaa-Bold", size: now ? 19 : 16, relativeTo: .body))
+                                Text(s.ar).font(KFont.custom("ArefRuqaa-Bold", now ? 19 : 16))
                                     .foregroundStyle(reached ? Palette.ink : .secondary)
                                 Text(model.lang.isArabic ? "\(s.from)" : s.en)
-                                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                    .font(KFont.small(11)).foregroundStyle(.secondary).lineLimit(1)
                             }
                             .frame(minWidth: 52)
                         }
@@ -316,7 +316,7 @@ struct PalmTimeline: View {
             }
             .defaultScrollAnchor(.trailing)
             Text(source.text + " — " + source.by)
-                .font(.custom("IBMPlexSansArabic-Medium", size: 12, relativeTo: .caption))
+                .font(KFont.custom("IBMPlexSansArabic-Medium", 12, .caption))
                 .foregroundStyle(.secondary)
                 .environment(\.layoutDirection, .rightToLeft)
                 .fixedSize(horizontal: false, vertical: true)
@@ -338,7 +338,7 @@ struct Garden: View {
                         VStack(spacing: 2) {
                             PalmTree(streak: p.streak).frame(width: 96, height: 130)
                             Text(Strings.player(p.name, model.lang)).font(KFont.text(14, model.lang, bold: true))
-                            Text("\(p.streak)").font(.caption).foregroundStyle(.secondary)
+                            Text("\(p.streak)").font(KFont.small(12)).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -375,7 +375,7 @@ struct PalmCard: View {
                         .font(KFont.text(15, model.lang)).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Image(systemName: "chevron.forward").font(.footnote.bold()).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.forward").font(KFont.small(13, bold: true)).foregroundStyle(.tertiary)
             }
             .padding(14)
             .frame(maxWidth: .infinity)
@@ -429,11 +429,11 @@ struct AllWordsDoneView: View {
                 .foregroundStyle(AyahGreen.green)
                 .symbolEffect(.bounce, value: rise)
             Text(AllWords.saying.text)
-                .font(.custom("ArefRuqaa-Bold", size: 38, relativeTo: .largeTitle))
+                .font(KFont.custom("ArefRuqaa-Bold", 38, .largeTitle))
                 .multilineTextAlignment(.center)
                 .opacity(rise ? 1 : 0)
                 .offset(y: rise ? 0 : 20)
-            Text(AllWords.saying.source).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(AllWords.saying.source).font(KFont.small(12)).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Text(model.lang.isArabic ? "تعلّمت كل كلمات كنف: \(String(Lisan.shared.count)) جذرًا من لسان العرب."
                                      : "You've learned every word in Kanaf: \(String(Lisan.shared.count)) roots from Lisan al-Arab.")
                 .font(KFont.text(18, model.lang, bold: true))

@@ -108,8 +108,8 @@ struct WordsPage: View {
                             Label(model.lang.isArabic ? "الكلمات المتعلَّمة" : "Learned words", systemImage: "bookmark.fill")
                                 .font(KFont.text(17, model.lang, bold: true))
                             Spacer()
-                            Text("\(Learned.days.count)").font(.title3.bold()).contentTransition(.numericText())
-                            Image(systemName: "chevron.forward").font(.footnote.bold()).foregroundStyle(.tertiary)
+                            Text("\(Learned.days.count)").font(KFont.small(20, bold: true)).contentTransition(.numericText())
+                            Image(systemName: "chevron.forward").font(KFont.small(13, bold: true)).foregroundStyle(.tertiary)
                         }
                         .foregroundStyle(AyahGreen.green)
                         .padding(18)
@@ -204,9 +204,21 @@ struct SayingCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(KFont.title(20, model.lang)).foregroundStyle(.secondary)
-            Text(saying.text).font(.custom("IBMPlexSansArabic-Medium", size: 17, relativeTo: .body)).arabicBlock()
-            Text("— " + saying.source).font(.caption).foregroundStyle(.secondary).arabicBlock()
+            HStack {
+                Text(title).font(KFont.title(20, model.lang)).foregroundStyle(.secondary)
+                Spacer()
+                // Share the text as it is, with its source, from Kanaf.
+                ShareLink(item: "\(saying.text)\n— \(saying.source)\n\n" + (model.lang.isArabic ? "من تطبيق كنف" : "From Kanaf")) {
+                    Label(model.lang.isArabic ? "مشاركة" : "Share", systemImage: "square.and.arrow.up")
+                        .font(KFont.text(14, model.lang, bold: true))
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(AyahGreen.leaf, in: Capsule())
+                }
+                .tint(AyahGreen.green)
+                .simultaneousGesture(TapGesture().onEnded { model.buzz(.selection) })
+            }
+            Text(saying.text).font(KFont.custom("IBMPlexSansArabic-Medium", 17, .body)).arabicBlock()
+            Text("— " + saying.source).font(KFont.small(12)).foregroundStyle(.secondary).arabicBlock()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
@@ -386,13 +398,13 @@ struct AddHabitSheet: View {
                     Section {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(Sayings.lasting.text)
-                                .font(.custom("IBMPlexSansArabic-Medium", size: 16, relativeTo: .body))
+                                .font(KFont.custom("IBMPlexSansArabic-Medium", 16, .body))
                                 .foregroundStyle(AyahGreen.green)
                                 .environment(\.layoutDirection, .rightToLeft)
                                 .frame(maxWidth: .infinity, alignment: .trailing)
                                 .multilineTextAlignment(.trailing)
                             Text("— " + Sayings.lasting.source)
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(KFont.small(12)).foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity, alignment: .trailing)
                             Label(model.lang.isArabic ? "اجعلها صغيرة تقدر عليها كل يوم، حتى في أتعب أيامك: صفحة لا جزء، ودقيقتان لا ساعة."
                                                       : "Make it small enough to do every day, even on your hardest day: a page, not a chapter; two minutes, not an hour.",
@@ -507,9 +519,9 @@ struct CelebrationView: View {
                 ForEach(Array([words.verse, words.hadith].enumerated()), id: \.offset) { i, s in
                     VStack(spacing: 3) {
                         Text(s.text)
-                            .font(.custom("ArefRuqaa-Bold", size: 21, relativeTo: .title3))
+                            .font(KFont.custom("ArefRuqaa-Bold", 21, .title3))
                             .multilineTextAlignment(.center)
-                        Text(s.source).font(.caption2).foregroundStyle(.secondary)
+                        Text(s.source).font(KFont.small(11)).foregroundStyle(.secondary)
                     }
                     .opacity(shown ? 1 : 0)
                     .offset(y: shown ? 0 : 12)
