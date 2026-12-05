@@ -25,6 +25,16 @@ struct LogSheet: View {
         Strings.player(home.players.first(where: { $0.name != home.me })?.name ?? "", model.lang)
     }
 
+    private func send(toAll: Bool) {
+        guard let habit else { return }
+        saving = true
+        Task {
+            let ok = await model.log(habit: habit, note: note, photo: isPrivate ? nil : photo, toAll: toAll)
+            saving = false
+            if ok { dismiss() }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -51,16 +61,27 @@ struct LogSheet: View {
                         photoPicker
                     }
 
-                    BigButton(title: model.t("log_it"), colorway: colorway, busy: saving) {
-                        guard let habit else { return }
-                        saving = true
-                        Task {
-                            let ok = await model.log(habit: habit, note: note, photo: isPrivate ? nil : photo)
-                            saving = false
-                            if ok { dismiss() }
-                        }
+                    // Who sees this log: only the جار of this group, unless you log for everyone.
+                    if model.groups.count > 1 {
+                        Label(model.t("log_for_one", otherName), systemImage: "lock.fill")
+                            .font(KFont.text(14, model.lang))
+                            .foregroundStyle(Palette.muted)
                     }
-                    .padding(.top, 4)
+                    BigButton(title: model.t("log_it"), colorway: colorway, busy: saving) { send(toAll: false) }
+                        .padding(.top, 4)
+                    if model.groups.count > 1 {
+                        // Update all: the same log for every جار, each sealed only for that group's phones.
+                        Button { send(toAll: true) } label: {
+                            Label(model.t("log_for_all", model.groups.count), systemImage: "person.3.fill")
+                                .font(KFont.text(16, model.lang, bold: true))
+                                .frame(maxWidth: .infinity, minHeight: 50)
+                                .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16))
+                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(colorway.base, lineWidth: 1.5))
+                        }
+                        .buttonStyle(PressDown())
+                        .foregroundStyle(colorway.text)
+                        .disabled(saving)
+                    }
                 }
                 .padding(20)
             }

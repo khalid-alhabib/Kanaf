@@ -246,7 +246,8 @@ final class AppModel {
         }
     }
 
-    func log(habit: Habit, note: String, photo: UIImage?) async -> Bool {
+    /// toAll: one log for each of your جيران (each sealed only for that group's phones). Otherwise just this group.
+    func log(habit: Habit, note: String, photo: UIImage?, toAll: Bool = false) async -> Bool {
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty && !habit.isPrivate { message = t("note_required"); buzz(.warning); return false }
         // A private log never sends a photo.
@@ -255,18 +256,23 @@ final class AppModel {
             // Every note and photo is sealed here, on this phone, before it goes anywhere.
             await E2E.register(api)
             guard let me = home?.me else { return false }
-            var bundles = try await api.keyBundles()
-            // Checked safety number changed (a new phone, or someone in between)? Don't send until checked again.
-            if let partner = group, let checked = E2E.verified(partner),
-               checked != E2E.safetyNumber(bundles, me: me, them: partner) {
-                message = t("safety_changed", Strings.player(partner, lang)); buzz(.warning)
-                return false
+            // Each log belongs to one group: what you do with one جار stays between the two of you.
+            let targets: [String?] = toAll && groups.count > 1 ? groups.map { Optional($0.id) } : [group]
+            for partner in targets {
+                let groupAPI = API(token: token, group: partner)
+                var bundles = try await groupAPI.keyBundles()
+                // Checked safety number changed (a new phone, or someone in between)? Don't send until checked again.
+                if let partner, let checked = E2E.verified(partner),
+                   checked != E2E.safetyNumber(bundles, me: me, them: partner) {
+                    message = t("safety_changed", Strings.player(partner, lang)); buzz(.warning)
+                    return false
+                }
+                if habit.isPrivate { bundles = bundles.filter { $0.owner == me } }   // a private note: only your own phones
+                guard bundles.contains(where: { $0.id == E2E.deviceID }) else { message = t("keys_not_ready"); return false }
+                let sealed = try E2E.seal(note: trimmed, habit: habit.name, photo: jpeg, for: bundles)
+                try await groupAPI.log(habit: habit.name, sealed: sealed)
             }
-            if habit.isPrivate { bundles = bundles.filter { $0.owner == me } }   // a private note: only your own phones
-            guard bundles.contains(where: { $0.id == E2E.deviceID }) else { message = t("keys_not_ready"); return false }
-            let sealed = try E2E.seal(note: trimmed, habit: habit.name, photo: jpeg, for: bundles)
-            try await api.log(habit: habit.name, sealed: sealed)
-            await reload()
+            if targets.count > 1 { await refreshAll() } else { await reload() }
             if let me = home?.me, let mine = home?.players.first(where: { $0.name == me }) {
                 message = t("logged", Strings.player(me, lang), mine.streak)
             }

@@ -284,6 +284,24 @@ def init_db():
         run(conn, "DELETE FROM photos")
         run(conn, "UPDATE logs SET has_photo = 0 WHERE has_photo = 1 AND id NOT IN (SELECT log_id FROM sealed_photos)")
 
+    # Last, once the pairs table surely exists (an older database gets it above).
+    with connect() as conn:
+        # Logs from before logs had a group: give each to the جار you had when you wrote it (your latest
+        # pair by then, or your first pair), so a new جار starts with a completely new wall.
+        old = run(conn, "SELECT id, player, created_at FROM logs WHERE with_player IS NULL OR with_player = ''").fetchall()
+        pairs = {}
+        for log in old:
+            if log["player"] not in pairs:
+                pairs[log["player"]] = run(conn, "SELECT a, b, paired_at FROM pairs WHERE a = ? OR b = ? ORDER BY paired_at",
+                                           (log["player"], log["player"])).fetchall()
+            mine = pairs[log["player"]]
+            if not mine:
+                continue        # no جار yet: it waits until there is one
+            by_then = [p for p in mine if p["paired_at"] <= log["created_at"]]
+            pick = (by_then or mine)[-1 if by_then else 0]
+            partner = pick["b"] if pick["a"] == log["player"] else pick["a"]
+            run(conn, "UPDATE logs SET with_player = ? WHERE id = ?", (partner, log["id"]))
+
 
 def _move_first_pair(conn):
     """Once: make the two original players users, paired since the start, each with the shared categories."""
@@ -561,8 +579,7 @@ def add_log(player, habit, note, photo=None, mime=None, with_player=None):
 
 def get_logs(players):
     """These people's logs (you and your جار), newest first, as plain dicts.
-    For a pair, only that group's logs: each one's logs written for the other, plus older logs written
-    before logs had a group (with_player empty), which every group keeps seeing."""
+    For a pair, only that group's logs: each one's logs written for the other. Nothing from any other group."""
     players = [p for p in players if p]
     if not players:
         return []
@@ -570,8 +587,7 @@ def get_logs(players):
     where, params = "1 = 1", ()
     if len(players) == 2:
         a, b = players
-        where = ("(with_player IS NULL OR with_player = '' "
-                 "OR (player = ? AND with_player = ?) OR (player = ? AND with_player = ?))")
+        where = "((player = ? AND with_player = ?) OR (player = ? AND with_player = ?))"
         params = (a, b, b, a)
     with connect() as conn:
         rows = run(conn, f"SELECT * FROM logs WHERE player IN ({marks}) AND {where} ORDER BY created_at DESC, id DESC",
