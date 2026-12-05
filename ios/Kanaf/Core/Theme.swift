@@ -151,3 +151,16 @@ extension View {
             .environment(\.layoutDirection, .rightToLeft)
     }
 }
+
+/// Sheets and full-screen covers don't always carry the app's direction with them: the «دوّن» sheet
+/// came up left-to-right, its headings on the left. Every presented screen sets it again.
+private struct KanafDirection: ViewModifier {
+    @Environment(AppModel.self) private var model
+    func body(content: Content) -> some View {
+        content.environment(\.layoutDirection, model.lang.isArabic ? .rightToLeft : .leftToRight)
+    }
+}
+
+extension View {
+    func kanafDirection() -> some View { modifier(KanafDirection()) }
+}

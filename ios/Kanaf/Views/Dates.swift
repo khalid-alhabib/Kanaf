@@ -187,7 +187,7 @@ struct DateUnlockModifier: ViewModifier {
                 try? await Task.sleep(for: .seconds(0.8))
                 unlocked = kind
             }
-            .fullScreenCover(item: $unlocked) { DateUnlockView(kind: $0) }
+            .fullScreenCover(item: $unlocked) { DateUnlockView(kind: $0).kanafDirection() }
     }
 }
 

@@ -33,7 +33,7 @@ final class AppModel {
     }()
     var leavingHabit: String?
     /// The «دوّن» sheet, open from Today or straight from the widget (kanaf://log).
-    var showLog = false
+    var showLog = ProcessInfo.processInfo.environment["KANAF_LOG"] != nil   // testing: open «دوّن» at launch
     /// Kanaf's mission: once, the first time you sign in.
     var showMission: Bool = {
         #if DEBUG

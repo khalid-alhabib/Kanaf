@@ -35,7 +35,15 @@ enum Learned {
     static func reviewed() { UserDefaults.standard.set(max(Lisan.todayIndex, 1), forKey: reviewKey) }
 
     /// The word a meaning belongs to: the root's first leaf, or the root itself.
-    static func headword(_ e: RootEntry) -> String { e.meanings.first?.w ?? e.leaves.first?.w ?? e.root }
+    static func headword(_ e: RootEntry) -> String {
+        // The written explanation's first word when there is one: it is clean. Else Ibn Manzur's,
+        // trimmed of stray marks («ـِ رجل…» came out with a lone kasra on a tatweel).
+        let raw = Lisan.shared.gist(day: e.day)?.meanings.first?.word ?? e.meanings.first?.w ?? e.leaves.first?.w ?? e.root
+        let marks = CharacterSet(charactersIn: "\u{0640}").union(.punctuationCharacters).union(.whitespaces)
+            .union(CharacterSet(charactersIn: "\u{064B}"..."\u{0652}"))
+        let trimmed = raw.unicodeScalars.drop { marks.contains($0) }
+        return trimmed.isEmpty ? e.root : String(String.UnicodeScalarView(trimmed))
+    }
 }
 
 /// One question: a meaning, and four words to choose from.
@@ -46,7 +54,7 @@ struct Question: Identifiable {
     let choices: [String]
 
     /// The meaning to ask about, with the word itself hidden: the plain explanation when there is one
-    /// (in the app's language), else Ibn Manzur's first meaning. Any word built on the root becomes «ـــــ».
+    /// (in the app's language), else Ibn Manzur's first meaning. Any word built on the root becomes «(…)», a blank that reads as one.
     static func clue(for entry: RootEntry) -> String {
         let arabic = UserDefaults.standard.string(forKey: "lang").map { $0 == "ar" } ?? true
         if let gist = Lisan.shared.gist(day: entry.day) {
@@ -99,7 +107,7 @@ struct Question: Identifiable {
             return true
         }
         var out = "", word = ""
-        func flush() { out += word.isEmpty ? "" : (built(word) ? "ـــــ" : word); word = "" }
+        func flush() { out += word.isEmpty ? "" : (built(word) ? "(…)" : word); word = "" }
         for ch in text {
             if ch.unicodeScalars.allSatisfy({ (0x0600...0x06FF).contains($0.value) }) && ch != "،" && ch != "؛" && ch != "؟" {
                 word.append(ch)

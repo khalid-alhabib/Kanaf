@@ -49,7 +49,7 @@ struct TodayView: View {
         }
         .refreshable { await model.refreshAll() }
         .sheet(isPresented: Binding(get: { model.showLog }, set: { model.showLog = $0 })) {
-            if let home = model.home { LogSheet(home: home) }
+            if let home = model.home { LogSheet(home: home).kanafDirection() }
         }
     }
 }
@@ -335,9 +335,9 @@ struct SettingsPage: View {
             }
             .refreshable { await model.refreshAll() }
             .navigationTitle(model.lang.isArabic ? "الإعدادات" : "Settings")
-            .sheet(isPresented: $addingHabit) { AddHabitSheet() }
+            .sheet(isPresented: $addingHabit) { AddHabitSheet().kanafDirection() }
             .sheet(item: Binding(get: { model.checkingSafety }, set: { model.checkingSafety = $0 })) { friend in
-                SafetyNumberView(partner: friend)
+                SafetyNumberView(partner: friend).kanafDirection()
             }
             #if DEBUG
             .task {

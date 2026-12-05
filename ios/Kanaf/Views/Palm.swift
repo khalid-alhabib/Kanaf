@@ -382,7 +382,7 @@ struct PalmCard: View {
             .kanafGlass(in: RoundedRectangle(cornerRadius: 22))
         }
         .buttonStyle(.plain)
-        .fullScreenCover(isPresented: $open) { PalmPage() }
+        .fullScreenCover(isPresented: $open) { PalmPage().kanafDirection() }
     }
 }
 
@@ -461,7 +461,7 @@ struct AllWordsDoneModifier: ViewModifier {
                 try? await Task.sleep(for: .seconds(0.6))
                 show = true
             }
-            .fullScreenCover(isPresented: $show) { AllWordsDoneView() }
+            .fullScreenCover(isPresented: $show) { AllWordsDoneView().kanafDirection() }
     }
 }
 

@@ -73,9 +73,15 @@ struct QuizView: View {
         VStack(spacing: 18) {
             Text(model.lang.isArabic ? "أيّ كلمة معناها:" : "Which word means:")
                 .font(KFont.text(16, model.lang)).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            // The clue in a card, its lines flush to one edge: centred lines of uneven length looked ragged.
             Text(q.meaning)
-                .font(KFont.custom("IBMPlexSansArabic-SemiBold", 20, .title3))
-                .arabicBlock(.center)
+                .font(KFont.custom("IBMPlexSansArabic-SemiBold", 19, .title3))
+                .lineSpacing(6)
+                .fixedSize(horizontal: false, vertical: true)
+                .arabicBlock()
+                .padding(16)
+                .background(AyahGreen.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
             ForEach(q.choices, id: \.self) { choice in
                 Button { pick(choice, q) } label: {
                     Text(choice)

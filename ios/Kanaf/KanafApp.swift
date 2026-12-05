@@ -57,7 +57,10 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if model.isSignedIn {
+            if model.isSignedIn, ProcessInfo.processInfo.environment["KANAF_QUIZ"] != nil {
+                // Testing only: open the weekly quiz at launch, for screenshots.
+                NavigationStack { QuizView(questions: Question.make(from: Learned.entries)) }
+            } else if model.isSignedIn {
                 MainTabs()
             } else {
                 SignInView()
@@ -199,12 +202,12 @@ struct AskSheet: View {
 extension View {
     /// Ask with a bottom sheet instead of a box in the middle of the screen.
     func kanafAsk(_ isPresented: Binding<Bool>, title: String, message: String? = nil, actions: [AskAction]) -> some View {
-        sheet(isPresented: isPresented) { AskSheet(title: title, message: message, actions: actions) }
+        sheet(isPresented: isPresented) { AskSheet(title: title, message: message, actions: actions).kanafDirection() }
     }
 
     /// Ask about one thing (a log, a جار): the sheet is handed that thing when it opens,
     /// so its buttons never have to look it up later (that lookup came back empty on a real phone).
     func kanafAsk<T: Identifiable>(about item: Binding<T?>, title: String, actions: @escaping (T) -> [AskAction]) -> some View {
-        sheet(item: item) { thing in AskSheet(title: title, actions: actions(thing)) }
+        sheet(item: item) { thing in AskSheet(title: title, actions: actions(thing)).kanafDirection() }
     }
 }

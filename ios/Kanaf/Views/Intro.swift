@@ -156,6 +156,7 @@ struct PageIntroModifier: ViewModifier {
                     .padding(.top, 28)
                     .presentationDetents([.height(340)])
                     .presentationDragIndicator(.visible)
+                    .kanafDirection()
                 }
             }
     }
