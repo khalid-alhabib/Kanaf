@@ -57,42 +57,52 @@ struct WordTree: View {
 
     var body: some View {
         let leaves = Array(entry.leaves.prefix(8))
-        // Simple and compact: the root's letters, a short stem, then its words as leaves that size
-        // themselves to the word and wrap into centred rows, so any text size fits.
-        VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                ForEach(Array(entry.letters.enumerated()), id: \.offset) { _, letter in
-                    Text(letter)
-                        .font(KFont.custom("ArefRuqaa-Bold", 20, .title3))
-                        .foregroundStyle(.white)
-                        .frame(minWidth: 34, minHeight: 34)
-                        .background(Color.brown.opacity(0.8), in: Circle())
-                }
-            }
-            Text("الجذر (\(entry.type))")
-                .font(KFont.custom("IBMPlexSansArabic-Medium", 12, .caption))
-                .foregroundStyle(.secondary)
-                .padding(.top, 4)
-            Capsule().fill(Color.brown.opacity(0.35))
-                .frame(width: 2.5, height: grown ? 14 : 0)
-                .padding(.vertical, 4)
-                .animation(.easeOut(duration: 0.4), value: grown)
-            LeafFlow(spacing: 8) {
+        let k = KFont.factor          // the text size (iPhone and Kanaf's own): the tree grows with it
+        GeometryReader { geo in
+            let spots = positions(count: leaves.count, in: geo.size, scale: k)
+            let perRow = CGFloat(leaves.count > 4 ? Int(ceil(Double(leaves.count) / 2)) : max(leaves.count, 1))
+            let leafSize = CGSize(width: min(104, geo.size.width / perRow - 6), height: 74 * k)
+            let junction = CGPoint(x: geo.size.width / 2, y: 90 * k)    // the root sits on top; branches hang down
+            ZStack {
+                // Trunk and branches draw themselves in.
+                Branches(base: CGPoint(x: geo.size.width / 2, y: 58 * k), top: junction, ends: spots)
+                    .trim(from: 0, to: grown ? 1 : 0)
+                    .stroke(Color.brown.opacity(0.55), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                    .animation(.easeOut(duration: 0.9), value: grown)
+                // Leaves: the word, and its type underneath
                 ForEach(Array(leaves.enumerated()), id: \.offset) { index, leaf in
                     LeafView(leaf: leaf)
+                        .frame(width: leafSize.width, height: leafSize.height)
                         .onTapGesture { picked = leaf }
                         .sensoryFeedback(.selection, trigger: picked == leaf) { _, new in new }
                         .popover(isPresented: Binding(get: { picked == leaf }, set: { if !$0 { picked = nil } })) {
                             UsagePopover(leaf: leaf, example: Lisan.shared.example(for: leaf.w, day: entry.day))
                                 .presentationCompactAdaptation(.popover)
                         }
-                        .scaleEffect(grown ? 1 : 0.6)
+                        .scaleEffect(grown ? 1 : 0.1, anchor: .top)
                         .opacity(grown ? 1 : 0)
-                        .animation(.spring(response: 0.4, dampingFraction: 0.75).delay(0.2 + Double(index) * 0.05), value: grown)
+                        .animation(.spring(response: 0.45, dampingFraction: 0.6).delay(0.5 + Double(index) * 0.07), value: grown)
+                        .position(spots[index])
                 }
+                // The root, at the top
+                VStack(spacing: 4) {
+                    HStack(spacing: 6) {
+                        ForEach(Array(entry.letters.enumerated()), id: \.offset) { _, letter in
+                            Text(letter)
+                                .font(KFont.custom("ArefRuqaa-Bold", 22, .title2))
+                                .foregroundStyle(.white)
+                                .frame(width: 34 * k, height: 34 * k)
+                                .background(Color.brown.opacity(0.85), in: Circle())
+                        }
+                    }
+                    Text("الجذر (\(entry.type))")
+                        .font(KFont.custom("IBMPlexSansArabic-SemiBold", 13, .caption))
+                        .foregroundStyle(.secondary)
+                }
+                .position(x: geo.size.width / 2, y: 24 * k)
             }
         }
-        .frame(maxWidth: .infinity)
+        .frame(height: (leaves.count > 4 ? 310 : 226) * k)
         .onAppear {
             if reduceMotion { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { grown = true } }
             else { grown = true }
@@ -102,44 +112,21 @@ struct WordTree: View {
         .accessibilityLabel("الجذر \(entry.root): " + entry.leaves.map { "\($0.w)، \($0.t)" }.joined(separator: "؛ "))
         .accessibilityHint("المس ورقة لتعرف متى تُستعمل")
     }
-}
 
-/// Lays its children out in rows, each row centred, wrapping when the width runs out.
-struct LeafFlow: Layout {
-    var spacing: CGFloat = 8
-
-    private func rows(_ sizes: [CGSize], width: CGFloat) -> [[Int]] {
-        var rows: [[Int]] = [[]], used: CGFloat = 0
-        for (i, size) in sizes.enumerated() {
-            if !rows[rows.count - 1].isEmpty && used + spacing + size.width > width { rows.append([]); used = 0 }
-            used += (rows[rows.count - 1].isEmpty ? 0 : spacing) + size.width
-            rows[rows.count - 1].append(i)
-        }
-        return rows
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? 360
-        let sizes = subviews.map { $0.sizeThatFits(.init(width: width, height: nil)) }
-        let lines = rows(sizes, width: width)
-        let height = lines.map { $0.map { sizes[$0].height }.max() ?? 0 }.reduce(0, +) + spacing * CGFloat(max(lines.count - 1, 0))
-        return CGSize(width: width, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let sizes = subviews.map { $0.sizeThatFits(.init(width: bounds.width, height: nil)) }
-        var y = bounds.minY
-        for line in rows(sizes, width: bounds.width) {
-            let lineWidth = line.map { sizes[$0].width }.reduce(0, +) + spacing * CGFloat(line.count - 1)
-            let lineHeight = line.map { sizes[$0].height }.max() ?? 0
-            var x = bounds.midX - lineWidth / 2
-            for i in line {
-                subviews[i].place(at: CGPoint(x: x, y: y + (lineHeight - sizes[i].height) / 2),
-                                  proposal: .init(sizes[i]))
-                x += sizes[i].width + spacing
+    /// Leaves hanging under the root: up to 4 in the first row, the rest below; the outer ones sit a little higher.
+    private func positions(count: Int, in size: CGSize, scale k: CGFloat) -> [CGPoint] {
+        let rows: [Int] = count > 4 ? [Int(ceil(Double(count) / 2)), count / 2] : [count]
+        var spots: [CGPoint] = []
+        for (r, n) in rows.enumerated() {
+            let y = size.height - 40 * k - CGFloat(rows.count - 1 - r) * 84 * k
+            for i in 0..<n {
+                let step = size.width / CGFloat(n)
+                let x = step * (CGFloat(i) + 0.5)
+                let lift = abs(x - size.width / 2) / size.width * 18
+                spots.append(CGPoint(x: x, y: y - lift))
             }
-            y += lineHeight + spacing
         }
+        return spots
     }
 }
 
@@ -147,23 +134,22 @@ struct LeafView: View {
     let leaf: Leaf
 
     var body: some View {
-        let shape = UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 4,
-                                           bottomTrailingRadius: 18, topTrailingRadius: 4)
-        VStack(spacing: 0) {
+        VStack(spacing: 2) {
             // Regular, not Bold: in Bold the vowel marks crowd into the letters.
             Text(leaf.w)
-                .font(KFont.custom("ArefRuqaa-Regular", 21, .title3))
+                .font(KFont.custom("ArefRuqaa-Regular", 24, .title3))
                 .foregroundStyle(AyahGreen.green)
-                .lineLimit(1)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.top, 4)                 // room for marks above the letters
             Text(leaf.t)      // as written: «فعل مضارع»، «اسم فاعل»، «مصدر»
-                .font(KFont.custom("IBMPlexSansArabic-Medium", 11, .caption2))
+                .font(KFont.custom("IBMPlexSansArabic-Medium", 11.5, .caption2))
                 .foregroundStyle(AyahGreen.grey)
-                .lineLimit(1)
+                .lineLimit(1).minimumScaleFactor(0.7)
         }
-        .padding(.horizontal, 14).padding(.top, 4).padding(.bottom, 6)
-        .background(shape.fill(AyahGreen.leaf))
-        .overlay(shape.stroke(AyahGreen.green.opacity(0.45), lineWidth: 1))
-        .contentShape(shape)
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(LeafShape().fill(AyahGreen.leaf))
+        .overlay(LeafShape().stroke(AyahGreen.green.opacity(0.6), lineWidth: 1.2))
     }
 
     /// فعل or اسم first, then the detail: «فعل · ماضٍ»، «اسم · فاعل».

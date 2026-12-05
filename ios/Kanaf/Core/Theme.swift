@@ -115,6 +115,9 @@ enum KFont {
         .custom(name, fixedSize: sized(size, uiStyle(style)))
     }
 
+    /// How much bigger than normal text is now (iPhone Text Size × Kanaf's own), for things drawn to size.
+    static var factor: CGFloat { min(sized(1, .body), 1.8) }
+
     /// Small print (captions, notes) that follows the same settings.
     static func small(_ size: CGFloat = 12, bold: Bool = false) -> Font {
         .system(size: sized(size, .caption1), weight: bold ? .semibold : .regular)
