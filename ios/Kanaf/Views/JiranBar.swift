@@ -9,7 +9,17 @@ struct JiranBar: View {
 
     var body: some View {
         if model.groups.count > 1 {
-            ScrollView(.horizontal, showsIndicators: false) {
+            // As wide as the names in it; it scrolls only if they don't fit on the screen.
+            ViewThatFits(in: .horizontal) {
+                names.kanafGlass(in: Capsule())
+                ScrollView(.horizontal, showsIndicators: false) { names }.kanafGlass(in: Capsule())
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: model.group)
+        }
+    }
+
+    private var names: some View {
                 HStack(spacing: 6) {
                     ForEach(Array(model.groups.enumerated()), id: \.element.id) { index, friend in
                         let on = friend.id == model.group
@@ -42,9 +52,5 @@ struct JiranBar: View {
                     }
                 }
                 .padding(4)
-            }
-            .kanafGlass(in: Capsule())
-            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: model.group)
-        }
     }
 }

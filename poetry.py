@@ -38,14 +38,21 @@ VERSES = [
 ]
 
 
-def pick(theme=None):
-    """A random verse, from the given theme when there is one."""
-    choices = [v for v in VERSES if v["theme"] == theme] or VERSES
+def is_hadith(verse):
+    """A hadith is not poetry: it carries its source (متفق عليه, رواه ...) where a verse has its poet."""
+    return verse["poet"].startswith(("متفق", "رواه"))
+
+
+def pick(theme=None, kind=None):
+    """A random verse, from the given theme when there is one.
+    kind: "poetry" for a بيت only, "hadith" for a hadith only, None for either."""
+    pool = [v for v in VERSES if kind is None or is_hadith(v) == (kind == "hadith")]
+    choices = [v for v in pool if v["theme"] == theme] or pool
     return random.choice(choices)
 
 
 def as_text(verse):
     """One بيت on two lines with its poet, or a hadith with its source: ready for a notification."""
-    if verse["poet"].startswith(("متفق", "رواه")):
+    if is_hadith(verse):
         return f"قال رسول الله ﷺ: «{verse['first']}»\n— {verse['poet']}"
     return f"{verse['first']}\n{verse['second']}\n— {verse['poet']}"

@@ -48,7 +48,12 @@
       {% if n.message %}
       <p class="nudge-message" dir="auto">{{ n.message }}</p>
       {% else %}
+      {% if n.hadith %}
+      <p class="poet" lang="ar" dir="rtl">قال رسول الله ﷺ:</p>
+      <p class="verse" lang="ar" dir="rtl"><span>«{{ n.verse.first }}»</span></p>
+      {% else %}
       <p class="verse" lang="ar" dir="rtl"><span>{{ n.verse.first }}</span><span>{{ n.verse.second }}</span></p>
+      {% endif %}
       <p class="poet" lang="ar" dir="rtl">{{ n.verse.poet }}</p>
       {% endif %}
     </aside>
@@ -103,7 +108,8 @@
         <form action="{{ url_for('nudge') }}" method="post" class="nudge-form">
           <input type="hidden" name="with" value="{{ group_id or '' }}">
           <input type="text" name="message" maxlength="200" dir="auto" placeholder="{{ t('nudge_message') }}" aria-label="{{ t('nudge_message') }}">
-          <button type="submit" class="nudge-button">{{ t('nudge', name=player_label(p.name)) }}</button>
+          <button type="submit" name="kind" value="poetry" class="nudge-button">{{ t('nudge', name=player_label(p.name)) }}</button>
+          <button type="submit" name="kind" value="hadith" class="nudge-button">{{ t('nudge_hadith') }}</button>
         </form>
         {% else %}
         <form class="log-form" action="{{ url_for('log') }}" method="post" enctype="multipart/form-data">

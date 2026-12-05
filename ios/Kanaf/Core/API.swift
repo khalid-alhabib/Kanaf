@@ -121,8 +121,9 @@ struct API {
     static func savedStats() -> Stats? { Snapshot.load("stats").flatMap { try? JSONDecoder().decode(Stats.self, from: $0) } }
 
     /// message: your own words; nil sends a random line of poetry.
-    func nudge(message: String? = nil) async throws {
-        let body = try JSONSerialization.data(withJSONObject: ["message": message ?? ""])
+    /// kind: "poetry" or "hadith" (used when there's no message of your own).
+    func nudge(message: String? = nil, kind: String = "poetry") async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["message": message ?? "", "kind": kind])
         _ = try await send("api/app/nudge", method: "POST", body: body, contentType: "application/json")
     }
 

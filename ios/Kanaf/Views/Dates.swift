@@ -203,7 +203,11 @@ enum Palm {
         #if DEBUG
         if let s = ProcessInfo.processInfo.environment["KANAF_STREAK"].flatMap(Int.init) { return s }
         #endif
-        return me(model)?.streak ?? 0
+        // The palm belongs to the two of you, one per جار: it grows only as fast as the
+        // shorter of your two streaks, so it shows how steady you are together.
+        let players = model.home?.players ?? []
+        guard let mine = me(model) else { return 0 }
+        return players.count > 1 ? players.map(\.streak).min() ?? 0 : mine.streak
     }
     static func best(_ model: AppModel) -> Int {
         #if DEBUG

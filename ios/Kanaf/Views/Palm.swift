@@ -219,16 +219,20 @@ struct PalmPage: View {
                         // A circle of more than two: everyone's palm together in one garden.
                         Garden(players: others)
                     } else if let other {
-                        HStack(spacing: 14) {
-                            PalmTree(streak: other.streak).frame(width: 90, height: 110)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(Strings.player(other.name, model.lang)).font(KFont.title(22, model.lang))
-                                Text("\(model.lang.isArabic ? PalmStage.of(other.streak).ar : PalmStage.of(other.streak).en) (\(other.streak))")
-                                    .font(KFont.text(15, model.lang)).foregroundStyle(.secondary)
-                            }
-                            Spacer()
+                        // One palm for the two of you: how strong the bond is, not one person's effort.
+                        let name = Strings.player(other.name, model.lang)
+                        VStack(spacing: 6) {
+                            Label(model.lang.isArabic ? "نخلتك مع \(name)" : "Your palm with \(name)", systemImage: "person.2.fill")
+                                .font(KFont.title(20, model.lang))
+                            Text(model.lang.isArabic
+                                 ? "لكل جارٍ نخلة. تنمو بأقصر سلسلتيكما، فلا تكبر إلا إذا ثبتّما معًا."
+                                 : "Each جار has their own palm. It grows with the shorter of your two streaks, so it only grows when you both keep going.")
+                                .font(KFont.text(15, model.lang)).foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(14)
+                        .frame(maxWidth: .infinity)
                         .kanafGlass(in: RoundedRectangle(cornerRadius: 22))
                     }
 
@@ -362,7 +366,11 @@ struct PalmCard: View {
             HStack(spacing: 14) {
                 PalmTree(streak: streak, best: Palm.best(model)).frame(width: 64, height: 76)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.lang.isArabic ? "النخلة" : "The Palm").font(KFont.title(22, model.lang))
+                    let other = home?.players.first { $0.name != home?.me }
+                    Text(other.map { model.lang.isArabic ? "نخلتك مع \(Strings.player($0.name, model.lang))" : "Your palm with \(Strings.player($0.name, model.lang))" }
+                         ?? (model.lang.isArabic ? "النخلة" : "The Palm"))
+                        .font(KFont.title(22, model.lang))
+                        .lineLimit(1).minimumScaleFactor(0.6)
                     Text(model.lang.isArabic ? PalmStage.of(streak).ar : PalmStage.of(streak).en)
                         .font(KFont.text(15, model.lang)).foregroundStyle(.secondary)
                 }

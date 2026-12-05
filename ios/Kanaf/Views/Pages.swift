@@ -23,7 +23,7 @@ struct TodayView: View {
                     ReviewCard(review: review)
                 }
                 if let home = model.home {
-                    Scoreboard(score: home.players.map(\.streak))   // the streak race
+                    Scoreboard(score: home.players.map(\.streak), first: Scoreboard.firstToday(home))   // the streak race
                         .clipShape(Capsule())
                         .kanafGlass(in: Capsule())
                     PalmCard()

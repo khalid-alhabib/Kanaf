@@ -629,9 +629,9 @@ def other_player(player=None):
     return partner["id"] if partner else None
 
 
-def send_nudge(sender, message=None):
+def send_nudge(sender, message=None, kind="poetry"):
     """Returns "sent", "wait" (nudged less than 30 minutes ago) or "no".
-    message: your own words; without them, a random line of poetry goes instead."""
+    message: your own words; without them, a random line of poetry goes, or a hadith if kind is "hadith"."""
     message = " ".join((message or "").split())[:200] or None
     target = other_player()
     if not sender or not target:
@@ -639,7 +639,7 @@ def send_nudge(sender, message=None):
     last = database.last_nudge_time(sender)
     if last and datetime.fromisoformat(last) > clock.now() - NUDGE_GAP:
         return "wait"
-    index = poetry.VERSES.index(poetry.pick("effort"))
+    index = poetry.VERSES.index(poetry.pick("effort", "hadith" if kind == "hadith" else "poetry"))
     database.add_nudge(sender, target, index, message)
     if target not in config.PLAYERS:
         return "sent"          # shown in their app; phone push comes with Apple push notifications
@@ -655,7 +655,7 @@ def nudges_for(player):
     for n in database.unseen_nudges(player):
         verse = poetry.VERSES[n["verse"] % len(poetry.VERSES)]
         found.append({"from": n["from_player"], "created_at": n["created_at"], "message": n.get("message"),
-                      "verse": {k: verse[k] for k in ("first", "second", "poet")}})
+                      "verse": {k: verse[k] for k in ("first", "second", "poet")}, "hadith": poetry.is_hadith(verse)})
     return found
 
 
@@ -669,7 +669,7 @@ def sources_page():
 @app.route("/nudge", methods=["POST"])
 def nudge():
     me_id = current_player()
-    result = send_nudge(me_id, request.form.get("message"))
+    result = send_nudge(me_id, request.form.get("message"), request.form.get("kind", "poetry"))
     if result == "sent":
         flash(i18n.t("nudged", name=i18n.player_label(other_player(me_id))), "ok")
     elif result == "wait":
@@ -933,7 +933,8 @@ def terms_page():
 
 @app.route("/api/app/nudge", methods=["POST"])
 def app_nudge():
-    result = send_nudge(current_player(), (request.get_json(silent=True) or {}).get("message"))
+    body = request.get_json(silent=True) or {}
+    result = send_nudge(current_player(), body.get("message"), body.get("kind", "poetry"))
     if result != "sent":
         return jsonify(error=result), 429 if result == "wait" else 400
     return jsonify(ok=True)

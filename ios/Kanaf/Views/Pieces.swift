@@ -5,6 +5,18 @@ import SwiftUI
 struct Scoreboard: View {
     @Environment(AppModel.self) private var model
     let score: [Int]
+    var first: String? = nil     // who logged first today: the day's race
+
+    /// Whoever logged first today, from the feed (newest first, so the last of today's logs).
+    static func firstToday(_ home: HomeState) -> String? {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = Config.timeZone
+        f.dateFormat = "yyyy-MM-dd"
+        let today = f.string(from: Date())
+        return home.feed.last { $0.createdAt.hasPrefix(today) }?.player
+    }
 
     private func side(_ i: Int) -> some View {
         let n = i == 0 ? (score.first ?? 0) : (score.last ?? 0)
@@ -23,9 +35,15 @@ struct Scoreboard: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            HStack(alignment: .lastTextBaseline, spacing: 10) {
+            HStack(alignment: .center, spacing: 14) {
                 side(0)
-                Text(":").foregroundStyle(.white.opacity(0.5))
+                // «ضد» in Arabic, VS in English: a match between two, in the middle of the scores.
+                Text(model.lang.isArabic ? "ضد" : "VS")
+                    .font(model.lang.isArabic ? .custom("ArefRuqaa-Bold", size: 30) : KFont.number(28))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .padding(.horizontal, 10).padding(.vertical, 2)
+                    .background(.white.opacity(0.12), in: Capsule())
+                    .offset(y: 8)            // level with the numbers, below the crown's space
                 side(1)
             }
             .font(KFont.number(42))
@@ -33,6 +51,12 @@ struct Scoreboard: View {
             Text(model.t("score_caption"))
                 .font(model.lang.isArabic ? .custom("ArefRuqaa-Bold", size: 14) : .system(size: 12))
                 .foregroundStyle(.white.opacity(0.75))
+            if let first {
+                Text(model.t("first_today", Strings.player(first, model.lang)))
+                    .font(KFont.text(13, model.lang, bold: true))
+                    .foregroundStyle(.yellow)
+                    .padding(.top, 2)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
@@ -123,6 +147,10 @@ struct PlayerCard: View {
                 .confirmationDialog(model.t("nudge", Strings.player(player.name, model.lang)), isPresented: $choosingNudge) {
                     Button(model.lang.isArabic ? "بيت شعر عشوائي" : "A random line of poetry") {
                         Task { await model.sendNudge() }
+                    }
+                    // A hadith is not poetry: its own choice, from al-Bukhari and Muslim.
+                    Button(model.lang.isArabic ? "حديث شريف" : "A hadith") {
+                        Task { await model.sendNudge(hadith: true) }
                     }
                     Button(model.lang.isArabic ? "اكتب رسالة" : "Write a message") { writingNudge = true }
                     Button(model.t("cancel"), role: .cancel) {}

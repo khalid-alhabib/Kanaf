@@ -472,9 +472,9 @@ final class AppModel {
         } catch APIError.server(let key) { message = t(key); buzz(.warning) } catch { handle(error) }
     }
 
-    func sendNudge(words: String? = nil) async {
+    func sendNudge(words: String? = nil, hadith: Bool = false) async {
         do {
-            try await api.nudge(message: words)
+            try await api.nudge(message: words, kind: hadith ? "hadith" : "poetry")
             let other = home?.players.first(where: { $0.name != home?.me })?.name ?? ""
             message = t("nudged", Strings.player(other, lang))
             buzz(.impact(weight: .medium))
