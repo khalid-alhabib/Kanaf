@@ -92,12 +92,18 @@ struct WordsPage: View {
                         NavigationLink {
                             QuizView(questions: Question.make(from: Learned.entries))
                         } label: {
-                            Label(model.lang.isArabic ? "مراجعة الأسبوع جاهزة" : "Your weekly review is ready",
-                                  systemImage: "sparkles")
+                            // Skipped: it waits, and says so, until you do it.
+                            let waiting = Learned.reviewPendingDays
+                            let ar = model.lang.isArabic
+                            Label(waiting == 0 ? (ar ? "مراجعة الأسبوع جاهزة" : "Your weekly review is ready")
+                                               : (ar ? "مراجعة معلّقة منذ \(waiting) \(waiting == 1 ? "يوم" : waiting <= 10 ? "أيام" : "يومًا")"
+                                                     : "Review pending for \(waiting) day\(waiting == 1 ? "" : "s")"),
+                                  systemImage: waiting == 0 ? "sparkles" : "clock.badge.exclamationmark")
                                 .font(KFont.text(17, model.lang, bold: true))
                                 .frame(maxWidth: .infinity, minHeight: 50)
                         }
-                        .buttonStyle(.borderedProminent).tint(AyahGreen.green)
+                        .buttonStyle(.borderedProminent)
+                        .tint(Learned.reviewPendingDays == 0 ? AyahGreen.green : .orange)
                     }
                     if let entry = Lisan.shared.today {
                         WordOfDayCard(entry: entry)

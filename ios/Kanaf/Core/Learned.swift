@@ -24,6 +24,14 @@ enum Learned {
         return last == 0 || Lisan.todayIndex - last >= 7
     }
 
+    /// Days the review has been waiting since it became due (0 = due today). Skipped reviews say so.
+    static var reviewPendingDays: Int {
+        guard reviewDue else { return 0 }
+        let last = UserDefaults.standard.integer(forKey: reviewKey)
+        let dueSince = last == 0 ? (days.sorted().dropFirst(3).first ?? Lisan.todayIndex) : last + 7
+        return max(0, Lisan.todayIndex - dueSince)
+    }
+
     static func reviewed() { UserDefaults.standard.set(max(Lisan.todayIndex, 1), forKey: reviewKey) }
 
     /// The word a meaning belongs to: the root's first leaf, or the root itself.

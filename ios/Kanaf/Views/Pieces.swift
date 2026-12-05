@@ -15,11 +15,10 @@ struct Scoreboard: View {
         f.timeZone = Config.timeZone
         f.dateFormat = "yyyy-MM-dd"
         let today = f.string(from: Date())
-        // A race between these two only: decided once both have logged today, so a race won in one
-        // group never shows in another (your log is in every group, your جار's isn't).
-        let logged = home.feed.filter { $0.createdAt.hasPrefix(today) }
-        guard home.players.count > 1, home.players.allSatisfy({ p in logged.contains { $0.player == p.name } }) else { return nil }
-        return logged.last?.player
+        // Each log belongs to one group, so this feed is this pair's alone: the first to log wins the day,
+        // and stays the winner all day. A win in one group never shows in another.
+        guard home.players.count > 1 else { return nil }
+        return home.feed.last { $0.createdAt.hasPrefix(today) }?.player
     }
 
     private func side(_ i: Int) -> some View {

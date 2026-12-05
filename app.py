@@ -394,11 +394,11 @@ def save_log(player, habit, sealed=None):
         # A private log's note is sealed only for your own phones, and never carries a photo.
         if private and (sealed["photo"] or not set(sealed["envelopes"]) <= mine):
             return 400, "sealed_bad", 0
-    log_id = database.add_log(player, habit, "")
+    partner = group()["id"] if group() else None
+    log_id = database.add_log(player, habit, "", with_player=partner)   # this log belongs to this group only
     if sealed:
         database.save_seal(log_id, sealed["note"], sealed["photo"], sealed["envelopes"])
 
-    partner = group()["id"] if group() else None
     streak = stats.current_streak(player, database.get_logs([player] + ([partner] if partner else [])), partner=partner)
     days = f"Streak: {streak} day{'s' if streak != 1 else ''}"
     if player not in config.PLAYERS:

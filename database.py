@@ -183,6 +183,13 @@ def init_db():
                    if USE_POSTGRES else {r["name"] for r in run(conn, "PRAGMA table_info(nudges)").fetchall()})
         if "message" not in columns:
             run(conn, "ALTER TABLE nudges ADD COLUMN message TEXT")
+    # Each log belongs to one group: the جار it was written for. Older logs (no جار) show in every group.
+    with connect() as conn:
+        columns = ({r["column_name"] for r in run(conn, "SELECT column_name FROM information_schema.columns "
+                                                         "WHERE table_name = 'logs'").fetchall()}
+                   if USE_POSTGRES else {r["name"] for r in run(conn, "PRAGMA table_info(logs)").fetchall()})
+        if "with_player" not in columns:
+            run(conn, "ALTER TABLE logs ADD COLUMN with_player TEXT")
     # Kanaf for everyone: each person is a user, in up to 3 groups of two (pairs of جيران).
     # The old two-player data keeps working: Khalid and Bader become the first two users, paired.
     with connect() as conn:
@@ -537,12 +544,12 @@ def update_sign_count(credential_id, sign_count):
         run(conn, "UPDATE passkeys SET sign_count = ? WHERE credential_id = ?", (sign_count, credential_id))
 
 
-def add_log(player, habit, note, photo=None, mime=None):
-    """Save one log (and its photo, if any)."""
+def add_log(player, habit, note, photo=None, mime=None, with_player=None):
+    """Save one log (and its photo, if any). with_player: the جار this log is for; only that group sees it."""
     created_at = clock.now().isoformat(timespec="seconds")
     with connect() as conn:
-        sql = "INSERT INTO logs (player, habit, note, has_photo, created_at) VALUES (?, ?, ?, ?, ?)"
-        params = (player, habit, note, 1 if photo else 0, created_at)
+        sql = "INSERT INTO logs (player, habit, note, has_photo, created_at, with_player) VALUES (?, ?, ?, ?, ?, ?)"
+        params = (player, habit, note, 1 if photo else 0, created_at, with_player)
         if USE_POSTGRES:
             log_id = run(conn, sql + " RETURNING id", params).fetchone()["id"]
         else:
@@ -553,14 +560,22 @@ def add_log(player, habit, note, photo=None, mime=None):
 
 
 def get_logs(players):
-    """These people's logs (you and your جار), newest first, as plain dicts."""
+    """These people's logs (you and your جار), newest first, as plain dicts.
+    For a pair, only that group's logs: each one's logs written for the other, plus older logs written
+    before logs had a group (with_player empty), which every group keeps seeing."""
     players = [p for p in players if p]
     if not players:
         return []
     marks = ", ".join("?" for _ in players)
+    where, params = "1 = 1", ()
+    if len(players) == 2:
+        a, b = players
+        where = ("(with_player IS NULL OR with_player = '' "
+                 "OR (player = ? AND with_player = ?) OR (player = ? AND with_player = ?))")
+        params = (a, b, b, a)
     with connect() as conn:
-        rows = run(conn, f"SELECT * FROM logs WHERE player IN ({marks}) ORDER BY created_at DESC, id DESC",
-                   tuple(players)).fetchall()
+        rows = run(conn, f"SELECT * FROM logs WHERE player IN ({marks}) AND {where} ORDER BY created_at DESC, id DESC",
+                   tuple(players) + params).fetchall()
     return [dict(row) for row in rows]
 
 
