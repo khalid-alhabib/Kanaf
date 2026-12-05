@@ -112,11 +112,23 @@ struct FeedItem: Decodable, Identifiable {
 }
 
 /// What /api/stats returns. Keys are player and habit names, so they are not converted from snake_case.
+/// Your own two weeks, with no one to compare against: each habit and how many times.
+struct Summary: Decodable {
+    let start: String
+    let end: String
+    let days: Int
+    let logs: Int
+    let longest: Int
+    let habits: [Habit]
+    struct Habit: Decodable { let name: String; let count: Int }
+}
+
 struct Stats: Decodable {
     let players: [String]
     let labels: [String]
     let race: [String: [Int]]
     let habits: HabitCounts
+    var summary: Summary? = nil      // your own last two weeks, every group together
 
     struct HabitCounts: Decodable {
         let names: [String]

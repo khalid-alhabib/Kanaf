@@ -187,3 +187,29 @@ def two_week_review(logs, players, paired_at=None, today=None):
     return {"start": start.isoformat(), "end": end.isoformat(),
             "weeks": ((end - review_start).days + 1) // 7,      # how long you've been each other's جوار
             "show": (today - end).days <= 2, "players": players}
+
+
+def my_two_weeks(logs, player, today=None):
+    """Your own last finished two weeks, every group together, with no one to compare against.
+    Each habit you logged and how many times. None until the first two weeks are over.
+    `logs` are yours from all your groups; one log written «for all your جيران» is counted once."""
+    today = today or clock.today()
+    passed = (today - REVIEW_START).days
+    if passed < REVIEW_DAYS:
+        return None
+    end = REVIEW_START + timedelta(days=(passed // REVIEW_DAYS) * REVIEW_DAYS - 1)
+    start = end - timedelta(days=REVIEW_DAYS - 1)
+    seen, mine = set(), []
+    for l in sorted(logs, key=lambda l: (l["created_at"], l["id"])):
+        key = (l["created_at"], l["habit"])
+        if l["player"] == player and start <= log_date(l) <= end and key not in seen:
+            seen.add(key)
+            mine.append(l)
+    days = sorted({log_date(l) for l in mine})
+    longest = run = 0
+    for i, day in enumerate(days):
+        run = run + 1 if i and (day - days[i - 1]).days == 1 else 1
+        longest = max(longest, run)
+    habits = Counter(l["habit"] for l in mine).most_common()
+    return {"start": start.isoformat(), "end": end.isoformat(), "days": len(days), "logs": len(mine),
+            "longest": longest, "habits": [{"name": h, "count": n} for h, n in habits]}

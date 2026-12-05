@@ -116,6 +116,11 @@ struct API {
         return stats
     }
 
+    /// You against all your جيران at once (each جار only through their logs with you).
+    func allStats() async throws -> Stats {
+        try JSONDecoder().decode(Stats.self, from: try await send("api/stats?all=1"))
+    }
+
     /// The last home screen and charts saved on this phone, shown at once while fresh ones load.
     static func savedState() -> HomeState? { Snapshot.load("state").flatMap { try? decoder.decode(HomeState.self, from: $0) } }
     static func savedStats() -> Stats? { Snapshot.load("stats").flatMap { try? JSONDecoder().decode(Stats.self, from: $0) } }

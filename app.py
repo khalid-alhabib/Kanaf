@@ -1005,6 +1005,8 @@ def app_habits(action):
 def api_stats():
     people = circle()
     me = current_player()
+    if me and request.args.get("all"):
+        return jsonify(all_jiran_stats(me))
     # Habits that exist now. Your جار's habits they're leaving stay private.
     hidden = {(p, h["name"]) for p in people if p != me for h in database.get_habits(p) if h["private"]}
     logs = database.get_logs(people)
@@ -1016,7 +1018,32 @@ def api_stats():
     data = stats.chart_data(logs, people, list(dict.fromkeys(names)))
     data["habits"] = stats.chart_data(habit_logs, people, list(dict.fromkeys(names)))["habits"]
     data["names"] = {p: i18n.player_label(p) for p in people}
+    if me:
+        mine = [l for f in database.partners(me) for l in database.get_logs([me, f["id"]])] or database.get_logs([me])
+        data["summary"] = stats.my_two_weeks(mine, me)
     return jsonify(data)
+
+
+def all_jiran_stats(me):
+    """You against all your جيران at once. Each جار's numbers come only from their logs with you,
+    never from their other groups. Yours are every group together, a log «for all» counted once."""
+    friends = [f["id"] for f in database.partners(me)]
+    people, logs, seen, names = [me] + friends, [], set(), []
+    for f in friends:
+        for l in database.get_logs([me, f]):
+            key = (l["player"], l["created_at"], l["habit"]) if l["player"] == me else ("id", l["id"])
+            if key not in seen:
+                seen.add(key)
+                logs.append(l)
+    hidden = {(p, h["name"]) for p in friends for h in database.get_habits(p) if h["private"]}
+    logged = {(l["player"], l["habit"]) for l in logs}
+    names = [h["name"] for p in people for h in database.get_habits(p)
+             if (p, h["name"]) not in hidden and (p == me or (p, h["name"]) in logged)]
+    habit_logs = [l for l in logs if (l["player"], l["habit"]) not in hidden]
+    data = stats.chart_data(logs, people, list(dict.fromkeys(names)))
+    data["habits"] = stats.chart_data(habit_logs, people, list(dict.fromkeys(names)))["habits"]
+    data["names"] = {p: i18n.player_label(p) for p in people}
+    return data
 
 
 # ---------- The daily slacking check (Vercel calls this on a schedule) ----------

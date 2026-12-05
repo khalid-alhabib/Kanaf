@@ -192,7 +192,7 @@ final class AppModel {
         Keychain.delete()
         token = nil
         home = nil
-        stats = nil
+        stats = nil; allStats = nil; numbersAll = false
         Snapshot.clear(); forgetGroups()
         photos = [:]
         await Reminders.reschedule(loggedToday: true, streak: 0, lang: lang, cancelAll: true)
@@ -453,7 +453,7 @@ final class AppModel {
             try await api.deleteAccount()
             E2E.forget()
             setGroup(nil)
-            Keychain.delete(); token = nil; home = nil; stats = nil
+            Keychain.delete(); token = nil; home = nil; stats = nil; allStats = nil; numbersAll = false
             Snapshot.clear(); forgetGroups(); photos = [:]
             await Reminders.reschedule(loggedToday: true, streak: 0, lang: lang, cancelAll: true)
         } catch { handle(error) }
@@ -467,6 +467,15 @@ final class AppModel {
         savedStats = [:]
         await reload()
         await loadStats()
+        if numbersAll { await loadAllStats() }
+    }
+
+    /// Numbers: you against all your جيران, instead of the group you're looking at.
+    var numbersAll = false
+    var allStats: Stats?
+
+    func loadAllStats() async {
+        do { allStats = try await api.allStats() } catch { handle(error) }
     }
 
     func loadStats() async {
