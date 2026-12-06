@@ -34,12 +34,21 @@ struct WordOfDayCard: View {
             } else { MeaningsList(entry: entry) }
             if let example = entry.example { ExampleView(example: example) }
             if let story = entry.story { StoryView(story: story) }
-            NavigationLink {
-                FullEntryView(entry: entry)
-            } label: {
-                Label(model.lang.isArabic ? "المادة كاملة في لسان العرب" : "The full entry in Lisan al-Arab",
-                      systemImage: "book")
-                    .font(KFont.text(16, model.lang, bold: true))
+            if entry.fromLisan {
+                NavigationLink {
+                    FullEntryView(entry: entry)
+                } label: {
+                    Label(model.lang.isArabic ? "المادة كاملة في لسان العرب" : "The full entry in Lisan al-Arab",
+                          systemImage: "book")
+                        .font(KFont.text(16, model.lang, bold: true))
+                }
+            } else {
+                Label(model.lang.isArabic ? "هذا الجذر ليس من لسان العرب: أضفناه بأنفسنا، ومعانيه من الاستعمال العربي المعروف."
+                                          : "This root is not from Lisan al-Arab: we added it ourselves, with its everyday Arabic meanings.",
+                      systemImage: "info.circle")
+                    .font(KFont.small(12, bold: true))
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(18)
@@ -50,6 +59,7 @@ struct WordOfDayCard: View {
 // MARK: - The tree: root letters as the trunk, words as leaves
 
 struct WordTree: View {
+    @Environment(AppModel.self) private var model
     let entry: RootEntry
     @State private var grown = false
     @State private var picked: Leaf?
@@ -99,6 +109,8 @@ struct WordTree: View {
                         .font(KFont.custom("IBMPlexSansArabic-SemiBold", 13, .caption))
                         .foregroundStyle(.secondary)
                 }
+                .contentShape(Rectangle())
+                .onTapGesture { playMoment() }      // some roots have their own moment (Sayings.moment)
                 .position(x: geo.size.width / 2, y: 24 * k)
             }
         }
@@ -111,6 +123,13 @@ struct WordTree: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("الجذر \(entry.root): " + entry.leaves.map { "\($0.w)، \($0.t)" }.joined(separator: "؛ "))
         .accessibilityHint("المس ورقة لتعرف متى تُستعمل")
+        .accessibilityAction(named: "لحظة الجذر") { playMoment() }
+    }
+
+    private func playMoment() {
+        guard let moment = Sayings.moment(root: entry.root) else { return }
+        model.rootMoment = moment
+        model.buzz(.success)
     }
 
     /// Leaves hanging under the root: up to 4 in the first row, the rest below; the outer ones sit a little higher.
@@ -254,7 +273,8 @@ struct MeaningsList: View {
                     }
                 }
                 .environment(\.layoutDirection, .rightToLeft)
-                Text(model.lang.isArabic ? "من لسان العرب لابن منظور" : "From Lisan al-Arab by Ibn Manzur")
+                Text(entry.fromLisan ? (model.lang.isArabic ? "من لسان العرب لابن منظور" : "From Lisan al-Arab by Ibn Manzur")
+                                     : (model.lang.isArabic ? "ليس من لسان العرب" : "Not from Lisan al-Arab"))
                     .font(KFont.small(12)).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -331,6 +351,23 @@ struct FullEntryView: View {
     }
 }
 
+/// A root opened from a list. Roots with their own moment play it once, when the page first opens.
+struct RootPage: View {
+    @Environment(AppModel.self) private var model
+    let entry: RootEntry
+    @State private var played = false
+
+    var body: some View {
+        ScrollView { WordOfDayCard(entry: entry).padding() }
+            .navigationTitle(entry.root).navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                guard !played else { return }       // not again on coming back from the full entry
+                played = true
+                if let moment = Sayings.moment(root: entry.root) { model.rootMoment = moment }
+            }
+    }
+}
+
 struct AllRootsView: View {
     @Environment(AppModel.self) private var model
     @State private var typed = ""
@@ -340,8 +377,7 @@ struct AllRootsView: View {
         List(results, id: \.day) { item in
             NavigationLink {
                 if let entry = Lisan.shared.entry(day: item.day) {
-                    ScrollView { WordOfDayCard(entry: entry).padding() }
-                        .navigationTitle(item.root).navigationBarTitleDisplayMode(.inline)
+                    RootPage(entry: entry)
                 }
             } label: {
                 Text(item.root).font(KFont.custom("ArefRuqaa-Bold", 22, .title3)).arabicBlock()

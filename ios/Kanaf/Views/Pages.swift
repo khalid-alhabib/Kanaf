@@ -453,6 +453,7 @@ struct CelebrationView: View {
     private var light: Sayings.Light { Sayings.light(of: words) }
     private static let dawn = Color(red: 0.98, green: 0.62, blue: 0.32)
     private static let night = Color(red: 0.10, green: 0.12, blue: 0.32)
+    private static let sand = Color(red: 0.80, green: 0.62, blue: 0.40)
 
     private var glow: Color {
         switch light { case .quran: .yellow; case .prayer: Self.dawn; case .fasting: .indigo }
@@ -550,6 +551,403 @@ struct CelebrationView: View {
             if !reduceMotion { withAnimation(.easeInOut(duration: 1.6).repeatForever()) { twinkle = true } }
             try? await Task.sleep(for: .seconds(6))
             model.celebration = nil                       // fades away by itself
+        }
+        .transition(.opacity)
+    }
+}
+
+/// Tapping one of a few roots (see Sayings.moment): a light moment in the same
+/// style as `CelebrationView`, each with its own picture and light. It fades away by itself; a tap closes it sooner.
+struct RootMomentView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let moment: RootMoment
+    @State private var shown = false
+    @State private var pulse = false          // drives the repeating part of each picture
+    @State private var blink = false
+
+    private static let gold = Color(red: 0.96, green: 0.76, blue: 0.30)
+    private static let rose = Color(red: 0.93, green: 0.42, blue: 0.52)
+    private static let sky = Color(red: 0.35, green: 0.62, blue: 0.90)
+    private static let night = Color(red: 0.10, green: 0.12, blue: 0.32)
+    private static let sand = Color(red: 0.80, green: 0.62, blue: 0.40)
+
+    private var glow: Color {
+        switch moment.look {
+        case .prophet, .harvest: AyahGreen.green
+        case .eternity, .height: Self.sky
+        case .tenderness: Self.rose
+        case .glory, .generosity, .fullMoon: Self.gold
+        case .mercy: Self.sky
+        case .gaze: Color.orange
+        case .victory, .last: Self.gold
+        case .building: Self.sand
+        case .peace, .mending, .footsteps: AyahGreen.green
+        case .erasing, .gathering, .repentance: Self.gold
+        }
+    }
+
+    /// The light behind the card.
+    @ViewBuilder private var backdrop: some View {
+        switch moment.look {
+        case .prophet:       // green and gold light rising from below
+            LinearGradient(colors: [.clear, Self.gold.opacity(shown ? 0.22 : 0), AyahGreen.green.opacity(shown ? 0.32 : 0)],
+                           startPoint: .top, endPoint: .bottom)
+        case .eternity:      // a calm light that has no edge
+            RadialGradient(colors: [Self.sky.opacity(shown ? 0.28 : 0), .clear], center: .center,
+                           startRadius: 0, endRadius: shown ? 700 : 60)
+        case .tenderness:    // warmth gathering around the card
+            RadialGradient(colors: [Self.rose.opacity(shown ? 0.26 : 0), .clear], center: .top,
+                           startRadius: 0, endRadius: shown ? 480 : 60)
+        case .height:        // light from the top, where things rise to
+            LinearGradient(colors: [Self.sky.opacity(shown ? 0.32 : 0), .clear], startPoint: .top, endPoint: .bottom)
+        case .harvest:       // a garden's green
+            LinearGradient(colors: [AyahGreen.green.opacity(shown ? 0.25 : 0), .clear], startPoint: .bottom, endPoint: .top)
+        case .glory:         // gold radiating from above
+            RadialGradient(colors: [Self.gold.opacity(shown ? 0.38 : 0), .clear], center: .top,
+                           startRadius: 0, endRadius: shown ? 600 : 60)
+        case .mercy:         // rain light first, then the earth turns green
+            LinearGradient(colors: [Self.sky.opacity(shown ? 0.28 : 0), .clear,
+                                    AyahGreen.green.opacity(pulse ? 0.30 : 0)],
+                           startPoint: .top, endPoint: .bottom)
+        case .generosity:    // light spreading down over everything, like a cover
+            LinearGradient(colors: [Self.gold.opacity(0.36), Self.gold.opacity(0.14)], startPoint: .top, endPoint: .bottom)
+                .scaleEffect(x: 1, y: shown ? 1 : 0, anchor: .top)
+        case .gaze:          // a horizon glowing far away
+            LinearGradient(colors: [.clear, .orange.opacity(shown ? 0.18 : 0), Self.gold.opacity(shown ? 0.30 : 0)],
+                           startPoint: .top, endPoint: .bottom)
+        case .fullMoon:      // night falls for the moon
+            LinearGradient(colors: [Self.night.opacity(shown ? 0.55 : 0), .clear], startPoint: .top, endPoint: .bottom)
+        case .victory:       // gold rising from below, like a win
+            RadialGradient(colors: [Self.gold.opacity(shown ? 0.34 : 0), .clear], center: .bottom,
+                           startRadius: 0, endRadius: shown ? 650 : 60)
+        case .building:      // warm earth, built up from the ground
+            LinearGradient(colors: [.clear, Self.sand.opacity(shown ? 0.30 : 0)], startPoint: .top, endPoint: .bottom)
+        case .peace:         // a calm sky over green
+            LinearGradient(colors: [Self.sky.opacity(shown ? 0.22 : 0), .clear, AyahGreen.green.opacity(shown ? 0.18 : 0)],
+                           startPoint: .top, endPoint: .bottom)
+        case .mending:       // green spreading from the middle, where the halves meet
+            RadialGradient(colors: [AyahGreen.green.opacity(shown ? 0.26 : 0), .clear], center: .top,
+                           startRadius: 0, endRadius: shown ? 520 : 40)
+        case .erasing:       // the dark clears away and light is left
+            ZStack {
+                LinearGradient(colors: [Self.night.opacity(shown ? 0 : 0.6), Self.night.opacity(shown ? 0 : 0.3)],
+                               startPoint: .top, endPoint: .bottom)
+                RadialGradient(colors: [Self.gold.opacity(shown ? 0.30 : 0), .clear], center: .top,
+                               startRadius: 0, endRadius: shown ? 600 : 40)
+            }
+        case .gathering:     // light drawn in toward one place
+            RadialGradient(colors: [.clear, Self.gold.opacity(shown ? 0.24 : 0)], center: .top,
+                           startRadius: shown ? 40 : 500, endRadius: 700)
+        case .last:          // a long line of light, brightest at its end
+            LinearGradient(colors: [Self.gold.opacity(shown ? 0.32 : 0), .clear], startPoint: .leading, endPoint: .trailing)
+        case .footsteps:     // a path of green
+            LinearGradient(colors: [AyahGreen.green.opacity(shown ? 0.22 : 0), .clear], startPoint: .bottom, endPoint: .top)
+        case .repentance:    // light coming in through an open door
+            LinearGradient(colors: [Self.gold.opacity(shown ? 0.34 : 0), .clear], startPoint: .topTrailing, endPoint: .bottomLeading)
+        }
+    }
+
+    /// The small picture at the top of the card.
+    @ViewBuilder private var mark: some View {
+        switch moment.look {
+        case .prophet:       // a light that glows and breathes, never a figure
+            ZStack {
+                Circle().fill(Self.gold.opacity(0.25)).frame(width: 64, height: 64)
+                    .scaleEffect(pulse ? 1.15 : 0.8).blur(radius: 8)
+                Image(systemName: "sparkle")
+                    .font(.system(size: 34))
+                    .foregroundStyle(LinearGradient(colors: [Self.gold, AyahGreen.green], startPoint: .top, endPoint: .bottom))
+                    .offset(y: shown ? 0 : 16)
+            }
+            .frame(height: 64)
+        case .eternity:      // ∞, with rings going out without end
+            ZStack {
+                ForEach(0..<3) { i in
+                    Circle().stroke(Self.sky.opacity(0.6), lineWidth: 1.5).frame(width: 44, height: 44)
+                        .scaleEffect(pulse ? 2.2 : 0.6).opacity(pulse ? 0 : 0.9)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 2.4).repeatForever(autoreverses: false)
+                                    .delay(Double(i) * 0.8), value: pulse)
+                }
+                Image(systemName: "infinity")
+                    .font(.system(size: 34, weight: .semibold))
+                    .foregroundStyle(Self.sky.gradient)
+                    .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+            }
+            .frame(height: 64)
+        case .tenderness:    // a heart beating softly
+            Image(systemName: "heart.fill")
+                .font(.system(size: 34))
+                .foregroundStyle(Self.rose.gradient)
+                .scaleEffect(pulse ? 1.12 : 0.94)
+                .shadow(color: Self.rose.opacity(0.5), radius: pulse ? 14 : 4)
+                .frame(height: 48)
+        case .height:        // lights drifting up to a high peak
+            ZStack {
+                Image(systemName: "mountain.2.fill")
+                    .font(.system(size: 34))
+                    .foregroundStyle(Self.sky.gradient)
+                ForEach(Array([-30.0, -12.0, 8.0, 26.0].enumerated()), id: \.offset) { i, x in
+                    Circle().fill(Self.sky).frame(width: 5, height: 5)
+                        .offset(x: x, y: pulse ? -38 : 22)
+                        .opacity(pulse ? 0 : 0.9)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 2).repeatForever(autoreverses: false)
+                                    .delay(Double(i) * 0.45), value: pulse)
+                }
+            }
+            .frame(height: 64)
+        case .harvest:       // fruit coming down gently from a branch
+            ZStack(alignment: .top) {
+                Image(systemName: "leaf.fill")
+                    .font(.system(size: 26))
+                    .foregroundStyle(AyahGreen.green.gradient)
+                    .rotationEffect(.degrees(-30))
+                ForEach(Array([-22.0, 0.0, 22.0].enumerated()), id: \.offset) { i, x in
+                    Circle().fill(Color.orange.gradient).frame(width: 10, height: 10)
+                        .offset(x: x, y: pulse ? 44 : 14)
+                        .opacity(pulse ? 0 : 1)
+                        .animation(reduceMotion ? nil : .easeIn(duration: 1.8).repeatForever(autoreverses: false)
+                                    .delay(0.4 + Double(i) * 0.5), value: pulse)
+                }
+            }
+            .frame(height: 64)
+        case .glory:         // a crown of golden rays turning slowly
+            ZStack {
+                ForEach(0..<12) { i in
+                    Capsule().fill(Self.gold.gradient).frame(width: 3, height: shown ? 14 : 2)
+                        .offset(y: -26)
+                        .rotationEffect(.degrees(Double(i) * 30))
+                }
+                Circle().fill(Self.gold.gradient).frame(width: 24, height: 24)
+                    .shadow(color: Self.gold, radius: pulse ? 12 : 4)
+            }
+            .rotationEffect(.degrees(pulse ? 30 : 0))
+            .frame(height: 70)
+        case .mercy:         // rain falling softly
+            ZStack {
+                Image(systemName: "cloud.fill")
+                    .font(.system(size: 32))
+                    .foregroundStyle(Self.sky.gradient)
+                    .offset(y: -12)
+                ForEach(Array([-20.0, -6.0, 8.0, 22.0].enumerated()), id: \.offset) { i, x in
+                    Image(systemName: "drop.fill").font(.system(size: 8)).foregroundStyle(Self.sky)
+                        .offset(x: x, y: pulse ? 34 : 6)
+                        .opacity(pulse ? 0 : 1)
+                        .animation(reduceMotion ? nil : .easeIn(duration: 1.1).repeatForever(autoreverses: false)
+                                    .delay(Double(i) * 0.28), value: pulse)
+                }
+            }
+            .frame(height: 64)
+        case .generosity:    // open hands, giving
+            Image(systemName: "hands.and.sparkles.fill")
+                .font(.system(size: 34))
+                .foregroundStyle(Self.gold.gradient)
+                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
+                .offset(y: shown ? 0 : 12)
+                .frame(height: 48)
+        case .gaze:          // an eye looking long at a far light, blinking slowly
+            VStack(spacing: 6) {
+                Image(systemName: "eye.fill")
+                    .font(.system(size: 30))
+                    .foregroundStyle(Color.orange.gradient)
+                    .scaleEffect(x: 1, y: blink ? 0.12 : 1)
+                Capsule().fill(LinearGradient(colors: [.clear, Self.gold, .clear], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: shown ? 120 : 10, height: 3)
+            }
+            .frame(height: 54)
+        case .fullMoon:      // a crescent that fills into a full moon
+            ZStack {
+                Circle().fill(Self.gold.opacity(0.35)).frame(width: 54, height: 54).blur(radius: 10)
+                    .opacity(shown ? 1 : 0)
+                Circle().fill(Color.yellow.gradient).frame(width: 40, height: 40)
+                    .mask {
+                        Rectangle().overlay {
+                            Circle().frame(width: 40, height: 40).offset(x: shown ? 46 : 12)
+                                .blendMode(.destinationOut)
+                        }
+                        .compositingGroup()
+                    }
+            }
+            .frame(height: 60)
+        case .victory:       // two laurels close around a star
+            HStack(spacing: 2) {
+                Image(systemName: "laurel.leading").offset(x: shown ? 0 : -24)
+                Image(systemName: "star.fill").font(.system(size: 24)).scaleEffect(pulse ? 1.15 : 0.9)
+                Image(systemName: "laurel.trailing").offset(x: shown ? 0 : 24)
+            }
+            .font(.system(size: 34))
+            .foregroundStyle(Self.gold.gradient)
+            .environment(\.layoutDirection, .leftToRight)
+            .frame(height: 48)
+        case .building:      // bricks laid row on row, from the ground up
+            VStack(spacing: 3) {
+                ForEach(0..<4) { row in
+                    HStack(spacing: 3) {
+                        ForEach(0..<(4 - row), id: \.self) { _ in
+                            RoundedRectangle(cornerRadius: 2).fill(Self.sand.gradient).frame(width: 16, height: 9)
+                        }
+                    }
+                    .opacity(shown ? 1 : 0)
+                    .offset(y: shown ? 0 : -10)
+                    .animation(.spring(response: 0.4, dampingFraction: 0.6).delay(0.2 + Double(3 - row) * 0.3), value: shown)
+                }
+            }
+            .frame(height: 52)
+        case .peace:         // a bird gliding, rising and falling gently
+            Image(systemName: "bird.fill")
+                .font(.system(size: 32))
+                .foregroundStyle(LinearGradient(colors: [Self.sky, AyahGreen.green], startPoint: .top, endPoint: .bottom))
+                .offset(x: shown ? 0 : 60, y: pulse ? -5 : 5)
+                .opacity(shown ? 1 : 0)
+                .frame(height: 48)
+        case .mending:       // two halves come together and make one heart
+            ZStack {
+                Image(systemName: "heart.fill")
+                    .mask(HStack(spacing: 0) { Rectangle(); Color.clear })
+                    .offset(x: shown ? 0 : -14).rotationEffect(.degrees(shown ? 0 : -12))
+                Image(systemName: "heart.fill")
+                    .mask(HStack(spacing: 0) { Color.clear; Rectangle() })
+                    .offset(x: shown ? 0 : 14).rotationEffect(.degrees(shown ? 0 : 12))
+            }
+            .font(.system(size: 36))
+            .foregroundStyle(AyahGreen.green.gradient)
+            .shadow(color: AyahGreen.green.opacity(shown ? 0.5 : 0), radius: 10)
+            .environment(\.layoutDirection, .leftToRight)
+            .frame(width: 60, height: 48)
+        case .erasing:       // a dark blot wiped away, light left in its place
+            ZStack {
+                Image(systemName: "sun.max.fill")
+                    .font(.system(size: 32))
+                    .foregroundStyle(Self.gold.gradient)
+                    .opacity(shown ? 1 : 0)
+                Circle().fill(Self.night).frame(width: 46, height: 46)
+                    .scaleEffect(shown ? 0.01 : 1)
+                    .opacity(shown ? 0 : 1)
+            }
+            .frame(height: 52)
+        case .gathering:     // lights from every side drawn to one place
+            ZStack {
+                ForEach(0..<10) { i in
+                    let angle = Double(i) / 10 * 2 * .pi
+                    let r: CGFloat = shown ? 8 : 40
+                    Circle().fill(Self.gold).frame(width: 6, height: 6)
+                        .offset(x: cos(angle) * r, y: sin(angle) * r)
+                        .opacity(shown ? 0.9 : 0.4)
+                        .animation(.easeInOut(duration: 1.6).delay(Double(i) * 0.06), value: shown)
+                }
+                Circle().fill(Self.gold.gradient).frame(width: 14, height: 14)
+                    .shadow(color: Self.gold, radius: pulse ? 12 : 3)
+            }
+            .frame(height: 90)
+        case .last:          // a line of lights; the last one shines brightest
+            HStack(spacing: 9) {
+                ForEach(0..<6) { i in
+                    let isLast = i == 5
+                    Circle().fill(Self.gold.gradient)
+                        .frame(width: isLast ? 18 : 8, height: isLast ? 18 : 8)
+                        .shadow(color: isLast ? Self.gold : .clear, radius: pulse ? 12 : 4)
+                        .opacity(shown ? (isLast ? 1 : 0.5) : 0)
+                        .animation(.easeOut(duration: 0.4).delay(0.2 + Double(i) * 0.25), value: shown)
+                }
+            }
+            .frame(height: 40)
+        case .footsteps:     // footsteps appearing one after another, along the way of those before
+            HStack(spacing: 10) {
+                ForEach(0..<4) { i in
+                    Image(systemName: "shoeprints.fill")
+                        .font(.system(size: 18))
+                        .rotationEffect(.degrees(-90))
+                        .offset(y: i % 2 == 0 ? -5 : 5)
+                        .opacity(shown ? 1 : 0)
+                        .animation(.easeOut(duration: 0.4).delay(0.3 + Double(i) * 0.4), value: shown)
+                }
+            }
+            .foregroundStyle(AyahGreen.green.gradient)
+            .frame(height: 44)
+        case .repentance:    // a door opens, and light comes through
+            ZStack {
+                Image(systemName: shown ? "door.left.hand.open" : "door.left.hand.closed")
+                    .font(.system(size: 34))
+                    .foregroundStyle(Self.gold.gradient)
+                    .contentTransition(.symbolEffect(.replace))
+                    .shadow(color: Self.gold.opacity(shown ? 0.8 : 0), radius: pulse ? 14 : 6)
+            }
+            .frame(height: 48)
+        }
+    }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            backdrop.ignoresSafeArea()
+            VStack(spacing: 14) {
+                mark
+                if let title = moment.title {
+                    Text(title)
+                        .font(.custom("IBMPlexSansArabic-SemiBold", size: 14))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .opacity(shown ? 1 : 0)
+                        .animation(.easeOut(duration: 0.9).delay(0.2), value: shown)
+                }
+                ForEach(Array(moment.lines.enumerated()), id: \.offset) { i, s in
+                    VStack(spacing: 3) {
+                        Text(s.text)
+                            .font(KFont.custom("ArefRuqaa-Bold", 21, .title3))
+                            .multilineTextAlignment(.center)
+                        Text(s.source).font(KFont.small(11)).foregroundStyle(.secondary)
+                    }
+                    .opacity(shown ? 1 : 0)
+                    .offset(y: shown ? 0 : 12)
+                    .animation(.easeOut(duration: 0.9).delay(0.5 + Double(i) * 0.6), value: shown)
+                }
+                if let note = moment.note {
+                    Text(note)
+                        .font(KFont.small(12))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .opacity(shown ? 1 : 0)
+                        .animation(.easeOut(duration: 0.9).delay(0.5 + Double(moment.lines.count) * 0.6), value: shown)
+                }
+            }
+            .padding(22)
+            .frame(maxWidth: 400)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26))
+            .shadow(color: glow.opacity(0.3), radius: 20)
+            .padding(.horizontal, 20)
+            .padding(.top, 70)
+            .environment(\.layoutDirection, .rightToLeft)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { model.rootMoment = nil }
+        .accessibilityAddTraits(.isButton)
+        .task {
+            withAnimation(.easeOut(duration: moment.look == .fullMoon ? 2.2 : 1.2)) { shown = true }
+            if !reduceMotion {
+                switch moment.look {
+                case .eternity, .height, .harvest, .mercy:
+                    pulse = true                                  // each piece carries its own repeating animation
+                case .glory:
+                    withAnimation(.linear(duration: 8).repeatForever(autoreverses: false)) { pulse = true }
+                case .gaze: break                                 // blinks below, while it waits
+                default:
+                    withAnimation(.easeInOut(duration: 0.9).repeatForever()) { pulse = true }
+                }
+            } else if moment.look == .mercy {
+                pulse = true                                      // the earth green, without moving
+            }
+            if moment.look == .gaze && !reduceMotion {            // a long look, with a slow blink now and then
+                for _ in 0..<3 {
+                    try? await Task.sleep(for: .seconds(2))
+                    withAnimation(.easeInOut(duration: 0.18)) { blink = true }
+                    try? await Task.sleep(for: .seconds(0.2))
+                    withAnimation(.easeInOut(duration: 0.25)) { blink = false }
+                }
+                try? await Task.sleep(for: .seconds(0.4))
+            } else {
+                try? await Task.sleep(for: .seconds(7))
+            }
+            guard !Task.isCancelled else { return }
+            model.rootMoment = nil                                // fades away by itself
         }
         .transition(.opacity)
     }

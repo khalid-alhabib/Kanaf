@@ -74,10 +74,14 @@ struct RootView: View {
             if let words = model.celebration { CelebrationView(words: words) }
         }
         .overlay {
+            if let moment = model.rootMoment { RootMomentView(moment: moment) }
+        }
+        .overlay {
             if model.leavingHabit != nil { LeavingView() }
         }
         .animation(.easeInOut, value: model.leavingHabit)
         .animation(.easeInOut(duration: 0.8), value: model.celebration?.hadith)
+        .animation(.easeInOut(duration: 0.8), value: model.rootMoment)
         .animation(.easeInOut(duration: 0.25), value: model.isSignedIn)
     }
 }

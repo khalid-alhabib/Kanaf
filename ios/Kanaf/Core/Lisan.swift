@@ -32,10 +32,14 @@ struct RootEntry: Identifiable, Hashable {
     let story: String?        // how the word came to be, in Ibn Manzur's words; its chain is not verified
     var id: Int { day }
     var letters: [String] { root.map(String.init) }
+    /// False for the few roots we added by hand (scripts/add_jana.py): they are not from لسان العرب.
+    var fromLisan: Bool { !Lisan.notFromLisan.contains(Lisan.key(root)) }
 }
 
 final class Lisan {
     static let shared = Lisan()
+    /// Roots added by hand, not from Ibn Manzur's entry. Keyed by `key`.
+    static let notFromLisan: Set<String> = ["جني"]
     private var db: OpaquePointer?
 
     private init() {

@@ -14,6 +14,7 @@ final class AppModel {
     var isSigningIn = false
     var message: String?          // a short toast after an action
     var celebration: (verse: Saying, hadith: Saying)?
+    var rootMoment: RootMoment?   // a few roots get their own moment when tapped (Sayings.moment)
     /// Kept here, not in a view: switching language rebuilds every view, and a view's own state would
     /// start over (showing the tour again, and jumping back to Today).
     var showTour: Bool = {

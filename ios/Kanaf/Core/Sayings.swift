@@ -123,6 +123,8 @@ enum Sayings {
          "Start very small, and celebrate every day you manage it.", "Tiny Habits · BJ Fogg"),
         ("لا تعتمد على قوة الإرادة؛ غيّر البيئة من حولك.",
          "Don't lean on willpower. Change what's around you.", "Tiny Habits · BJ Fogg"),
+        ("يجب عند ترك عادةٍ استبدالُها بعادةٍ أخرى، فلا تترك مكانها فارغًا.",
+         "When you leave a habit, replace it with another. Don't leave its place empty.", "The Power of Habit · Charles Duhigg"),
     ]
 
     /// Today's tip: the same all day, a new one tomorrow.
@@ -153,4 +155,114 @@ enum Sayings {
         get { UserDefaults.standard.bool(forKey: challengeKey) }
         set { UserDefaults.standard.set(newValue, forKey: challengeKey) }
     }
+}
+
+// MARK: Root moments: some roots get their own small moment when tapped
+
+/// A few roots carry a name of Allah or of the Prophet ﷺ, or an image worth seeing: tapping one of them
+/// plays a light moment like the habit celebration, with its own animation and words.
+/// Only the Quran, sahih hadith, and Lisan al-Arab for what a word means: no weak report, and no name
+/// for Allah that is not established (الحنّان is not, so حنن shows only the word's meaning).
+struct RootMoment: Equatable {
+    enum Look {
+        case prophet, eternity, tenderness, height, harvest, glory, mercy, generosity, gaze, fullMoon
+        case victory, building, peace, mending
+        case erasing, gathering, last, footsteps, repentance      // names of the Prophet ﷺ
+    }
+    let look: Look
+    var title: String? = nil        // a short line under the picture
+    let lines: [Saying]
+    var note: String? = nil         // a small line at the bottom of the card
+}
+
+extension Sayings {
+    /// The moment for a root, if it has one. Keyed by the root as the dictionary spells it, without harakat:
+    /// not by `Lisan.key`, which would mix قفا with قفأ and رنا with رنأ.
+    static func moment(root: String) -> RootMoment? {
+        let bare = String(String.UnicodeScalarView(root.unicodeScalars.filter { !(0x064B...0x0652).contains($0.value) }))
+        return rootMoments[bare]
+    }
+
+    /// «إنّ لي أسماءً: أنا محمد، وأنا أحمد، وأنا الماحي الذي يمحو الله بي الكفر، وأنا الحاشر الذي يُحشر الناس
+    /// على قدمي، وأنا العاقب» (متفق عليه)، و«أنا محمد، وأحمد، والمقفّي، والحاشر، ونبيّ التوبة، ونبيّ الرحمة» (رواه مسلم).
+    private static let names = Saying(
+        text: "قال رسول الله ﷺ: «أنا محمد، وأحمد، والمقفّي، والحاشر، ونبيّ التوبة، ونبيّ الرحمة»", source: "رواه مسلم")
+
+    private static let rootMoments: [String: RootMoment] = [
+        "حمد": RootMoment(look: .prophet, title: "ومن هذا الجذر اسما النبي ﷺ: محمد وأحمد", lines: [
+            Saying(text: "﴿مُحَمَّدٌ رَسُولُ اللَّهِ﴾", source: "سورة الفتح، الآية 29"),
+            Saying(text: "﴿وَمُبَشِّرًا بِرَسُولٍ يَأْتِي مِن بَعْدِي اسْمُهُ أَحْمَدُ﴾", source: "سورة الصف، الآية 6"),
+        ]),
+        "خلد": RootMoment(look: .eternity, lines: [
+            Saying(text: "﴿قُلْ أَذَٰلِكَ خَيْرٌ أَمْ جَنَّةُ الْخُلْدِ الَّتِي وُعِدَ الْمُتَّقُونَ﴾", source: "سورة الفرقان، الآية 15"),
+            Saying(text: "الخُلْد: دوامُ البقاء في دارٍ لا يَخرج منها", source: "لسان العرب"),
+        ], note: "ومن هذا الجذر اسم مطوّر كنف: خالد، ودلعه خويلد"),
+        "حنن": RootMoment(look: .tenderness, lines: [
+            Saying(text: "﴿وَحَنَانًا مِّن لَّدُنَّا وَزَكَاةً﴾", source: "سورة مريم، الآية 13"),
+            Saying(text: "الحَنانُ: العَطْفُ والرَّحْمَةُ", source: "أبو إسحاق الزجّاج في معنى الآية، في لسان العرب"),
+        ]),
+        "نوف": RootMoment(look: .height, lines: [
+            Saying(text: "نافَ الشيءُ يَنوف: إذا طال وارتفع", source: "لسان العرب"),
+            Saying(text: "وأنافَ الشيءُ على غيره: ارتفع وأشرف", source: "لسان العرب"),
+        ]),
+        // Added by hand (scripts/add_jana.py), not from لسان العرب.
+        "جنى": RootMoment(look: .harvest, lines: [
+            Saying(text: "﴿وَجَنَى الْجَنَّتَيْنِ دَانٍ﴾", source: "سورة الرحمن، الآية 54"),
+            Saying(text: "﴿تُسَاقِطْ عَلَيْكِ رُطَبًا جَنِيًّا﴾", source: "سورة مريم، الآية 25"),
+        ]),
+        "مجد": RootMoment(look: .glory, title: "المجيد من أسماء الله الحسنى", lines: [
+            Saying(text: "﴿إِنَّهُ حَمِيدٌ مَّجِيدٌ﴾", source: "سورة هود، الآية 73"),
+            Saying(text: "﴿ذُو الْعَرْشِ الْمَجِيدُ﴾", source: "سورة البروج، الآية 15"),
+        ]),
+        "رحم": RootMoment(look: .mercy, title: "الرحمن الرحيم من أسماء الله الحسنى", lines: [
+            Saying(text: "﴿وَرَحْمَتِي وَسِعَتْ كُلَّ شَيْءٍ﴾", source: "سورة الأعراف، الآية 156"),
+            Saying(text: "قال رسول الله ﷺ: «لمّا قضى الله الخلق كتب في كتابه، فهو عنده فوق العرش: إنّ رحمتي غلبت غضبي»", source: "متفق عليه"),
+        ], note: "ومن أسماء النبي ﷺ: نبيّ الرحمة (رواه مسلم)"),
+        "كرم": RootMoment(look: .generosity, title: "الأكرم من أسماء الله، وهو سبحانه أكرم الأكرمين", lines: [
+            Saying(text: "﴿اقْرَأْ وَرَبُّكَ الْأَكْرَمُ﴾", source: "سورة العلق، الآية 3"),
+            Saying(text: "تستّرْ بالسخاء فكلُّ عيبٍ\nيغطّيه كما قيل السخاءُ", source: "يُنسب إلى الشافعي"),
+        ]),
+        "رنا": RootMoment(look: .gaze, lines: [
+            Saying(text: "الرُّنُوّ: إدامةُ النظر مع سكون الطَّرْف", source: "لسان العرب"),
+        ]),
+        "فوز": RootMoment(look: .victory, title: "ومن هذا الجذر: فائز", lines: [
+            Saying(text: "﴿فَمَن زُحْزِحَ عَنِ النَّارِ وَأُدْخِلَ الْجَنَّةَ فَقَدْ فَازَ﴾", source: "سورة آل عمران، الآية 185"),
+            Saying(text: "﴿وَذَٰلِكَ هُوَ الْفَوْزُ الْعَظِيمُ﴾", source: "سورة التوبة، الآية 72"),
+        ]),
+        "عمر": RootMoment(look: .building, title: "ومن هذا الجذر: عمرو وعمر وعامر", lines: [
+            Saying(text: "﴿هُوَ أَنشَأَكُم مِّنَ الْأَرْضِ وَاسْتَعْمَرَكُمْ فِيهَا﴾", source: "سورة هود، الآية 61"),
+            Saying(text: "﴿إِنَّمَا يَعْمُرُ مَسَاجِدَ اللَّهِ مَنْ آمَنَ بِاللَّهِ وَالْيَوْمِ الْآخِرِ﴾", source: "سورة التوبة، الآية 18"),
+        ]),
+        "سلم": RootMoment(look: .peace, title: "السلام من أسماء الله الحسنى، ومن هذا الجذر: سلمان", lines: [
+            Saying(text: "﴿وَاللَّهُ يَدْعُو إِلَىٰ دَارِ السَّلَامِ﴾", source: "سورة يونس، الآية 25"),
+            Saying(text: "قال رسول الله ﷺ: «المسلم من سلم المسلمون من لسانه ويده»", source: "متفق عليه"),
+        ]),
+        "صلح": RootMoment(look: .mending, title: "ومن هذا الجذر: إصلاح وصالح", lines: [
+            Saying(text: "﴿إِنْ أُرِيدُ إِلَّا الْإِصْلَاحَ مَا اسْتَطَعْتُ﴾", source: "سورة هود، الآية 88"),
+            Saying(text: "﴿وَالصُّلْحُ خَيْرٌ﴾", source: "سورة النساء، الآية 128"),
+        ]),
+        // Names of the Prophet ﷺ, only from the two sahih hadiths above (محمد وأحمد are under حمد, نبيّ الرحمة under رحم).
+        "محا": RootMoment(look: .erasing, title: "الماحي من أسماء النبي ﷺ", lines: [
+            Saying(text: "قال رسول الله ﷺ: «وأنا الماحي الذي يمحو الله بي الكفر»", source: "متفق عليه"),
+        ]),
+        "حشر": RootMoment(look: .gathering, title: "الحاشر من أسماء النبي ﷺ", lines: [
+            Saying(text: "قال رسول الله ﷺ: «وأنا الحاشر الذي يُحشر الناس على قدمي»", source: "متفق عليه"),
+        ]),
+        "عقب": RootMoment(look: .last, title: "العاقب من أسماء النبي ﷺ: آخر الأنبياء", lines: [
+            Saying(text: "قال رسول الله ﷺ: «وأنا العاقب»", source: "متفق عليه"),
+            Saying(text: "﴿وَلَٰكِن رَّسُولَ اللَّهِ وَخَاتَمَ النَّبِيِّينَ﴾", source: "سورة الأحزاب، الآية 40"),
+        ]),
+        "قفا": RootMoment(look: .footsteps, title: "المقفّي من أسماء النبي ﷺ: جاء على آثار الأنبياء قبله", lines: [
+            names,
+            Saying(text: "﴿ثُمَّ قَفَّيْنَا عَلَىٰ آثَارِهِم بِرُسُلِنَا﴾", source: "سورة الحديد، الآية 27"),
+        ]),
+        "توب": RootMoment(look: .repentance, title: "نبيّ التوبة من أسماء النبي ﷺ، والتوّاب من أسماء الله الحسنى", lines: [
+            names,
+            Saying(text: "﴿إِنَّ اللَّهَ يُحِبُّ التَّوَّابِينَ﴾", source: "سورة البقرة، الآية 222"),
+        ]),
+        "بدر": RootMoment(look: .fullMoon, lines: [
+            Saying(text: "سيذكرني قومي إذا جدّ جدّهم\nوفي الليلة الظلماء يُفتقد البدرُ", source: "أبو فراس الحمداني"),
+            Saying(text: "﴿وَلَقَدْ نَصَرَكُمُ اللَّهُ بِبَدْرٍ وَأَنتُمْ أَذِلَّةٌ﴾", source: "سورة آل عمران، الآية 123"),
+        ]),
+    ]
 }

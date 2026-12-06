@@ -19,8 +19,7 @@ struct MyWordsView: View {
             }
             ForEach(words) { entry in
                 NavigationLink {
-                    ScrollView { WordOfDayCard(entry: entry).padding() }
-                        .navigationTitle(entry.root).navigationBarTitleDisplayMode(.inline)
+                    RootPage(entry: entry)
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Learned.headword(entry)).font(KFont.custom("ArefRuqaa-Bold", 22, .title3))
