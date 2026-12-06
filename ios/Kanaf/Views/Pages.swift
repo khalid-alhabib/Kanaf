@@ -881,15 +881,8 @@ struct RootMomentView: View {
             backdrop.ignoresSafeArea()
             VStack(spacing: 14) {
                 mark
-                if let title = moment.title {
-                    Text(title)
-                        .font(.custom("IBMPlexSansArabic-SemiBold", size: 14))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .opacity(shown ? 1 : 0)
-                        .animation(.easeOut(duration: 0.9).delay(0.2), value: shown)
-                }
-                ForEach(Array(moment.lines.enumerated()), id: \.offset) { i, s in
+                // The Quran first: no line, title or name goes above the words of Allah.
+                ForEach(Array(moment.ordered.enumerated()), id: \.offset) { i, s in
                     VStack(spacing: 3) {
                         Text(s.text)
                             .font(KFont.custom("ArefRuqaa-Bold", 21, .title3))
@@ -899,6 +892,14 @@ struct RootMomentView: View {
                     .opacity(shown ? 1 : 0)
                     .offset(y: shown ? 0 : 12)
                     .animation(.easeOut(duration: 0.9).delay(0.5 + Double(i) * 0.6), value: shown)
+                }
+                if let title = moment.title {
+                    Text(title)
+                        .font(.custom("IBMPlexSansArabic-SemiBold", size: 14))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .opacity(shown ? 1 : 0)
+                        .animation(.easeOut(duration: 0.9).delay(0.5 + Double(moment.lines.count) * 0.6), value: shown)
                 }
                 if let note = moment.note {
                     Text(note)

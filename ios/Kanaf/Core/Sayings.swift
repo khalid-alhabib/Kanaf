@@ -173,6 +173,15 @@ struct RootMoment: Equatable {
     var title: String? = nil        // a short line under the picture
     let lines: [Saying]
     var note: String? = nil         // a small line at the bottom of the card
+
+    /// Nothing comes above the words of Allah: the Quran first, then hadith, then everything else
+    /// (Lisan al-Arab, poetry). Kept in this order whatever order the lines are written in.
+    var ordered: [Saying] {
+        func rank(_ s: Saying) -> Int {
+            s.text.hasPrefix("﴿") ? 0 : s.text.hasPrefix("قال رسول الله ﷺ") ? 1 : 2
+        }
+        return lines.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
+    }
 }
 
 extension Sayings {
@@ -249,20 +258,20 @@ extension Sayings {
             Saying(text: "قال رسول الله ﷺ: «وأنا الحاشر الذي يُحشر الناس على قدمي»", source: "متفق عليه"),
         ]),
         "عقب": RootMoment(look: .last, title: "العاقب من أسماء النبي ﷺ: آخر الأنبياء", lines: [
-            Saying(text: "قال رسول الله ﷺ: «وأنا العاقب»", source: "متفق عليه"),
             Saying(text: "﴿وَلَٰكِن رَّسُولَ اللَّهِ وَخَاتَمَ النَّبِيِّينَ﴾", source: "سورة الأحزاب، الآية 40"),
+            Saying(text: "قال رسول الله ﷺ: «وأنا العاقب»", source: "متفق عليه"),
         ]),
         "قفا": RootMoment(look: .footsteps, title: "المقفّي من أسماء النبي ﷺ: جاء على آثار الأنبياء قبله", lines: [
-            names,
             Saying(text: "﴿ثُمَّ قَفَّيْنَا عَلَىٰ آثَارِهِم بِرُسُلِنَا﴾", source: "سورة الحديد، الآية 27"),
+            names,
         ]),
         "توب": RootMoment(look: .repentance, title: "نبيّ التوبة من أسماء النبي ﷺ، والتوّاب من أسماء الله الحسنى", lines: [
-            names,
             Saying(text: "﴿إِنَّ اللَّهَ يُحِبُّ التَّوَّابِينَ﴾", source: "سورة البقرة، الآية 222"),
+            names,
         ]),
         "بدر": RootMoment(look: .fullMoon, lines: [
-            Saying(text: "سيذكرني قومي إذا جدّ جدّهم\nوفي الليلة الظلماء يُفتقد البدرُ", source: "أبو فراس الحمداني"),
             Saying(text: "﴿وَلَقَدْ نَصَرَكُمُ اللَّهُ بِبَدْرٍ وَأَنتُمْ أَذِلَّةٌ﴾", source: "سورة آل عمران، الآية 123"),
+            Saying(text: "سيذكرني قومي إذا جدّ جدّهم\nوفي الليلة الظلماء يُفتقد البدرُ", source: "أبو فراس الحمداني"),
         ]),
     ]
 }
