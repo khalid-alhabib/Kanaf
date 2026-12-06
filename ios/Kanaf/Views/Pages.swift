@@ -744,7 +744,7 @@ struct RootMomentView: View {
             VStack(spacing: 3) {
                 ForEach(0..<4) { row in
                     HStack(spacing: 3) {
-                        ForEach(0..<(4 - row), id: \.self) { _ in
+                        ForEach(0..<(row + 1), id: \.self) { _ in     // widest row on the ground
                             RoundedRectangle(cornerRadius: 2).fill(Self.sand.gradient).frame(width: 16, height: 9)
                         }
                     }
