@@ -103,13 +103,29 @@ final class Lisan {
         return best?.text
     }
 
-    /// Roots that start with what was typed, ignoring harakat and the kind of alef.
+    /// Roots that start with what was typed, ignoring harakat and the kind of alef. A name with its own
+    /// moment (عمرو، حنان، نواف ...) also finds its root first, since names are not spelled like roots.
     func search(_ typed: String) -> [(day: Int, root: String)] {
         let key = Self.key(typed)
         let sql = key.isEmpty ? "SELECT day, root FROM roots ORDER BY key"
                               : "SELECT day, root FROM roots WHERE key LIKE ? || '%' ORDER BY length(key), key LIMIT 300"
-        return query(sql, key.isEmpty ? [] : [key]) { (Int(sqlite3_column_int($0, 0)), Self.string($0, 1)) }
+        let found: [(day: Int, root: String)] = query(sql, key.isEmpty ? [] : [key]) { (Int(sqlite3_column_int($0, 0)), Self.string($0, 1)) }
+        guard let root = Self.names[key] ?? Self.names[key.replacingOccurrences(of: "^ال", with: "", options: .regularExpression)],
+              let named: (day: Int, root: String) = query("SELECT day, root FROM roots WHERE root = ?", [root], { (Int(sqlite3_column_int($0, 0)), Self.string($0, 1)) }).first
+        else { return found }
+        return [named] + found.filter { $0.day != named.day }
     }
+
+    /// Names and words that lead to a root with its own moment (Sayings.moment). Keys as `key` writes them.
+    static let names: [String: String] = [
+        "محمد": "حمد", "احمد": "حمد", "حميد": "حمد", "خالد": "خلد", "خويلد": "خلد", "خلود": "خلد",
+        "حنان": "حنن", "نواف": "نوف", "منيف": "نوف", "جني": "جنى", "مجيد": "مجد", "ماجد": "مجد",
+        "رحمن": "رحم", "رحيم": "رحم", "رحمه": "رحم", "رحمة": "رحم", "كريم": "كرم", "اكرم": "كرم", "كرم": "كرم",
+        "رنو": "رنا", "رنا": "رنا", "بدر": "بدر",
+        "فايز": "فوز", "فائز": "فوز", "فوز": "فوز", "عمرو": "عمر", "عمر": "عمر", "عامر": "عمر",
+        "سلمان": "سلم", "سالم": "سلم", "سلام": "سلم", "اصلاح": "صلح", "صالح": "صلح", "صلاح": "صلح",
+        "ماحي": "محا", "حاشر": "حشر", "عاقب": "عقب", "مقفي": "قفا", "توبه": "توب", "توبة": "توب",
+    ]
 
     static func key(_ text: String) -> String {
         let noMarks = text.unicodeScalars.filter { !(0x064B...0x0652).contains($0.value) && $0.value != 0x0670 && $0.value != 0x0640 }

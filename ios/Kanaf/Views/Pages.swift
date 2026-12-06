@@ -651,16 +651,6 @@ struct RootMomentView: View {
     /// The small picture at the top of the card.
     @ViewBuilder private var mark: some View {
         switch moment.look {
-        case .prophet:       // a light that glows and breathes, never a figure
-            ZStack {
-                Circle().fill(Self.gold.opacity(0.25)).frame(width: 64, height: 64)
-                    .scaleEffect(pulse ? 1.15 : 0.8).blur(radius: 8)
-                Image(systemName: "sparkle")
-                    .font(.system(size: 34))
-                    .foregroundStyle(LinearGradient(colors: [Self.gold, AyahGreen.green], startPoint: .top, endPoint: .bottom))
-                    .offset(y: shown ? 0 : 16)
-            }
-            .frame(height: 64)
         case .eternity:      // ∞, with rings going out without end
             ZStack {
                 ForEach(0..<3) { i in
@@ -711,18 +701,6 @@ struct RootMomentView: View {
                 }
             }
             .frame(height: 64)
-        case .glory:         // a crown of golden rays turning slowly
-            ZStack {
-                ForEach(0..<12) { i in
-                    Capsule().fill(Self.gold.gradient).frame(width: 3, height: shown ? 14 : 2)
-                        .offset(y: -26)
-                        .rotationEffect(.degrees(Double(i) * 30))
-                }
-                Circle().fill(Self.gold.gradient).frame(width: 24, height: 24)
-                    .shadow(color: Self.gold, radius: pulse ? 12 : 4)
-            }
-            .rotationEffect(.degrees(pulse ? 30 : 0))
-            .frame(height: 70)
         case .mercy:         // rain falling softly
             ZStack {
                 Image(systemName: "cloud.fill")
@@ -738,13 +716,6 @@ struct RootMomentView: View {
                 }
             }
             .frame(height: 64)
-        case .generosity:    // open hands, giving
-            Image(systemName: "hands.and.sparkles.fill")
-                .font(.system(size: 34))
-                .foregroundStyle(Self.gold.gradient)
-                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
-                .offset(y: shown ? 0 : 12)
-                .frame(height: 48)
         case .gaze:          // an eye looking long at a far light, blinking slowly
             VStack(spacing: 6) {
                 Image(systemName: "eye.fill")
@@ -769,16 +740,6 @@ struct RootMomentView: View {
                     }
             }
             .frame(height: 60)
-        case .victory:       // two laurels close around a star
-            HStack(spacing: 2) {
-                Image(systemName: "laurel.leading").offset(x: shown ? 0 : -24)
-                Image(systemName: "star.fill").font(.system(size: 24)).scaleEffect(pulse ? 1.15 : 0.9)
-                Image(systemName: "laurel.trailing").offset(x: shown ? 0 : 24)
-            }
-            .font(.system(size: 34))
-            .foregroundStyle(Self.gold.gradient)
-            .environment(\.layoutDirection, .leftToRight)
-            .frame(height: 48)
         case .building:      // bricks laid row on row, from the ground up
             VStack(spacing: 3) {
                 ForEach(0..<4) { row in
@@ -793,13 +754,6 @@ struct RootMomentView: View {
                 }
             }
             .frame(height: 52)
-        case .peace:         // a bird gliding, rising and falling gently
-            Image(systemName: "bird.fill")
-                .font(.system(size: 32))
-                .foregroundStyle(LinearGradient(colors: [Self.sky, AyahGreen.green], startPoint: .top, endPoint: .bottom))
-                .offset(x: shown ? 0 : 60, y: pulse ? -5 : 5)
-                .opacity(shown ? 1 : 0)
-                .frame(height: 48)
         case .mending:       // two halves come together and make one heart
             ZStack {
                 Image(systemName: "heart.fill")
@@ -864,6 +818,8 @@ struct RootMomentView: View {
             }
             .foregroundStyle(AyahGreen.green.gradient)
             .frame(height: 44)
+        case .prophet, .glory, .generosity, .victory, .peace:
+            EmptyView()                                   // no picture: see RootMoment.Look.hasPicture
         case .repentance:    // a door opens, and light comes through
             ZStack {
                 Image(systemName: shown ? "door.left.hand.open" : "door.left.hand.closed")
@@ -880,7 +836,20 @@ struct RootMomentView: View {
         ZStack(alignment: .top) {
             backdrop.ignoresSafeArea()
             VStack(spacing: 14) {
-                mark
+                // A name of Allah goes above everything: the picture, the verses and every explanation.
+                if let name = moment.name {
+                    VStack(spacing: 2) {
+                        Text(name)
+                            .font(KFont.custom("ArefRuqaa-Bold", 30, .title))
+                            .foregroundStyle(glow.gradient)
+                        Text("من أسماء الله الحسنى")
+                            .font(.custom("IBMPlexSansArabic-SemiBold", size: 13))
+                            .foregroundStyle(.secondary)
+                    }
+                    .opacity(shown ? 1 : 0)
+                    .animation(.easeOut(duration: 0.9).delay(0.1), value: shown)
+                }
+                if moment.look.hasPicture { mark }
                 // The Quran first: no line, title or name goes above the words of Allah.
                 ForEach(Array(moment.ordered.enumerated()), id: \.offset) { i, s in
                     VStack(spacing: 3) {

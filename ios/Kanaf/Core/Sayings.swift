@@ -168,9 +168,21 @@ struct RootMoment: Equatable {
         case prophet, eternity, tenderness, height, harvest, glory, mercy, generosity, gaze, fullMoon
         case victory, building, peace, mending
         case erasing, gathering, last, footsteps, repentance      // names of the Prophet ﷺ
+
+        /// A picture only where it shows what the word means (the moon for بدر, ∞ for خلد). None beside a
+        /// name of Allah or of the Prophet ﷺ when it would only decorate it, and none that only stands for an idea
+        /// (laurels, a dove): those roots keep their light and their words.
+        var hasPicture: Bool {
+            switch self {
+            case .prophet, .glory, .generosity, .victory, .peace: false
+            default: true
+            }
+        }
     }
     let look: Look
-    var title: String? = nil        // a short line under the picture
+    /// A name of Allah from this root. It goes at the very top, above every verse and explanation.
+    var name: String? = nil
+    var title: String? = nil        // a short line under the words
     let lines: [Saying]
     var note: String? = nil         // a small line at the bottom of the card
 
@@ -219,15 +231,15 @@ extension Sayings {
             Saying(text: "﴿وَجَنَى الْجَنَّتَيْنِ دَانٍ﴾", source: "سورة الرحمن، الآية 54"),
             Saying(text: "﴿تُسَاقِطْ عَلَيْكِ رُطَبًا جَنِيًّا﴾", source: "سورة مريم، الآية 25"),
         ]),
-        "مجد": RootMoment(look: .glory, title: "المجيد من أسماء الله الحسنى", lines: [
+        "مجد": RootMoment(look: .glory, name: "المجيد", lines: [
             Saying(text: "﴿إِنَّهُ حَمِيدٌ مَّجِيدٌ﴾", source: "سورة هود، الآية 73"),
             Saying(text: "﴿ذُو الْعَرْشِ الْمَجِيدُ﴾", source: "سورة البروج، الآية 15"),
         ]),
-        "رحم": RootMoment(look: .mercy, title: "الرحمن الرحيم من أسماء الله الحسنى", lines: [
+        "رحم": RootMoment(look: .mercy, name: "الرحمن الرحيم", lines: [
             Saying(text: "﴿وَرَحْمَتِي وَسِعَتْ كُلَّ شَيْءٍ﴾", source: "سورة الأعراف، الآية 156"),
             Saying(text: "قال رسول الله ﷺ: «لمّا قضى الله الخلق كتب في كتابه، فهو عنده فوق العرش: إنّ رحمتي غلبت غضبي»", source: "متفق عليه"),
         ], note: "ومن أسماء النبي ﷺ: نبيّ الرحمة (رواه مسلم)"),
-        "كرم": RootMoment(look: .generosity, title: "الأكرم من أسماء الله، وهو سبحانه أكرم الأكرمين", lines: [
+        "كرم": RootMoment(look: .generosity, name: "الأكرم", title: "وهو سبحانه أكرم الأكرمين", lines: [
             Saying(text: "﴿اقْرَأْ وَرَبُّكَ الْأَكْرَمُ﴾", source: "سورة العلق، الآية 3"),
             Saying(text: "تستّرْ بالسخاء فكلُّ عيبٍ\nيغطّيه كما قيل السخاءُ", source: "يُنسب إلى الشافعي"),
         ]),
@@ -242,7 +254,7 @@ extension Sayings {
             Saying(text: "﴿هُوَ أَنشَأَكُم مِّنَ الْأَرْضِ وَاسْتَعْمَرَكُمْ فِيهَا﴾", source: "سورة هود، الآية 61"),
             Saying(text: "﴿إِنَّمَا يَعْمُرُ مَسَاجِدَ اللَّهِ مَنْ آمَنَ بِاللَّهِ وَالْيَوْمِ الْآخِرِ﴾", source: "سورة التوبة، الآية 18"),
         ]),
-        "سلم": RootMoment(look: .peace, title: "السلام من أسماء الله الحسنى، ومن هذا الجذر: سلمان", lines: [
+        "سلم": RootMoment(look: .peace, name: "السلام", title: "ومن هذا الجذر: سلمان", lines: [
             Saying(text: "﴿وَاللَّهُ يَدْعُو إِلَىٰ دَارِ السَّلَامِ﴾", source: "سورة يونس، الآية 25"),
             Saying(text: "قال رسول الله ﷺ: «المسلم من سلم المسلمون من لسانه ويده»", source: "متفق عليه"),
         ]),
@@ -265,7 +277,7 @@ extension Sayings {
             Saying(text: "﴿ثُمَّ قَفَّيْنَا عَلَىٰ آثَارِهِم بِرُسُلِنَا﴾", source: "سورة الحديد، الآية 27"),
             names,
         ]),
-        "توب": RootMoment(look: .repentance, title: "نبيّ التوبة من أسماء النبي ﷺ، والتوّاب من أسماء الله الحسنى", lines: [
+        "توب": RootMoment(look: .repentance, name: "التوّاب", title: "ونبيّ التوبة من أسماء النبي ﷺ", lines: [
             Saying(text: "﴿إِنَّ اللَّهَ يُحِبُّ التَّوَّابِينَ﴾", source: "سورة البقرة، الآية 222"),
             names,
         ]),
