@@ -583,6 +583,7 @@ struct RootMomentView: View {
         case .victory, .last: Self.gold
         case .building: Self.sand
         case .peace, .mending, .footsteps: AyahGreen.green
+        case .dividing: Self.gold
         case .erasing, .gathering, .repentance: Self.gold
         case .sending, .prophethood, .lamp, .seal, .calling: Self.gold
         case .witness, .servant, .reminder, .unlettered: AyahGreen.green
@@ -651,6 +652,12 @@ struct RootMomentView: View {
             LinearGradient(colors: [AyahGreen.green.opacity(shown ? 0.22 : 0), .clear], startPoint: .bottom, endPoint: .top)
         case .repentance:    // light coming in through an open door
             LinearGradient(colors: [Self.gold.opacity(shown ? 0.34 : 0), .clear], startPoint: .topTrailing, endPoint: .bottomLeading)
+        case .dividing:      // dark on one side, light on the other: truth set apart from falsehood
+            LinearGradient(stops: [.init(color: Self.night.opacity(shown ? 0.45 : 0), location: 0),
+                                   .init(color: Self.night.opacity(shown ? 0.30 : 0), location: 0.5),
+                                   .init(color: Self.gold.opacity(shown ? 0.30 : 0), location: 0.5),
+                                   .init(color: Self.gold.opacity(shown ? 0.20 : 0), location: 1)],
+                           startPoint: .leading, endPoint: .trailing)
         case .sending:       // light going out from the middle to every side: the message reaching people
             RadialGradient(colors: [.clear, Self.gold.opacity(shown ? 0.28 : 0), .clear], center: .top,
                            startRadius: shown ? 160 : 0, endRadius: shown ? 720 : 80)
@@ -861,6 +868,17 @@ struct RootMomentView: View {
             }
             .foregroundStyle(AyahGreen.green.gradient)
             .frame(height: 44)
+        case .dividing:      // a line of light cuts down the middle and the two sides part
+            HStack(spacing: 0) {
+                RoundedRectangle(cornerRadius: 6).fill(Self.night.gradient).frame(width: 26, height: 40)
+                    .offset(x: shown ? -10 : 0)
+                Capsule().fill(Self.gold.gradient).frame(width: 4, height: shown ? 52 : 0)
+                    .shadow(color: Self.gold, radius: pulse ? 10 : 4)
+                RoundedRectangle(cornerRadius: 6).fill(Self.gold.gradient).frame(width: 26, height: 40)
+                    .offset(x: shown ? 10 : 0)
+            }
+            .environment(\.layoutDirection, .leftToRight)
+            .frame(height: 56)
         case .lamp:          // السراج: a flame that glows and sends out light
             ZStack {
                 Circle().fill(Self.gold.opacity(0.35)).frame(width: 60, height: 60)

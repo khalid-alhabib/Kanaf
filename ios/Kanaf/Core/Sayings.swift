@@ -166,7 +166,7 @@ enum Sayings {
 struct RootMoment: Equatable {
     enum Look {
         case prophet, eternity, tenderness, height, harvest, glory, mercy, generosity, gaze, fullMoon
-        case victory, building, peace, mending
+        case victory, building, peace, mending, dividing
         case erasing, gathering, last, footsteps, repentance      // names of the Prophet ﷺ
         // Names and descriptions of the Prophet ﷺ in the Quran
         case sending, prophethood, witness, gladTidings, warning, calling, lamp, servant
@@ -264,6 +264,11 @@ extension Sayings {
         "سلم": RootMoment(look: .peace, name: "السلام", title: "ومن هذا الجذر: سلمان", lines: [
             Saying(text: "﴿وَاللَّهُ يَدْعُو إِلَىٰ دَارِ السَّلَامِ﴾", source: "سورة يونس، الآية 25"),
             Saying(text: "قال رسول الله ﷺ: «المسلم من سلم المسلمون من لسانه ويده»", source: "متفق عليه"),
+        ]),
+        "فصل": RootMoment(look: .dividing, title: "ومن هذا الجذر: فيصل", lines: [
+            Saying(text: "﴿إِنَّهُ لَقَوْلٌ فَصْلٌ ۝ وَمَا هُوَ بِالْهَزْلِ﴾", source: "سورة الطارق، الآيتان 13 و14"),
+            Saying(text: "﴿وَهُوَ خَيْرُ الْفَاصِلِينَ﴾", source: "سورة الأنعام، الآية 57"),
+            Saying(text: "والفَيْصَل: الحاكم، ويقال: القضاء بين الحقّ والباطل", source: "لسان العرب"),
         ]),
         "صلح": RootMoment(look: .mending, title: "ومن هذا الجذر: إصلاح وصالح", lines: [
             Saying(text: "﴿إِنْ أُرِيدُ إِلَّا الْإِصْلَاحَ مَا اسْتَطَعْتُ﴾", source: "سورة هود، الآية 88"),
