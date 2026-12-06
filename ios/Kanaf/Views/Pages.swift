@@ -584,6 +584,12 @@ struct RootMomentView: View {
         case .building: Self.sand
         case .peace, .mending, .footsteps: AyahGreen.green
         case .erasing, .gathering, .repentance: Self.gold
+        case .sending, .prophethood, .lamp, .seal, .calling: Self.gold
+        case .witness, .servant, .reminder, .unlettered: AyahGreen.green
+        case .gladTidings: Color.orange
+        case .warning: Self.rose
+        case .wrapped, .cloaked: Self.night
+        case .compassion: Self.rose
         }
     }
 
@@ -645,6 +651,43 @@ struct RootMomentView: View {
             LinearGradient(colors: [AyahGreen.green.opacity(shown ? 0.22 : 0), .clear], startPoint: .bottom, endPoint: .top)
         case .repentance:    // light coming in through an open door
             LinearGradient(colors: [Self.gold.opacity(shown ? 0.34 : 0), .clear], startPoint: .topTrailing, endPoint: .bottomLeading)
+        case .sending:       // light going out from the middle to every side: the message reaching people
+            RadialGradient(colors: [.clear, Self.gold.opacity(shown ? 0.28 : 0), .clear], center: .top,
+                           startRadius: shown ? 160 : 0, endRadius: shown ? 720 : 80)
+        case .prophethood:   // a high light from above
+            LinearGradient(colors: [Self.gold.opacity(shown ? 0.34 : 0), AyahGreen.green.opacity(shown ? 0.12 : 0), .clear],
+                           startPoint: .top, endPoint: .bottom)
+        case .witness:       // a steady, even light
+            RadialGradient(colors: [AyahGreen.green.opacity(shown ? 0.24 : 0), .clear], center: .center,
+                           startRadius: 0, endRadius: shown ? 620 : 60)
+        case .gladTidings:   // a warm sunrise, for good news
+            LinearGradient(colors: [.clear, Color.orange.opacity(shown ? 0.20 : 0), Self.gold.opacity(shown ? 0.30 : 0)],
+                           startPoint: .top, endPoint: .bottom)
+        case .warning:       // a soft, slow pulse of red
+            RadialGradient(colors: [Self.rose.opacity(pulse ? 0.26 : 0.10), .clear], center: .top,
+                           startRadius: 0, endRadius: shown ? 560 : 60)
+        case .calling:       // light reaching outward, again and again
+            RadialGradient(colors: [Self.gold.opacity(pulse ? 0.30 : 0.12), .clear], center: .top,
+                           startRadius: 0, endRadius: pulse ? 700 : 260)
+        case .lamp:          // the room lit by a lamp
+            RadialGradient(colors: [Self.gold.opacity(shown ? 0.40 : 0), .orange.opacity(shown ? 0.10 : 0), .clear], center: .top,
+                           startRadius: 0, endRadius: shown ? 640 : 30)
+        case .servant:       // a quiet, humble light from the ground
+            LinearGradient(colors: [.clear, AyahGreen.green.opacity(shown ? 0.24 : 0)], startPoint: .top, endPoint: .bottom)
+        case .wrapped:       // the night, for «قم الليل»
+            LinearGradient(colors: [Self.night.opacity(shown ? 0.60 : 0), Self.night.opacity(shown ? 0.20 : 0)],
+                           startPoint: .top, endPoint: .bottom)
+        case .cloaked:       // night lifting: «قم فأنذر»
+            LinearGradient(colors: [Self.night.opacity(shown ? 0.10 : 0.6), Self.gold.opacity(shown ? 0.22 : 0)],
+                           startPoint: .top, endPoint: .bottom)
+        case .seal:          // gold, sealing the line of prophets
+            RadialGradient(colors: [Self.gold.opacity(shown ? 0.32 : 0), .clear], center: .top,
+                           startRadius: 0, endRadius: shown ? 560 : 40)
+        case .unlettered, .reminder:
+            LinearGradient(colors: [AyahGreen.green.opacity(shown ? 0.24 : 0), .clear], startPoint: .top, endPoint: .bottom)
+        case .compassion:    // warmth all round
+            RadialGradient(colors: [Self.rose.opacity(shown ? 0.22 : 0), Self.gold.opacity(shown ? 0.10 : 0), .clear],
+                           center: .center, startRadius: 0, endRadius: shown ? 640 : 60)
         }
     }
 
@@ -818,7 +861,29 @@ struct RootMomentView: View {
             }
             .foregroundStyle(AyahGreen.green.gradient)
             .frame(height: 44)
-        case .prophet, .glory, .generosity, .victory, .peace:
+        case .lamp:          // السراج: a flame that glows and sends out light
+            ZStack {
+                Circle().fill(Self.gold.opacity(0.35)).frame(width: 60, height: 60)
+                    .scaleEffect(pulse ? 1.2 : 0.85).blur(radius: 10)
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 32))
+                    .foregroundStyle(LinearGradient(colors: [.yellow, .orange], startPoint: .top, endPoint: .bottom))
+                    .scaleEffect(x: 1, y: pulse ? 1.06 : 0.96, anchor: .bottom)
+                    .opacity(shown ? 1 : 0)
+            }
+            .frame(height: 64)
+        case .seal:          // الخاتم: a seal pressed down once, at the end
+            Image(systemName: "seal.fill")
+                .font(.system(size: 36))
+                .foregroundStyle(Self.gold.gradient)
+                .scaleEffect(shown ? 1 : 1.8)
+                .opacity(shown ? 1 : 0)
+                .animation(.spring(response: 0.35, dampingFraction: 0.55).delay(0.3), value: shown)
+                .shadow(color: Self.gold.opacity(0.6), radius: pulse ? 10 : 3)
+                .frame(height: 48)
+        case .prophet, .glory, .generosity, .victory, .peace,
+             .sending, .prophethood, .witness, .gladTidings, .warning, .calling, .servant,
+             .wrapped, .cloaked, .unlettered, .reminder, .compassion:
             EmptyView()                                   // no picture: see RootMoment.Look.hasPicture
         case .repentance:    // a door opens, and light comes through
             ZStack {

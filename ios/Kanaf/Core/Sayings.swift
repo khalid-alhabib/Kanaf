@@ -168,6 +168,9 @@ struct RootMoment: Equatable {
         case prophet, eternity, tenderness, height, harvest, glory, mercy, generosity, gaze, fullMoon
         case victory, building, peace, mending
         case erasing, gathering, last, footsteps, repentance      // names of the Prophet ﷺ
+        // Names and descriptions of the Prophet ﷺ in the Quran
+        case sending, prophethood, witness, gladTidings, warning, calling, lamp, servant
+        case wrapped, cloaked, seal, unlettered, reminder, compassion
 
         /// A picture only where it shows what the word means (the moon for بدر, ∞ for خلد). None beside a
         /// name of Allah or of the Prophet ﷺ when it would only decorate it, and none that only stands for an idea
@@ -175,6 +178,9 @@ struct RootMoment: Equatable {
         var hasPicture: Bool {
             switch self {
             case .prophet, .glory, .generosity, .victory, .peace: false
+            // Only the lamp (سراج) and the seal (خاتم) are pictures of the word itself.
+            case .sending, .prophethood, .witness, .gladTidings, .warning, .calling, .servant,
+                 .wrapped, .cloaked, .unlettered, .reminder, .compassion: false
             default: true
             }
         }
@@ -237,6 +243,7 @@ extension Sayings {
         ]),
         "رحم": RootMoment(look: .mercy, name: "الرحمن الرحيم", lines: [
             Saying(text: "﴿وَرَحْمَتِي وَسِعَتْ كُلَّ شَيْءٍ﴾", source: "سورة الأعراف، الآية 156"),
+            Saying(text: "﴿وَمَا أَرْسَلْنَاكَ إِلَّا رَحْمَةً لِّلْعَالَمِينَ﴾", source: "سورة الأنبياء، الآية 107"),
             Saying(text: "قال رسول الله ﷺ: «لمّا قضى الله الخلق كتب في كتابه، فهو عنده فوق العرش: إنّ رحمتي غلبت غضبي»", source: "متفق عليه"),
         ], note: "ومن أسماء النبي ﷺ: نبيّ الرحمة (رواه مسلم)"),
         "كرم": RootMoment(look: .generosity, name: "الأكرم", title: "وهو سبحانه أكرم الأكرمين", lines: [
@@ -276,6 +283,54 @@ extension Sayings {
         "قفا": RootMoment(look: .footsteps, title: "المقفّي من أسماء النبي ﷺ: جاء على آثار الأنبياء قبله", lines: [
             Saying(text: "﴿ثُمَّ قَفَّيْنَا عَلَىٰ آثَارِهِم بِرُسُلِنَا﴾", source: "سورة الحديد، الآية 27"),
             names,
+        ]),
+        // Names and descriptions of the Prophet ﷺ in the Quran: only what the Quran itself calls him.
+        "رسل": RootMoment(look: .sending, title: "من أسماء النبي ﷺ وصفاته في القرآن: الرسول", lines: [
+            Saying(text: "﴿مُّحَمَّدٌ رَّسُولُ اللَّهِ﴾", source: "سورة الفتح، الآية 29"),
+            Saying(text: "﴿لَقَدْ جَاءَكُمْ رَسُولٌ مِّنْ أَنفُسِكُمْ﴾", source: "سورة التوبة، الآية 128"),
+        ]),
+        "نبأ": RootMoment(look: .prophethood, title: "من أسماء النبي ﷺ وصفاته في القرآن: النبي", lines: [
+            Saying(text: "﴿يَا أَيُّهَا النَّبِيُّ إِنَّا أَرْسَلْنَاكَ شَاهِدًا وَمُبَشِّرًا وَنَذِيرًا﴾", source: "سورة الأحزاب، الآية 45"),
+            Saying(text: "﴿إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ﴾", source: "سورة الأحزاب، الآية 56"),
+        ]),
+        "شهد": RootMoment(look: .witness, name: "الشهيد", title: "من أسماء النبي ﷺ وصفاته في القرآن: الشاهد", lines: [
+            Saying(text: "﴿وَاللَّهُ عَلَىٰ كُلِّ شَيْءٍ شَهِيدٌ﴾", source: "سورة البروج، الآية 9"),
+            Saying(text: "﴿إِنَّا أَرْسَلْنَاكَ شَاهِدًا﴾", source: "سورة الأحزاب، الآية 45"),
+        ]),
+        "بشر": RootMoment(look: .gladTidings, title: "من أسماء النبي ﷺ وصفاته في القرآن: المبشّر والبشير", lines: [
+            Saying(text: "﴿إِنَّا أَرْسَلْنَاكَ بِالْحَقِّ بَشِيرًا وَنَذِيرًا﴾", source: "سورة البقرة، الآية 119"),
+        ]),
+        "نذر": RootMoment(look: .warning, title: "من أسماء النبي ﷺ وصفاته في القرآن: النذير", lines: [
+            Saying(text: "﴿إِنْ أَنتَ إِلَّا نَذِيرٌ﴾", source: "سورة فاطر، الآية 23"),
+        ]),
+        "دعا": RootMoment(look: .calling, title: "من أسماء النبي ﷺ وصفاته في القرآن: الداعي إلى الله", lines: [
+            Saying(text: "﴿وَدَاعِيًا إِلَى اللَّهِ بِإِذْنِهِ وَسِرَاجًا مُّنِيرًا﴾", source: "سورة الأحزاب، الآية 46"),
+        ]),
+        "سرج": RootMoment(look: .lamp, title: "من أسماء النبي ﷺ وصفاته في القرآن: السراج المنير", lines: [
+            Saying(text: "﴿وَدَاعِيًا إِلَى اللَّهِ بِإِذْنِهِ وَسِرَاجًا مُّنِيرًا﴾", source: "سورة الأحزاب، الآية 46"),
+        ]),
+        "عبد": RootMoment(look: .servant, title: "من أسماء النبي ﷺ وصفاته في القرآن: عبد الله", lines: [
+            Saying(text: "﴿سُبْحَانَ الَّذِي أَسْرَىٰ بِعَبْدِهِ لَيْلًا﴾", source: "سورة الإسراء، الآية 1"),
+            Saying(text: "﴿وَأَنَّهُ لَمَّا قَامَ عَبْدُ اللَّهِ يَدْعُوهُ﴾", source: "سورة الجن، الآية 19"),
+        ]),
+        "زمل": RootMoment(look: .wrapped, title: "ناداه الله ﷺ بها في القرآن: المزّمّل", lines: [
+            Saying(text: "﴿يَا أَيُّهَا الْمُزَّمِّلُ ۝ قُمِ اللَّيْلَ إِلَّا قَلِيلًا﴾", source: "سورة المزمل، الآيتان 1 و2"),
+        ]),
+        "دثر": RootMoment(look: .cloaked, title: "ناداه الله ﷺ بها في القرآن: المدّثّر", lines: [
+            Saying(text: "﴿يَا أَيُّهَا الْمُدَّثِّرُ ۝ قُمْ فَأَنذِرْ﴾", source: "سورة المدثر، الآيتان 1 و2"),
+        ]),
+        "ختم": RootMoment(look: .seal, title: "من أسماء النبي ﷺ وصفاته في القرآن: خاتم النبيين", lines: [
+            Saying(text: "﴿مَّا كَانَ مُحَمَّدٌ أَبَا أَحَدٍ مِّن رِّجَالِكُمْ وَلَٰكِن رَّسُولَ اللَّهِ وَخَاتَمَ النَّبِيِّينَ﴾", source: "سورة الأحزاب، الآية 40"),
+        ]),
+        "أمم": RootMoment(look: .unlettered, title: "من أسماء النبي ﷺ وصفاته في القرآن: النبي الأمّي", lines: [
+            Saying(text: "﴿الَّذِينَ يَتَّبِعُونَ الرَّسُولَ النَّبِيَّ الْأُمِّيَّ﴾", source: "سورة الأعراف، الآية 157"),
+        ]),
+        "ذكر": RootMoment(look: .reminder, title: "من أسماء النبي ﷺ وصفاته في القرآن: المذكّر", lines: [
+            Saying(text: "﴿فَذَكِّرْ إِنَّمَا أَنتَ مُذَكِّرٌ﴾", source: "سورة الغاشية، الآية 21"),
+        ]),
+        "رأف": RootMoment(look: .compassion, name: "الرؤوف", title: "ووصف الله نبيّه ﷺ بالرأفة والرحمة", lines: [
+            Saying(text: "﴿إِنَّ اللَّهَ بِالنَّاسِ لَرَءُوفٌ رَّحِيمٌ﴾", source: "سورة البقرة، الآية 143"),
+            Saying(text: "﴿بِالْمُؤْمِنِينَ رَءُوفٌ رَّحِيمٌ﴾", source: "سورة التوبة، الآية 128"),
         ]),
         "توب": RootMoment(look: .repentance, name: "التوّاب", title: "ونبيّ التوبة من أسماء النبي ﷺ", lines: [
             Saying(text: "﴿إِنَّ اللَّهَ يُحِبُّ التَّوَّابِينَ﴾", source: "سورة البقرة، الآية 222"),
