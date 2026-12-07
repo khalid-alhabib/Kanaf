@@ -1,13 +1,12 @@
 """
 Time, in the right place.
 
-Every log is saved as a moment in Kanaf's reference timezone (config.TIMEZONE), as it always was.
-Each person's *day* follows their own timezone: "today", streak days and the race use where they live,
-so a جار in another country isn't cut off at someone else's midnight.
+Kanaf runs on Saudi time (config.TIMEZONE) for everyone: every log is saved on that clock,
+and everyone's "today", streak days and the race follow it, wherever their phone says they are.
 
-  now() / today()            the reference clock (saving times, nudge gaps, the daily reminder)
-  today(player)              today where that person lives
-  local(created_at, player)  a saved time, moved to that person's clock
+  now() / today()            the Saudi clock (saving times, nudge gaps, the daily reminder)
+  today(player)              the same day, for everyone
+  local(created_at, player)  a saved time, on the Saudi clock
 Always use these instead of datetime.now() / date.today().
 """
 from contextlib import contextmanager
@@ -33,13 +32,8 @@ def zone_named(name):
 
 
 def zone_of(player):
-    """Where this person lives (the reference timezone until their phone or browser has told us)."""
-    if not player or _reference_only.get():
-        return TZ
-    if player not in _zones:
-        import database
-        _zones[player] = zone_named(database.get_meta(f"tz:{player}")) or TZ
-    return _zones[player]
+    """Everyone's day is on Saudi time. (Phones and browsers still report their zone; it's kept, not used.)"""
+    return TZ
 
 
 def remember(player, name):

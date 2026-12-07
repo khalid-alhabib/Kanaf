@@ -59,6 +59,19 @@
     </aside>
     {% endfor %}
 
+    {# One streak for the two of you, like Snapchat: it grows only on days you both log #}
+    {% if players | length > 1 %}{% set us = players[0] %}
+    <div class="streak streak-together">
+      <span class="streak-num">{{ us.streak }}{% if us.streak >= 3 %} 🔥{% endif %}</span>
+      <span class="streak-label">{{ t('streak_together') }}</span>
+      <ul class="facts">
+        <li>{{ t('best', n=us.best) }}</li>
+        {% if us.freezes %}<li title="Streak freezes">{{ t('freezes', n=us.freezes) }}</li>{% endif %}
+        {% if us.just_frozen %}<li class="status">{{ t('just_frozen') }}</li>{% endif %}
+      </ul>
+    </div>
+    {% endif %}
+
     <!-- ===== The two sides ===== -->
     <section class="arena" aria-label="Log a habit">
 
@@ -86,15 +99,19 @@
       <article class="side side-{{ loop.index0 }}">
         <h2 class="name">{{ player_label(p.name) }}</h2>
 
+        {% if players | length == 1 %}
         <div class="streak">
           <span class="streak-num">{{ p.streak }}</span>
           <span class="streak-label">{{ t('day_streak') }}{% if p.streak >= 3 %} 🔥{% endif %}</span>
         </div>
+        {% endif %}
 
         <ul class="facts">
+          {% if players | length == 1 %}
           <li>{{ t('best', n=p.best) }}</li>
           {% if p.freezes %}<li title="Streak freezes">{{ t('freezes', n=p.freezes) }}</li>{% endif %}
           {% if p.just_frozen %}<li class="status">{{ t('just_frozen') }}</li>{% endif %}
+          {% endif %}
           {% if p.missed_one and p.name == me %}<li class="missed-one">{{ t('missed_one') }} <small>{{ t('missed_one_credit') }}</small></li>{% endif %}
           <li>{{ t('total', n=p.total) }}</li>
           <li class="status {{ 'done' if p.done_today else 'todo' }}">
@@ -136,6 +153,32 @@
 
           <button type="submit" class="big-button">{{ t('log_it') }}</button>
         </form>
+
+        {# Your own habits: add a new one, or remove one (its old logs stay) #}
+        <details class="manage-habits">
+          <summary>{{ t('habits_manage') }}</summary>
+          <form action="{{ url_for('habits_page', action='add') }}" method="post" class="habit-add">
+            <input type="hidden" name="with" value="{{ group_id or '' }}">
+            <input type="text" name="emoji" maxlength="8" placeholder="⭐️" aria-label="{{ t('habit_emoji') }}" class="habit-emoji">
+            <input type="text" name="name" maxlength="30" required dir="auto" placeholder="{{ t('habit_new') }}" aria-label="{{ t('habit_new') }}">
+            <label class="habit-private"><input type="checkbox" name="private" value="1"> {{ t('habit_private') }}</label>
+            <button type="submit" class="nudge-button">{{ t('habit_add') }}</button>
+          </form>
+          {% if habits | length > 1 %}
+          <ul class="habit-list">
+            {% for h in habits %}
+            <li>
+              <span>{{ h.emoji }} {{ habit_label(h.name) }}</span>
+              <form action="{{ url_for('habits_page', action='remove') }}" method="post">
+                <input type="hidden" name="with" value="{{ group_id or '' }}">
+                <input type="hidden" name="name" value="{{ h.name }}">
+                <button type="submit" class="signout">{{ t('habit_remove') }}</button>
+              </form>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </details>
         {% endif %}
       </article>
       {% endfor %}

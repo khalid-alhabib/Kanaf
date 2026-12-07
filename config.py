@@ -25,8 +25,9 @@ HABITS = [
 HABIT_NAMES = [h["name"] for h in HABITS]
 PRIVATE_HABITS = {h["name"] for h in HABITS if h.get("private")}
 
-# Your timezone. Servers run on UTC, so without this "today" would flip at 7 pm.
-TIMEZONE = "America/New_York"
+# Kanaf runs on Saudi time, for everyone: every day starts and ends at midnight in Riyadh.
+# (Until December 2026 this was America/New_York; database.py moved the saved times over once.)
+TIMEZONE = "Asia/Riyadh"
 
 # --- Secrets & settings from environment variables ---
 

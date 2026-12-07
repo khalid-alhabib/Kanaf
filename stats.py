@@ -26,26 +26,25 @@ FREEZE_MAX = 2      # and you can hold at most 2
 
 
 def streak_walk(player, logs, today=None, partner=None):
-    """Walk through every day from your first log, applying streak freezes.
+    """Walk through every day from your first day together, applying streak freezes.
 
-    Your streak is yours, and it's kept per جار: a day adds to it only once you *and* your
-    جار have both logged. If you logged and they didn't, the day is held: no step up, no break.
-    A day you missed uses a freeze, if you have one, and the streak survives (the frozen day
-    doesn't add to it). Freezes come from the logs alone, so nothing extra is stored.
+    One streak for the pair, like Snapchat: a day adds to it only once you *and* your جار
+    have both logged, and it's the same number on both sides. A day either of you missed uses
+    a freeze, if the pair has one, and the streak survives (the frozen day doesn't add to it);
+    with no freeze left, it's back to zero for you both. Freezes come from the logs alone.
     Today doesn't count as missed until it's over.
     Returns (streak, best, freezes left, days that were frozen).
     """
     today = today or clock.today(player)
     days = active_days(player, logs)
+    if partner:
+        days &= active_days(partner, logs)      # only the days you both logged
     if not days:
         return 0, 0, 0, []
-    together = days & active_days(partner, logs) if partner else days
     end = today if today in days else today - ONE_DAY
     day, streak, best, freezes, toward, frozen = min(days), 0, 0, 0, 0, []
     while day <= end:
-        if day in days and day not in together:
-            pass                    # you did your part; waiting on your جار
-        elif day in days:
+        if day in days:
             streak += 1
             toward += 1
             if toward == FREEZE_EVERY:
@@ -61,8 +60,8 @@ def streak_walk(player, logs, today=None, partner=None):
 
 
 def current_streak(player, logs, today=None, partner=None):
-    """Days in a row you both logged, with freezes covering days you missed.
-    If you haven't logged *yet* today, the streak still stands until the day is over."""
+    """Days in a row you both logged (the pair's one streak), with freezes covering missed days.
+    If today isn't done yet, the streak still stands until the day is over."""
     return streak_walk(player, logs, today, partner)[0]
 
 

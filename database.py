@@ -302,6 +302,36 @@ def init_db():
             partner = pick["b"] if pick["a"] == log["player"] else pick["a"]
             run(conn, "UPDATE logs SET with_player = ? WHERE id = ?", (partner, log["id"]))
 
+    _move_clock_to_saudi()
+
+
+OLD_TIMEZONE = "America/New_York"
+
+
+def _move_clock_to_saudi():
+    """Once: times were saved on New York's clock; Kanaf now runs on Saudi time (config.TIMEZONE).
+    Move every saved log and nudge time to the Saudi clock, so each one stays on the right day.
+    The meta row is written first, in the same transaction: a second server starting at the same
+    moment fails on it and changes nothing, so no time is ever moved twice."""
+    if get_meta("clock_zone") == config.TIMEZONE:
+        return
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    old, new = ZoneInfo(OLD_TIMEZONE), ZoneInfo(config.TIMEZONE)
+
+    def moved(text):
+        return datetime.fromisoformat(text).replace(tzinfo=old).astimezone(new).replace(tzinfo=None) \
+            .isoformat(timespec="seconds")
+    try:
+        with connect() as conn:
+            run(conn, "INSERT INTO meta (key, value) VALUES (?, ?)", ("clock_zone", config.TIMEZONE))
+            for table in ("logs", "nudges"):
+                for row in run(conn, f"SELECT id, created_at FROM {table}").fetchall():
+                    run(conn, f"UPDATE {table} SET created_at = ? WHERE id = ?", (moved(row["created_at"]), row["id"]))
+    except Exception:
+        if get_meta("clock_zone") != config.TIMEZONE:
+            raise
+
 
 def _move_first_pair(conn):
     """Once: make the two original players users, paired since the start, each with the shared categories."""

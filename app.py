@@ -122,7 +122,7 @@ def circle():
 
 
 def summaries(people, logs):
-    """Each person's side of the page. Streaks are per group: each one counts days you both logged.
+    """Each person's side of the page. The streak is one per group, shared: it counts days you both logged.
     wins: days this person logged first in this group, the score on the «ضد» bar."""
     wins, _ = stats.first_wins(logs, people)
     return [dict(stats.player_summary(p, logs, next((q for q in people if q != p), None)), wins=wins[p]) for p in people]
@@ -615,13 +615,17 @@ def app_state():
 @app.route("/api/app/log", methods=["POST"])
 def app_log():
     # Notes and photos come only sealed (end to end). Plain "note" and "photo" fields are ignored.
+    # A note that can't be checked (say, sealed for a phone that isn't registered any more) is dropped,
+    # but the session is still saved: a log must never be lost because of its note.
     sealed = read_sealed(request.form.get("sealed_note"), request.files.get("sealed"), request.form.get("envelopes"))
-    if sealed == "bad":
-        return jsonify(error="sealed_bad"), 400
-    status, key, streak = save_log(current_player(), request.form.get("habit", ""), sealed)
+    dropped = sealed == "bad"
+    status, key, streak = save_log(current_player(), request.form.get("habit", ""), None if dropped else sealed)
+    if key == "sealed_bad":
+        dropped = True
+        status, key, streak = save_log(current_player(), request.form.get("habit", ""), None)
     if status != 200:
         return jsonify(error=key or "not_allowed"), status
-    return jsonify(ok=True, streak=streak)
+    return jsonify(ok=True, streak=streak, note_saved=not dropped)
 
 
 @app.route("/api/app/delete/<int:log_id>", methods=["POST"])
@@ -990,11 +994,15 @@ def change_habits(action, name, emoji="", private=False, owner=None):
 def habits_page(action):
     if action not in ("add", "remove"):
         return redirect(url_for("home"))
-    result = change_habits(action, request.form.get("name"), request.form.get("emoji"),
-                           request.form.get("private") == "1")
+    name = " ".join((request.form.get("name") or "").split())[:30]
+    result = change_habits(action, name, request.form.get("emoji"), request.form.get("private") == "1")
     if result != "ok":
         flash(i18n.t(result), "error")
-    return redirect(url_for("home"))
+    else:
+        shown = i18n.habit_label(habit_names.canonical(name) if action == "add" else name)
+        flash(i18n.t("habit_added" if action == "add" else "habit_removed", name=shown), "ok")
+    back = {"with": request.form.get("with")} if request.form.get("with") else {}
+    return redirect(url_for("home", **back))
 
 
 @app.route("/api/app/habits/<action>", methods=["POST"])

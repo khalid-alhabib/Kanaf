@@ -86,6 +86,14 @@ h2, h3 { margin: 0; }
   color: var(--ink);
 }
 .streak-label { font-weight: 700; color: var(--muted); }
+/* The pair's one streak, above the two sides */
+.streak-together {
+  flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 14px;
+  margin: 0 0 16px; padding: 18px 22px; border-radius: 20px; background: var(--inverse); color: #fff;
+}
+.streak-together .streak-num { color: #fff; font-size: clamp(3.5rem, 9vw, 5.5rem); }
+.streak-together .streak-label, .streak-together .facts { color: #fff; opacity: 0.8; }
+.streak-together .facts { flex-basis: 100%; justify-content: center; }
 
 .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 0.95rem; }
 .side-1 .facts { justify-content: flex-end; }
@@ -106,6 +114,16 @@ h2, h3 { margin: 0; }
 .score-1 { color: var(--p1-soft); }
 .score-sep { font: 700 2rem/1 var(--display); opacity: 0.5; }
 .score-caption { grid-column: 1 / -1; font-size: 0.75rem; opacity: 0.75; }
+
+/* ---------- Adding and removing habits ---------- */
+.manage-habits summary { cursor: pointer; font-weight: 700; color: var(--c-deep); }
+.habit-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.habit-add input[type="text"] { flex: 1 1 140px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--rule); background: transparent; color: inherit; font: inherit; }
+.habit-add .habit-emoji { flex: 0 0 3.2em; text-align: center; }
+.habit-private { flex-basis: 100%; font-size: 0.9rem; color: var(--muted); }
+.habit-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+.habit-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.habit-list form { margin: 0; }
 
 /* ---------- The log form ---------- */
 .log-form { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; text-align: start; }
