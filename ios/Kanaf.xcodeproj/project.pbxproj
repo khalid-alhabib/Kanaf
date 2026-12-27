@@ -11,6 +11,7 @@
 		0D93F8348B6B0E1B3BFE3FD9 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A1661FBF32761EEBD2FA83C /* Strings.swift */; };
 		1011F4894B9A49BD201CA445 /* MainTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA66D0004AA17579E778BF6 /* MainTabs.swift */; };
 		13E970EEF03AB4633D6445F1 /* Lisan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25FE65C58D44CDC44A8BFA03 /* Lisan.swift */; };
+		1838AD8EEA08E6EA7C91AE4E /* E2ETests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E79A71090CCEDAD29038370 /* E2ETests.swift */; };
 		218D95D55477CF2B1DD82D77 /* ProofWall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 770CAD8ADA34FE25A2C409A9 /* ProofWall.swift */; };
 		238AD003899F6B37627DCF47 /* IBMPlexSansArabic-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9C52C47ED7F88D3C2E239AFB /* IBMPlexSansArabic-Medium.ttf */; };
 		25422D5460504870FF60FA72 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A942EA8BFA5F4844138E2AB /* Models.swift */; };
@@ -73,6 +74,13 @@
 			remoteGlobalIDString = 3D672B6EDF85CE112E9382B1;
 			remoteInfo = Kanaf;
 		};
+		D236EECE57BB6654A6FDFBAA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 68190927EE57A219882F1179 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3D672B6EDF85CE112E9382B1;
+			remoteInfo = Kanaf;
+		};
 		DF9F1838C5FD2BEED1F81596 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 68190927EE57A219882F1179 /* Project object */;
@@ -98,8 +106,10 @@
 
 /* Begin PBXFileReference section */
 		0A942EA8BFA5F4844138E2AB /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		0E79A71090CCEDAD29038370 /* E2ETests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = E2ETests.swift; sourceTree = "<group>"; };
 		11A5B19C74D2F7B940713FAC /* IBMPlexSansArabic-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSansArabic-SemiBold.ttf"; sourceTree = "<group>"; };
 		1F30C92E8D89AA382ABB627C /* BarlowCondensed-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BarlowCondensed-ExtraBold.ttf"; sourceTree = "<group>"; };
+		21C80C1164576DC58C44D671 /* KanafTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KanafTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		25FE65C58D44CDC44A8BFA03 /* Lisan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lisan.swift; sourceTree = "<group>"; };
 		26D6F9E65684C0AF6902BBAC /* Kanaf.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Kanaf.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2879CB6EA6E0C538DBF243D0 /* EveryButtonTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EveryButtonTests.swift; sourceTree = "<group>"; };
@@ -256,6 +266,7 @@
 			isa = PBXGroup;
 			children = (
 				26D6F9E65684C0AF6902BBAC /* Kanaf.app */,
+				21C80C1164576DC58C44D671 /* KanafTests.xctest */,
 				5ECAB01E183ECB8BBF6BFFAC /* KanafUITests.xctest */,
 				FB62339A1C5569DFD9E43635 /* KanafWidget.appex */,
 			);
@@ -270,10 +281,19 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
+		AAE67EB4016C6BC8E58A5FF3 /* KanafTests */ = {
+			isa = PBXGroup;
+			children = (
+				0E79A71090CCEDAD29038370 /* E2ETests.swift */,
+			);
+			path = KanafTests;
+			sourceTree = "<group>";
+		};
 		EBD64518C12907D79C9DC3BF = {
 			isa = PBXGroup;
 			children = (
 				302A6647D43D9C2AC2888C54 /* Kanaf */,
+				AAE67EB4016C6BC8E58A5FF3 /* KanafTests */,
 				66283CD208AF1FF94AF752DB /* KanafUITests */,
 				F7F95D1DBE2B21489FC2B762 /* KanafWidget */,
 				8EC9AB6C4F251854A6837616 /* Products */,
@@ -349,6 +369,24 @@
 			productReference = 5ECAB01E183ECB8BBF6BFFAC /* KanafUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		C6DAC8F5066CE165DB6817AB /* KanafTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 084430965BB787DB83B138BC /* Build configuration list for PBXNativeTarget "KanafTests" */;
+			buildPhases = (
+				A9882124E3BA906CC9984971 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AC2A96F3806A244DB2FA7B06 /* PBXTargetDependency */,
+			);
+			name = KanafTests;
+			packageProductDependencies = (
+			);
+			productName = KanafTests;
+			productReference = 21C80C1164576DC58C44D671 /* KanafTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -359,14 +397,21 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					3A77386191B6A2C96A4F90CF = {
+						DevelopmentTeam = SN9N53QMXV;
 						ProvisioningStyle = Automatic;
 					};
 					3D672B6EDF85CE112E9382B1 = {
+						DevelopmentTeam = SN9N53QMXV;
 						ProvisioningStyle = Automatic;
 					};
 					7C8CD9CA8DDCA2066BDE48E1 = {
+						DevelopmentTeam = SN9N53QMXV;
 						ProvisioningStyle = Automatic;
 						TestTargetID = 3D672B6EDF85CE112E9382B1;
+					};
+					C6DAC8F5066CE165DB6817AB = {
+						DevelopmentTeam = SN9N53QMXV;
+						ProvisioningStyle = Automatic;
 					};
 				};
 			};
@@ -386,6 +431,7 @@
 			targets = (
 				3D672B6EDF85CE112E9382B1 /* Kanaf */,
 				7C8CD9CA8DDCA2066BDE48E1 /* KanafUITests */,
+				C6DAC8F5066CE165DB6817AB /* KanafTests */,
 				3A77386191B6A2C96A4F90CF /* KanafWidget */,
 			);
 		};
@@ -485,9 +531,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A9882124E3BA906CC9984971 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1838AD8EEA08E6EA7C91AE4E /* E2ETests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		AC2A96F3806A244DB2FA7B06 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 3D672B6EDF85CE112E9382B1 /* Kanaf */;
+			targetProxy = D236EECE57BB6654A6FDFBAA /* PBXContainerItemProxy */;
+		};
 		B38B973086F2AA8D4F12A3B3 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 3D672B6EDF85CE112E9382B1 /* Kanaf */;
@@ -555,6 +614,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = SN9N53QMXV;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -620,6 +680,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = SN9N53QMXV;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -679,6 +740,24 @@
 			};
 			name = Release;
 		};
+		6AE3EA2A393F18EC8AB02F92 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.khalid-alhabib.kanaf.tests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kanaf.app/Kanaf";
+			};
+			name = Debug;
+		};
 		6D3CD2592BD62B2C862839FE /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -718,6 +797,24 @@
 			};
 			name = Debug;
 		};
+		DC39624F6B396144A5E3F940 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "io.github.khalid-alhabib.kanaf.tests";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Kanaf.app/Kanaf";
+			};
+			name = Release;
+		};
 		FCFA219B2AB655DF3F0FFF2D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -741,6 +838,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		084430965BB787DB83B138BC /* Build configuration list for PBXNativeTarget "KanafTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6AE3EA2A393F18EC8AB02F92 /* Debug */,
+				DC39624F6B396144A5E3F940 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		40DB181C184CAD832C76ABE2 /* Build configuration list for PBXNativeTarget "KanafUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

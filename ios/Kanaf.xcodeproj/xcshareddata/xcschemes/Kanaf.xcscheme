@@ -51,6 +51,17 @@
                ReferencedContainer = "container:Kanaf.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "C6DAC8F5066CE165DB6817AB"
+               BuildableName = "KanafTests.xctest"
+               BlueprintName = "KanafTests"
+               ReferencedContainer = "container:Kanaf.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

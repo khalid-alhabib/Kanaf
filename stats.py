@@ -32,10 +32,13 @@ def streak_walk(player, logs, today=None, partner=None):
     have both logged, and it's the same number on both sides. A day either of you missed uses
     a freeze, if the pair has one, and the streak survives (the frozen day doesn't add to it);
     with no freeze left, it's back to zero for you both. Freezes come from the logs alone.
+    Each of you logs on your own date (your own midnight). A day is over for the pair only once it's
+    over for *both* of you, so the streak is the same number on both phones even across timezones.
     Today doesn't count as missed until it's over.
     Returns (streak, best, freezes left, days that were frozen).
     """
-    today = today or clock.today(player)
+    if today is None:
+        today = min(clock.today(player), clock.today(partner)) if partner else clock.today(player)
     days = active_days(player, logs)
     if partner:
         days &= active_days(partner, logs)      # only the days you both logged

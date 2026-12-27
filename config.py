@@ -25,7 +25,8 @@ HABITS = [
 HABIT_NAMES = [h["name"] for h in HABITS]
 PRIVATE_HABITS = {h["name"] for h in HABITS if h.get("private")}
 
-# Kanaf runs on Saudi time, for everyone: every day starts and ends at midnight in Riyadh.
+# The reference clock: every log is saved on Saudi time. Each person's day still ends at their own
+# midnight, wherever their phone is (clock.py); this is only the fallback until a phone reports its zone.
 # (Until December 2026 this was America/New_York; database.py moved the saved times over once.)
 TIMEZONE = "Asia/Riyadh"
 

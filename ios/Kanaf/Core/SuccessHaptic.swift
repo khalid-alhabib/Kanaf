@@ -3,11 +3,14 @@ import CoreHaptics
 /// Kanaf's success: felt, not heard. Three taps rising in strength and sharpness, then a short soft swell,
 /// like a little rising tune played on the Taptic Engine. Written with Apple's Core Haptics.
 /// Falls back to the standard success haptic on a phone without Core Haptics.
-@MainActor
 enum SuccessHaptic {
-    private static var engine: CHHapticEngine?
+    /// Everything that touches the engine runs here, never on the main thread: starting the engine
+    /// waits on the haptic server, and two buzzes in a row (adding a habit to quit: the explosion, then
+    /// the leaving moment) used to freeze the screen while it did.
+    private static let queue = DispatchQueue(label: "kanaf.haptics", qos: .userInitiated)
+    nonisolated(unsafe) private static var engine: CHHapticEngine?
 
-    static var supported: Bool { CHHapticEngine.capabilitiesForHardware().supportsHaptics }
+    static let supported: Bool = CHHapticEngine.capabilitiesForHardware().supportsHaptics
 
     static func play() { run(pattern) }
 
@@ -17,17 +20,20 @@ enum SuccessHaptic {
 
     private static func run(_ pattern: CHHapticPattern) {
         guard supported else { return }
-        do {
-            if engine == nil {
-                let made = try CHHapticEngine()
-                made.isAutoShutdownEnabled = true                 // sleeps between buzzes, saves battery
-                made.resetHandler = { try? made.start() }
-                engine = made
-            }
-            try engine?.start()
-            let player = try engine?.makePlayer(with: pattern)
-            try player?.start(atTime: CHHapticTimeImmediate)
-        } catch {}
+        queue.async {
+            do {
+                if engine == nil {
+                    let made = try CHHapticEngine()
+                    made.isAutoShutdownEnabled = true                 // sleeps between buzzes, saves battery
+                    made.resetHandler = { queue.async { try? made.start() } }
+                    made.stoppedHandler = { _ in }                    // auto-shutdown: started again on the next buzz
+                    engine = made
+                }
+                try engine?.start()
+                let player = try engine?.makePlayer(with: pattern)
+                try player?.start(atTime: CHHapticTimeImmediate)
+            } catch {}
+        }
     }
 
     private static let explosion: CHHapticPattern = {

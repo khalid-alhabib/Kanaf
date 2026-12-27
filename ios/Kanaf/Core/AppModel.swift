@@ -293,7 +293,8 @@ final class AppModel {
         do {
             try await api.changeHabit(action, name: name, emoji: emoji, isPrivate: isPrivate)
             await refreshAll()          // every page: Today, Proof, Numbers, and your other groups
-            if action == "add" { celebrate() } else { buzz(.impact(weight: .light)) }
+            // A habit to quit gets its own moment (and its own buzz) below: no explosion first.
+            if action == "add" && !isPrivate { celebrate() } else if action != "add" { buzz(.impact(weight: .light)) }
             if action == "add" && isPrivate { leavingHabit = name }
             if action == "add" && !isPrivate, let words = Sayings.memorisation(name) { celebration = words }
         } catch APIError.server(let key) {

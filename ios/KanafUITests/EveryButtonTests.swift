@@ -171,6 +171,63 @@ final class EveryButtonTests: XCTestCase {
         }
     }
 
+    /// Adding a habit to quit shows the "leaving" moment; after closing it, the app must still answer taps.
+    func test4b_AddQuitHabitDoesNotFreeze() { addHabitThenReopen(quit: true) }
+    func test4c_AddBuildHabitThenReopen() { addHabitThenReopen(quit: false) }
+
+    /// Only the leaving moment (shown at launch, no habit added), then open the add sheet.
+    func test4d_LeavingMomentAloneThenAdd() {
+        let app = launch("en", extra: ["KANAF_LEAVING": "Smoking"])
+        let leaving = app.buttons["In sha Allah"]
+        XCTAssertTrue(leaving.waitForExistence(timeout: 20)); leaving.tap(); sleep(2)
+        app.buttons["Settings"].tap(); sleep(2)
+        let add = "Add a category"
+        for _ in 0..<6 where !(app.buttons[add].exists && app.buttons[add].isHittable) { app.swipeUp(); sleep(1) }
+        app.buttons[add].tap()
+        let opened = app.buttons["Cancel"].waitForExistence(timeout: 5)
+        print("CHECK|leavingAlone sheetOpened=\(opened)")
+        XCTAssertTrue(opened)
+    }
+
+    func addHabitThenReopen(quit: Bool) {
+        let app = launch("en")
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 20)); app.buttons["Settings"].tap(); sleep(2)
+        let add = "Add a category"
+        for _ in 0..<6 where !(app.buttons[add].exists && app.buttons[add].isHittable) { app.swipeUp(); sleep(1) }
+        app.buttons[add].tap()
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        if quit { app.buttons["Quit"].tap() }
+        field.tap()
+        let name = (quit ? "Smoking" : "Walk") + "\(Int.random(in: 100...999))"
+        field.typeText(name)
+        let started = Date()
+        app.buttons["Add"].tap()
+        let leaving = app.buttons["In sha Allah"]
+        if quit {
+            record("en", "Settings", "Add a quit habit: leaving moment shows", leaving.waitForExistence(timeout: 10) ? "ok" : "FAILED")
+            if leaving.exists { leaving.tap() }
+        }
+        sleep(2)
+        // The app must answer: the new habit is listed, and the add sheet opens and closes again.
+        // (Tabs aren't used here: the tab bar shrinks to one button once the page has scrolled.)
+        let row = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        let listed = row.waitForExistence(timeout: 10), addShown = app.buttons[add].waitForExistence(timeout: 5)
+        var answered = listed && addShown
+        if answered {
+            app.buttons[add].tap()
+            answered = app.buttons["Cancel"].waitForExistence(timeout: 5)
+            if let dir = ProcessInfo.processInfo.environment["KANAF_SHOTS"] {
+                try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir + "/after-add-again-\(quit ? "quit" : "build").png"))
+            }
+            if answered { app.buttons["Cancel"].tap() }
+        }
+        print("CHECK|leavingStillThere=\(leaving.exists) quit=\(quit) listed=\(listed) addShown=\(addShown) sheetOpened=\(answered)")
+        record("en", "Settings", "App answers after adding a quit habit (\(Int(Date().timeIntervalSince(started)))s)",
+               app.state != .runningForeground ? "CRASHED" : (answered ? "ok" : "FAILED (frozen or not in list)"))
+        XCTAssertTrue(answered)
+    }
+
     func test5_LogAndNudge() {
         for lang in ["ar", "en"] {
             let app = launch(lang)

@@ -7,11 +7,12 @@ struct LeavingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fallen = false
     @State private var grown = false
+    @State private var shown = false     // fades in and out by itself (see close())
 
     var body: some View {
         ZStack {
             Color.black.opacity(0.35).ignoresSafeArea()
-                .onTapGesture { model.leavingHabit = nil }
+                .onTapGesture { close() }
 
             VStack(spacing: 18) {
                 ZStack(alignment: .bottom) {
@@ -46,7 +47,7 @@ struct LeavingView: View {
 
                 TipView()
 
-                Button(model.lang.isArabic ? "بإذن الله" : "In sha Allah") { model.leavingHabit = nil }
+                Button(model.lang.isArabic ? "بإذن الله" : "In sha Allah") { close() }
                     .buttonStyle(.borderedProminent)
                     .tint(AyahGreen.green)
             }
@@ -55,13 +56,24 @@ struct LeavingView: View {
             .kanafGlass(in: RoundedRectangle(cornerRadius: 28))
             .padding(24)
         }
+        .opacity(shown ? 1 : 0)
+        .allowsHitTesting(shown)
         .onAppear {
+            withAnimation(.easeInOut(duration: 0.3)) { shown = true }
             if reduceMotion { fallen = true; grown = true; return }
             withAnimation(.easeIn(duration: 1.4).delay(0.3)) { fallen = true }
             withAnimation(.spring(response: 0.7, dampingFraction: 0.55).delay(1.3)) { grown = true }
             model.buzz(.success)
         }
-        .transition(.opacity)
+        // No removal transition: an animated removal of this overlay never finished, and its invisible
+        // copy stayed on top of the app and took every tap (the freeze after adding a habit to quit).
+        .transition(.identity)
+    }
+
+    /// Fade out first, then leave: the view is gone only once it's fully invisible.
+    private func close() {
+        guard shown else { return }
+        withAnimation(.easeInOut(duration: 0.3)) { shown = false } completion: { model.leavingHabit = nil }
     }
 }
 

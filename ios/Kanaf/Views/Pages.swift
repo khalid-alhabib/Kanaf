@@ -239,6 +239,7 @@ struct SettingsPage: View {
     @State private var confirmSignOut = false
 
     @State private var addingHabit = false
+    @State private var newHabit: NewHabit?      // filled by the sheet, saved once it has closed
     @State private var linkCode: String?
 
 
@@ -335,7 +336,14 @@ struct SettingsPage: View {
             }
             .refreshable { await model.refreshAll() }
             .navigationTitle(model.lang.isArabic ? "الإعدادات" : "Settings")
-            .sheet(isPresented: $addingHabit) { AddHabitSheet().kanafDirection() }
+            // The habit is saved only once the sheet has fully closed. Adding one to quit opens the
+            // "leaving" moment over the whole app; opening it while this sheet was still sliding away
+            // left the app sure a sheet was open, so nothing else would open (the "freeze").
+            .sheet(isPresented: $addingHabit, onDismiss: {
+                guard let new = newHabit else { return }
+                newHabit = nil
+                Task { await model.changeHabit("add", name: new.name, emoji: new.emoji, isPrivate: new.isPrivate) }
+            }) { AddHabitSheet(added: $newHabit).kanafDirection() }
             .sheet(item: Binding(get: { model.checkingSafety }, set: { model.checkingSafety = $0 })) { friend in
                 SafetyNumberView(partner: friend).kanafDirection()
             }
@@ -361,9 +369,13 @@ struct SettingsPage: View {
     }
 }
 
+/// A habit typed in the add sheet, waiting for the sheet to close before it's saved.
+struct NewHabit { let name: String; let emoji: String; let isPrivate: Bool }
+
 struct AddHabitSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Binding var added: NewHabit?
     #if DEBUG
     @State private var name = ProcessInfo.processInfo.environment["KANAF_ADD"] ?? ""
     #else
@@ -429,10 +441,9 @@ struct AddHabitSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button(model.t("cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(model.lang.isArabic ? "إضافة" : "Add") {
-                        // Close straight away; the habit saves in the background (no waiting on the network).
-                        let (n, e, p) = (name, emoji, isPrivate)
+                        // Close straight away; the habit saves once the sheet has closed (see SettingsPage).
+                        added = NewHabit(name: name, emoji: emoji, isPrivate: isPrivate)
                         dismiss()
-                        Task { await model.changeHabit("add", name: n, emoji: e, isPrivate: p) }
                     }
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || sacredQuit)
                 }
