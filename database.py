@@ -517,11 +517,12 @@ def add_nudge(from_player, to_player, verse, message=None):
             (from_player, to_player, verse, created_at, message))
 
 
-def last_nudge_time(from_player):
+def nudge_times(from_player, to_player, since):
+    """When from_player nudged to_player, from `since` (a saved time) on."""
     with connect() as conn:
-        row = run(conn, "SELECT created_at FROM nudges WHERE from_player = ? ORDER BY created_at DESC LIMIT 1",
-                  (from_player,)).fetchone()
-    return row["created_at"] if row else None
+        rows = run(conn, "SELECT created_at FROM nudges WHERE from_player = ? AND to_player = ? AND created_at >= ?",
+                   (from_player, to_player, since)).fetchall()
+    return [row["created_at"] for row in rows]
 
 
 def unseen_nudges(to_player):

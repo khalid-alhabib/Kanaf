@@ -657,7 +657,7 @@ def app_delete(log_id):
 
 # ---------- Nudges: poke your friend, with a verse ----------
 
-NUDGE_GAP = timedelta(minutes=30)
+NUDGES_PER_DAY = 5      # to each جار, per day on your own clock; no wait between them
 
 
 def other_player(player=None):
@@ -667,14 +667,14 @@ def other_player(player=None):
 
 
 def send_nudge(sender, message=None, kind="poetry"):
-    """Returns "sent", "wait" (nudged less than 30 minutes ago) or "no".
+    """Returns "sent", "wait" (already 5 nudges to this جار today, on your own clock) or "no".
     message: your own words; without them, a random line of poetry goes, or a hadith if kind is "hadith"."""
     message = " ".join((message or "").split())[:200] or None
     target = other_player()
     if not sender or not target:
         return "no"
-    last = database.last_nudge_time(sender)
-    if last and datetime.fromisoformat(last) > clock.now() - NUDGE_GAP:
+    recent = database.nudge_times(sender, target, (clock.now() - timedelta(days=2)).isoformat(timespec="seconds"))
+    if sum(clock.local(t, sender).date() == clock.today(sender) for t in recent) >= NUDGES_PER_DAY:
         return "wait"
     index = poetry.VERSES.index(poetry.pick("effort", "hadith" if kind == "hadith" else "poetry"))
     database.add_nudge(sender, target, index, message)
