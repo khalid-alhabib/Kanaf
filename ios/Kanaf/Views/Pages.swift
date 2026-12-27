@@ -351,7 +351,7 @@ struct SettingsPage: View {
             .sheet(isPresented: $addingHabit, onDismiss: {
                 guard let new = newHabit else { return }
                 newHabit = nil
-                Task { await model.changeHabit("add", name: new.name, emoji: new.emoji, isPrivate: new.isPrivate) }
+                model.finishAddingHabit(new)        // shows at once; it has been saving since Add was tapped
             }) { AddHabitSheet(added: $newHabit).kanafDirection() }
             .sheet(item: Binding(get: { model.checkingSafety }, set: { model.checkingSafety = $0 })) { friend in
                 SafetyNumberView(partner: friend).kanafDirection()
@@ -454,7 +454,9 @@ struct AddHabitSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(model.lang.isArabic ? "إضافة" : "Add") {
                         // Close straight away; the habit saves once the sheet has closed (see SettingsPage).
-                        added = NewHabit(name: name, emoji: emoji, isPrivate: isPrivate)
+                        let new = NewHabit(name: name.trimmingCharacters(in: .whitespaces), emoji: emoji, isPrivate: isPrivate)
+                        model.startAddingHabit(new)        // the save starts now, while the sheet closes
+                        added = new
                         dismiss()
                     }
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || sacredQuit)

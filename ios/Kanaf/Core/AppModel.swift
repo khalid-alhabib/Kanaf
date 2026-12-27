@@ -289,6 +289,37 @@ final class AppModel {
     }
 
     /// Add or remove a habit category. Both of you share the list; removing keeps old logs.
+    /// Adding a habit, fast: the save starts the moment you tap Add (while the sheet is still closing)…
+    private var savingHabit: Task<Bool, Never>?
+
+    func startAddingHabit(_ new: NewHabit) {
+        let api = api
+        savingHabit = Task {
+            do { try await api.changeHabit("add", name: new.name, emoji: new.emoji, isPrivate: new.isPrivate); return true }
+            catch APIError.server(let key) { message = t(key); buzz(.warning); return false }
+            catch { handle(error); return false }
+        }
+    }
+
+    /// …and once it has closed, the habit shows and the celebration plays straight away. The pages catch up
+    /// from the server behind it; if the save failed, the habit is taken back out (and the error shown).
+    func finishAddingHabit(_ new: NewHabit) {
+        let habit = Habit(name: new.name, emoji: new.emoji, isPrivate: new.isPrivate)
+        if home?.habits.contains(where: { $0.name == habit.name }) == false { home?.habits.append(habit) }
+        if new.isPrivate { leavingHabit = new.name } else {
+            celebrate()
+            if let words = Sayings.memorisation(new.name) { celebration = words }
+        }
+        let saving = savingHabit
+        Task {
+            if await saving?.value == true {
+                await refreshAll()          // every page: Today, Proof, Numbers, and your other groups
+            } else {
+                home?.habits.removeAll { $0.name == habit.name }
+            }
+        }
+    }
+
     func changeHabit(_ action: String, name: String, emoji: String = "", isPrivate: Bool = false) async {
         do {
             try await api.changeHabit(action, name: name, emoji: emoji, isPrivate: isPrivate)

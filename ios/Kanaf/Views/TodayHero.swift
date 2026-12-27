@@ -41,28 +41,25 @@ struct RaceHero: View {
         let colorway = Colorway.of(index: index)
         let first = home.firstToday == p.name
         return VStack(spacing: 6) {
-            ZStack(alignment: .top) {
-                Text(String(Strings.player(p.name, model.lang).prefix(1)))
-                    .font(KFont.text(22, model.lang, bold: true)).foregroundStyle(.white)
-                    .frame(width: 52, height: 52)
-                    .background(colorway.base, in: Circle())
-                    .overlay(Circle().stroke(p.doneToday ? Palette.good : .white.opacity(0.25), lineWidth: 3))
-                if leads {
-                    Text("👑").font(.system(size: 22)).offset(y: -20)
-                        .accessibilityLabel(ar ? "متقدم" : "leading")
-                }
-            }
-            .padding(.top, 10)
+            // Whoever leads glows, gently breathing.
+            Text(String(Strings.player(p.name, model.lang).prefix(1)))
+                .font(KFont.text(22, model.lang, bold: true)).foregroundStyle(.white)
+                .frame(width: 52, height: 52)
+                .background(colorway.base, in: Circle())
+                .overlay(Circle().stroke(p.doneToday ? Palette.good : .white.opacity(0.25), lineWidth: 3))
+                .shadow(color: leads ? colorway.soft.opacity(glow ? 1 : 0.6) : .clear, radius: leads ? (glow ? 20 : 10) : 0)
+                .shadow(color: leads ? colorway.base.opacity(glow ? 0.8 : 0.4) : .clear, radius: leads ? 6 : 0)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: glow)
+                .accessibilityLabel(leads ? (ar ? "متقدّم" : "leading") : "")
+                .padding(.top, 10)
             Text(Strings.player(p.name, model.lang))
                 .font(KFont.text(16, model.lang, bold: true)).foregroundStyle(.white).lineLimit(1)
             Text("\(score)")
                 .font(KFont.number(60)).monospacedDigit()
                 .foregroundStyle(colorway.soft)
-                .shadow(color: leads ? colorway.soft.opacity(glow ? 0.9 : 0.4) : .clear, radius: leads ? (glow ? 14 : 6) : 0)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: glow)
                 .contentTransition(.numericText(value: Double(score)))
                 .alignmentGuide(.scoreLine) { $0[VerticalAlignment.center] }
-            Text(first ? (ar ? "🥇 الأول اليوم" : "🥇 First today")
+            Text(first ? (ar ? "الأول اليوم" : "First today")
                        : p.doneToday ? (ar ? "✓ سجّل اليوم" : "✓ Logged today") : (ar ? "للساعة" : "Not yet"))
                 .font(KFont.small(13, bold: true))
                 .foregroundStyle(p.doneToday ? Palette.inverse : .white.opacity(0.8))

@@ -84,6 +84,9 @@ struct Habit: Decodable, Hashable, Identifiable {
 
     enum CodingKeys: String, CodingKey { case name, emoji, isPrivate = "private" }
 
+    /// A habit just added on this phone, shown at once while the server saves it.
+    init(name: String, emoji: String, isPrivate: Bool) { self.name = name; self.emoji = emoji; self.isPrivate = isPrivate }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         name = try c.decode(String.self, forKey: .name)

@@ -105,7 +105,7 @@ struct RootView: View {
         window = w; host = h
         #if DEBUG
         if ProcessInfo.processInfo.environment["KANAF_ISLAND_DEMO"] != nil {   // tests: a message over the log screen
-            Task { try? await Task.sleep(for: .seconds(4)); model.messageKind = .success; model.message = model.lang.isArabic ? "سجّلت أولًا 🥇" : "You logged first 🥇" }
+            Task { try? await Task.sleep(for: .seconds(4)); model.messageKind = .success; model.message = model.lang.isArabic ? "سجّلت أولًا" : "You logged first" }
         }
         #endif
     }
