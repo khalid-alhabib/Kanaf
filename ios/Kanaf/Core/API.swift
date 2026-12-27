@@ -59,7 +59,10 @@ struct API {
         request.setValue(TimeZone.current.identifier, forHTTPHeaderField: "X-Kanaf-TZ")
 
         let data: Data, response: URLResponse
-        do { (data, response) = try await session.data(for: request) } catch { throw APIError.network }
+        do { (data, response) = try await session.data(for: request) }
+        catch let e as URLError where e.code == .cancelled { throw CancellationError() }   // we stopped it: not an error
+        catch is CancellationError { throw CancellationError() }
+        catch { throw APIError.network }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 401 { throw APIError.signedOut }
         guard (200..<300).contains(status) else {

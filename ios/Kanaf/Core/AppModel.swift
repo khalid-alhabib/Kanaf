@@ -550,6 +550,7 @@ final class AppModel {
     }
 
     private func handle(_ error: Error) {
+        if error is CancellationError { return }      // a request the app itself stopped (e.g. a refresh redrawn): say nothing
         if case APIError.signedOut = error {} else { buzz(.error) }
         switch error {
         case APIError.signedOut:

@@ -353,7 +353,7 @@ def _move_first_pair(conn):
 
 # ---------- People ----------
 
-MAX_PAIRS = 3       # each person is in at most 3 groups of two, for now
+MAX_PAIRS = 5       # each person is in at most 5 groups of two, for now
 
 
 def new_user(name):

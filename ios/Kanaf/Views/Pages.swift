@@ -42,7 +42,7 @@ struct TodayView: View {
             .frame(maxWidth: 900)
             .frame(maxWidth: .infinity)
         }
-        .refreshable { await model.refreshAll() }
+        .refreshable { await Task { await model.refreshAll() }.value }   // its own task: a redraw can't cancel it
         .sheet(isPresented: Binding(get: { model.showLog }, set: { model.showLog = $0 })) {
             if let home = model.home { LogSheet(home: home).kanafDirection() }
         }
@@ -68,7 +68,7 @@ struct ProofPage: View {
             .frame(maxWidth: 700)
             .frame(maxWidth: .infinity)
         }
-        .refreshable { await model.refreshAll() }
+        .refreshable { await Task { await model.refreshAll() }.value }   // its own task: a redraw can't cancel it
     }
 }
 
@@ -343,7 +343,7 @@ struct SettingsPage: View {
                     DeleteAccountButton().font(KFont.text(17, model.lang))
                 }
             }
-            .refreshable { await model.refreshAll() }
+            .refreshable { await Task { await model.refreshAll() }.value }   // its own task: a redraw can't cancel it
             .navigationTitle(model.lang.isArabic ? "الإعدادات" : "Settings")
             // The habit is saved only once the sheet has fully closed. Adding one to quit opens the
             // "leaving" moment over the whole app; opening it while this sheet was still sliding away

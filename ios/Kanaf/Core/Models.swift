@@ -31,7 +31,7 @@ struct HomeState: Decodable {
         names = try c.decodeIfPresent([String: String].self, forKey: .names) ?? [:]
         groups = try c.decodeIfPresent([Group].self, forKey: .groups) ?? []
         group = try c.decodeIfPresent(String.self, forKey: .group)
-        maxGroups = try c.decodeIfPresent(Int.self, forKey: .maxGroups) ?? 3
+        maxGroups = try c.decodeIfPresent(Int.self, forKey: .maxGroups) ?? 5
         firstToday = try c.decodeIfPresent(String.self, forKey: .firstToday)
     }
 }

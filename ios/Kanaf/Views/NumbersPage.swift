@@ -30,7 +30,7 @@ struct NumbersPage: View {
                 .frame(maxWidth: .infinity)
             }
             .navigationTitle(model.lang.isArabic ? "الأرقام" : "Numbers")
-            .refreshable { await model.refreshAll() }
+            .refreshable { await Task { await model.refreshAll() }.value }   // its own task: a redraw can't cancel it
         }
         .task { await model.loadStats() }
     }

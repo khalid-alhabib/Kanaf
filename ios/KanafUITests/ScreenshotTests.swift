@@ -87,4 +87,22 @@ final class ScreenshotTests: XCTestCase {
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.0)))
         usleep(900_000); save(app, "swipe-after")
     }
+
+    /// Pull to refresh, again and again: never «تعذّر الوصول إلى كنف» when the server is fine.
+    func testPullToRefreshNoError() {
+        let app = launch("ar")
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        sleep(2); save(app, "ar-today-five")
+        let error = NSPredicate(format: "label CONTAINS %@", "تعذّر")
+        for page in ["اليوم", "الأرقام", "اليوم"] {
+            tab(app, [page]); sleep(1)
+            for _ in 0..<3 {
+                app.swipeDown(velocity: .fast)
+                usleep(300_000)
+                XCTAssertEqual(app.descendants(matching: .any).matching(error).count, 0, "error shown on \(page)")
+                sleep(1)
+                XCTAssertEqual(app.descendants(matching: .any).matching(error).count, 0, "error shown on \(page)")
+            }
+        }
+    }
 }
