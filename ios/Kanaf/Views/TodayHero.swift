@@ -16,25 +16,19 @@ struct RaceHero: View {
         let wins = Scoreboard.wins(home)
         let top = wins.max() ?? 0
         let tie = Set(wins).count <= 1
-        VStack(spacing: 14) {
-            HStack(alignment: .top, spacing: 0) {
-                ForEach(Array(home.players.prefix(2).enumerated()), id: \.element.id) { i, player in
-                    side(player, index: i, score: wins[safe: i] ?? 0, leads: !tie && (wins[safe: i] ?? 0) == top)
-                        .frame(maxWidth: .infinity)
-                    if i == 0 {
-                        Text(ar ? "ضد" : "VS")
-                            .font(ar ? .custom("ArefRuqaa-Bold", size: 26) : KFont.number(24))
-                            .offset(y: ar ? -3 : 0)
-                            .foregroundStyle(.white.opacity(0.85))
-                            .frame(width: 50, height: 50)
-                            .background(.white.opacity(0.12), in: Circle())
-                            .padding(.top, 46)
-                    }
+        // Two equal halves with «ضد» exactly between them, level with the scores.
+        HStack(alignment: .scoreLine, spacing: 0) {
+            ForEach(Array(home.players.prefix(2).enumerated()), id: \.element.id) { i, player in
+                side(player, index: i, score: wins[safe: i] ?? 0, leads: !tie && (wins[safe: i] ?? 0) == top)
+                    .frame(maxWidth: .infinity)
+                if i == 0 {
+                    Text(ar ? "ضد" : "VS")
+                        .font(ar ? .custom("ArefRuqaa-Bold", size: 26) : KFont.number(24))
+                        .foregroundStyle(.white.opacity(0.6))
+                        .frame(width: 48)
+                        .alignmentGuide(.scoreLine) { $0[VerticalAlignment.center] }
                 }
             }
-            Text(tie ? (ar ? "تعادل: من يسجّل أولًا اليوم يتقدّم" : "Tied: whoever logs first today leads")
-                     : (ar ? "نقطة لمن يسجّل أولًا في يومه" : "A point to whoever logs first in their day"))
-                .font(KFont.small(13)).foregroundStyle(.white.opacity(0.7))
         }
         .padding(.vertical, 20).padding(.horizontal, 12)
         .frame(maxWidth: .infinity)
@@ -67,8 +61,9 @@ struct RaceHero: View {
                 .shadow(color: leads ? colorway.soft.opacity(glow ? 0.9 : 0.4) : .clear, radius: leads ? (glow ? 14 : 6) : 0)
                 .animation(reduceMotion ? nil : .easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: glow)
                 .contentTransition(.numericText(value: Double(score)))
+                .alignmentGuide(.scoreLine) { $0[VerticalAlignment.center] }
             Text(first ? (ar ? "🥇 الأول اليوم" : "🥇 First today")
-                       : p.doneToday ? (ar ? "✓ سجّل اليوم" : "✓ Logged today") : (ar ? "لسّه" : "Not yet"))
+                       : p.doneToday ? (ar ? "✓ سجّل اليوم" : "✓ Logged today") : (ar ? "للساعة" : "Not yet"))
                 .font(KFont.small(13, bold: true))
                 .foregroundStyle(p.doneToday ? Palette.inverse : .white.opacity(0.8))
                 .padding(.horizontal, 10).padding(.vertical, 4)
@@ -79,23 +74,25 @@ struct RaceHero: View {
 }
 
 /// The streak you share: one number for the two of you, and what today needs.
+/// The streak you share, with your palm as it has grown so far. Tap it to open the palm's page.
 struct StreakHero: View {
     @Environment(AppModel.self) private var model
     let home: HomeState
+    #if DEBUG
+    @State private var palmOpen = ProcessInfo.processInfo.environment["KANAF_PALMPAGE"] != nil
+    #else
+    @State private var palmOpen = false
+    #endif
 
     private var ar: Bool { model.lang.isArabic }
 
     var body: some View {
         let me = home.players.first { $0.name == home.me } ?? home.players.first
-        let other = home.players.first { $0.name != me?.name }
         let streak = me?.streak ?? 0
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 14) {
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 44))
-                    .foregroundStyle(LinearGradient(colors: [.yellow, .orange, .red], startPoint: .top, endPoint: .bottom))
-                    .symbolEffect(.bounce, value: streak)
-                    .opacity(streak > 0 ? 1 : 0.35)
+        Button { palmOpen = true } label: {
+            HStack(alignment: .center, spacing: 16) {
+                PalmTree(streak: Palm.streak(model), best: Palm.best(model))     // the palm, grown as far as you have
+                    .frame(width: 64, height: 76)
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .lastTextBaseline, spacing: 6) {
                         Text("\(streak)").font(KFont.number(52)).foregroundStyle(Palette.ink)
@@ -104,39 +101,24 @@ struct StreakHero: View {
                             Text("+1").font(KFont.number(26)).foregroundStyle(Palette.muted)
                         }
                     }
-                    Text(ar ? "يوم معًا" : (streak == 1 ? "day together" : "days together"))
-                        .font(KFont.text(15, model.lang, bold: true)).foregroundStyle(Palette.muted)
                 }
                 Spacer()
                 if let n = me?.freezes, n > 0 {
                     Label("\(n)", systemImage: "snowflake").font(KFont.text(15, model.lang, bold: true)).foregroundStyle(.cyan)
                         .accessibilityLabel(ar ? "تجميد السلسلة: \(n)" : "Streak freezes: \(n)")
                 }
+                Image(systemName: "chevron.forward").font(KFont.small(13, bold: true)).foregroundStyle(.tertiary)
             }
-            Text(status(me, other))
-                .font(KFont.text(15, model.lang)).foregroundStyle(Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            if me?.missedOne == true {
-                Text(ar ? "فاتك يوم؟ لا بأس، المهم ألّا يصير يومين. (فكرة من «العادات الذرية» لجيمس كلير)"
-                        : "Missed a day? Fine. Just don't let it become two. (An idea from Atomic Habits by James Clear)")
-                    .font(KFont.small(13)).foregroundStyle(Palette.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .kanafGlass(in: RoundedRectangle(cornerRadius: 24))
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .kanafGlass(in: RoundedRectangle(cornerRadius: 24))
-    }
-
-    /// What today needs, in one line: the streak grows only on days you both log.
-    private func status(_ me: PlayerSummary?, _ other: PlayerSummary?) -> String {
-        let them = other.map { Strings.player($0.name, model.lang) } ?? ""
-        switch (me?.doneToday ?? false, other?.doneToday ?? false) {
-        case (true, true): return ar ? "سجّلتوا الاثنين اليوم ✓ السلسلة تكبر." : "You both logged today ✓ The streak grows."
-        case (true, false): return ar ? "اليوم يُحسب لما يسجّل \(them)." : "Today counts once \(them) logs."
-        case (false, true): return ar ? "\(them) سجّل. دورك عشان يُحسب اليوم." : "\(them) logged. Your turn, so today counts."
-        default: return ar ? "سجّلوا الاثنين اليوم عشان تكبر السلسلة." : "Both of you log today to grow the streak."
-        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("palm")
+        .accessibilityLabel(ar ? "السلسلة: \(streak) يوم معًا" : "Streak: \(streak) days together")
+        .accessibilityHint(ar ? "يفتح النخلة" : "Opens the palm")
+        .fullScreenCover(isPresented: $palmOpen) { PalmPage().kanafDirection() }
     }
 }
 
@@ -180,4 +162,12 @@ struct NudgeButton: View {
 
 extension Array {
     subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
+}
+
+extension VerticalAlignment {
+    /// The race card's score line: «ضد» sits level with both scores.
+    private enum ScoreLine: AlignmentID {
+        static func defaultValue(in d: ViewDimensions) -> CGFloat { d[VerticalAlignment.center] }
+    }
+    static let scoreLine = VerticalAlignment(ScoreLine.self)
 }

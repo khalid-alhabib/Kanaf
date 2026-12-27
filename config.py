@@ -45,13 +45,6 @@ SETUP_CODE = os.environ.get("SETUP_CODE") or os.environ.get("APP_PASSCODE", "")
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "")
 NTFY_SERVER = "https://ntfy.sh"
 
-# Apple push notifications, for the «ضد» race in the Dynamic Island (apns.py). The key is the .p8 file's text
-# from developer.apple.com → Keys: a secret, set only in Vercel's environment variables. Empty = ntfy instead.
-APNS_KEY = os.environ.get("APNS_KEY", "")
-APNS_KEY_ID = os.environ.get("APNS_KEY_ID", "")
-APNS_TEAM_ID = os.environ.get("APNS_TEAM_ID", "SN9N53QMXV")      # the Apple developer team (not a secret)
-BUNDLE_ID = "io.github.khalid-alhabib.kanaf"
-
 # Vercel sends this with its scheduled call, so strangers can't trigger reminders.
 CRON_SECRET = os.environ.get("CRON_SECRET", "")
 

@@ -68,8 +68,7 @@ struct RootView: View {
         }
         .id(textSize)          // both languages resize together
         .background(Palette.paper.ignoresSafeArea())
-        .overlay(alignment: .top) { IslandToast() }      // messages come from the Dynamic Island
-        .statusBarHidden(model.islandOpen)
+        .onAppear { IslandWindow.install(model) }      // messages come from the Dynamic Island, above everything
         .overlay(alignment: .bottom) { Confetti(trigger: model.confetti).padding(.bottom, 120) }
         .overlay {
             if let words = model.celebration { CelebrationView(words: words) }
@@ -87,86 +86,195 @@ struct RootView: View {
     }
 }
 
-/// A message from the Dynamic Island: a black pill grows out of the island, says it, and shrinks back in.
+/// Messages live in a window of their own above every other, so they show in front of sheets (the log
+/// screen, questions) too. Only the open pill takes taps; everything around it reaches the app below.
+@MainActor enum IslandWindow {
+    private static var window: PassthroughWindow?
+    private static var host: IslandHost?
+    static var pillFrame: CGRect = .zero
+
+    static func install(_ model: AppModel) {
+        guard window == nil,
+              let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        let w = PassthroughWindow(windowScene: scene)
+        w.windowLevel = .alert + 1
+        let h = IslandHost(rootView: AnyView(IslandLayer().environment(model)))
+        h.view.backgroundColor = .clear
+        w.rootViewController = h
+        w.isHidden = false
+        window = w; host = h
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["KANAF_ISLAND_DEMO"] != nil {   // tests: a message over the log screen
+            Task { try? await Task.sleep(for: .seconds(4)); model.messageKind = .success; model.message = model.lang.isArabic ? "سجّلت أولًا 🥇" : "You logged first 🥇" }
+        }
+        #endif
+    }
+
+    /// The status bar steps aside while the pill is open, like the real island expanding.
+    static func hideStatusBar(_ hide: Bool) { host?.hideStatusBar = hide }
+}
+
+final class PassthroughWindow: UIWindow {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        IslandWindow.pillFrame.contains(point) ? super.hitTest(point, with: event) : nil
+    }
+}
+
+final class IslandHost: UIHostingController<AnyView> {
+    var hideStatusBar = false { didSet { setNeedsStatusBarAppearanceUpdate() } }
+    override var prefersStatusBarHidden: Bool { hideStatusBar }
+    override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation { .fade }
+}
+
+/// The island window's content: the same language, direction and look as the app.
+private struct IslandLayer: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        IslandToast()
+            .environment(\.layoutDirection, model.lang.isArabic ? .rightToLeft : .leftToRight)
+            .environment(\.locale, model.lang.locale)
+            .preferredColorScheme(model.theme.scheme)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// A message from the Dynamic Island: the island swells into a big black bubble, says it, and shrinks back.
 /// On an iPhone without the island it drops from the top the same way. Tap to close sooner.
-/// Scoring shines: a bright glow and gold sparkles. It is never removed by a transition (an overlay whose
-/// removal animation never finished once froze the app); it stays and animates its own shape instead.
+///
+/// Lined up exactly: closed, the black shape sits right on the island (measured from this iPhone's safe area).
+/// It grows from the island's centre, and the words are laid out once at their final size, so nothing
+/// re-wraps or jumps while the shape moves. Nothing is removed by a transition (an overlay whose removal
+/// never finished once froze the app): the bubble stays and animates its own size.
 struct IslandToast: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var text: String?
     @State private var kind: SensoryFeedback?
-    @State private var open = false
+    @State private var open = false         // the shape
+    @State private var showing = false      // the words, once the shape is open
+    @State private var contentHeight: CGFloat = 110
+    @State private var drag: CGFloat = 0          // a swipe up sends it back into the island
+    #if DEBUG
+    private static let pace: Double = ProcessInfo.processInfo.environment["KANAF_ISLAND_SLOW"] != nil ? 8 : 1   // tests: watch it frame by frame
+    private static let closedRed = ProcessInfo.processInfo.environment["KANAF_ISLAND_RED"] != nil      // tests: see it over the real island
+    #else
+    private static let closedRed = false
+    private static let pace: Double = 1
+    #endif
 
-    /// The island: 126 × 37 points, 11 points from the top, on every iPhone that has one.
-    private static let island = CGSize(width: 126, height: 37)
-    private static var hasIsland: Bool {
-        let top = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.top ?? 0
-        return UIDevice.current.userInterfaceIdiom == .phone && top >= 51
-    }
+    /// Where the island is: 126 × 37 points, centred, 48 points above the bottom of the safe area
+    /// (11 points from the top on most island iPhones, 14 on the 16 Pro). Read once, before the status bar hides.
+    private static let geometry: (hasIsland: Bool, top: CGFloat, size: CGSize, width: CGFloat) = {
+        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first }.first
+        let safeTop = window?.safeAreaInsets.top ?? 0
+        let screen = window?.bounds.width ?? 393
+        let island = UIDevice.current.userInterfaceIdiom == .phone && safeTop >= 51
+        return (island, island ? safeTop - 48 : 10, CGSize(width: 126, height: 37), min(screen - 24, 380))
+    }()
 
     private var style: (color: Color, icon: String) {
         switch kind {
         case .success: return (Color(red: 1.0, green: 0.80, blue: 0.25), "sparkles")
         case .warning: return (.orange, "exclamationmark.circle.fill")
-        case .error: return (.red, "xmark.circle.fill")
+        case .error: return (Color(red: 1.0, green: 0.38, blue: 0.38), "xmark.circle.fill")
         default: return (.white, "info.circle.fill")
         }
     }
 
     var body: some View {
+        let g = Self.geometry
         let shine = kind == .success
-        ZStack {
-            HStack(alignment: .center, spacing: 12) {
+        let size = open ? CGSize(width: g.width, height: contentHeight) : g.size
+        let radius: CGFloat = open ? 44 : g.size.height / 2
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+
+        ZStack(alignment: .top) {
+            shape.fill(Self.closedRed && !open ? Color.red : .black)
+                .overlay {     // scoring: a gold rim
+                    shape.strokeBorder(LinearGradient(colors: [style.color, style.color.opacity(0.1)], startPoint: .top, endPoint: .bottom),
+                                       lineWidth: 1.5)
+                        .opacity(open && shine ? 1 : 0)
+                }
+                .frame(width: size.width, height: size.height)
+                .shadow(color: open && shine ? style.color.opacity(0.6) : .black.opacity(open ? 0.25 : 0), radius: open ? 22 : 0, y: open ? 6 : 0)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                    IslandWindow.pillFrame = open ? frame : .zero
+                }
+                .onTapGesture { close() }
+                .gesture(DragGesture(minimumDistance: 6)
+                    .onChanged { v in
+                        let y = v.translation.height
+                        drag = y < 0 ? y : y / 6          // up follows the finger; down only gives a little
+                    }
+                    .onEnded { v in
+                        if v.translation.height < -24 || v.predictedEndTranslation.height < -70 {
+                            close()
+                        } else {
+                            withAnimation(.spring(duration: 0.35, bounce: 0.3)) { drag = 0 }
+                        }
+                    })
+
+            // The words: always laid out at the open size, only faded. They never move or re-wrap.
+            HStack(alignment: .center, spacing: 14) {
                 Image(systemName: style.icon)
-                    .font(.title2.bold())
+                    .font(.system(size: 24, weight: .bold))
                     .foregroundStyle(style.color)
-                    .shadow(color: shine ? style.color : .clear, radius: 6)
-                    .symbolEffect(.bounce, value: open && shine)
-                Text(text ?? "")
-                    .font(KFont.text(16, model.lang, bold: true))
+                    .frame(width: 46, height: 46)
+                    .background(style.color.opacity(0.16), in: Circle())
+                    .shadow(color: shine ? style.color.opacity(0.8) : .clear, radius: 8)
+                Text(text ?? " ")
+                    .font(KFont.text(17, model.lang, bold: true))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 20).padding(.bottom, 16)
-            .padding(.top, Self.hasIsland ? Self.island.height + 8 : 16)    // below the island's cutout
-            .opacity(open ? 1 : 0)
-            .scaleEffect(open ? 1 : 0.6, anchor: .top)
+            .padding(.horizontal, 22).padding(.bottom, 18)
+            .padding(.top, g.hasIsland ? g.size.height + 12 : 18)      // below the island's cutout
+            .frame(width: g.width)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+            .opacity(showing ? 1 : 0)
+            .allowsHitTesting(false)
         }
-        .frame(width: open ? nil : Self.island.width, height: open ? nil : Self.island.height)
-        .frame(maxWidth: open ? .infinity : Self.island.width)
-        .background(.black, in: RoundedRectangle(cornerRadius: open ? 30 : Self.island.height / 2, style: .continuous))
-        .shadow(color: open && shine ? style.color.opacity(0.75) : .clear, radius: open ? 18 : 0)
-        .padding(.horizontal, open ? 10 : 0)
-        .padding(.top, 11)
-        .opacity(open || Self.hasIsland ? 1 : 0)       // closed: it is the island (or nothing, without one)
-        .offset(y: !open && !Self.hasIsland ? -60 : 0)
-        .frame(maxWidth: .infinity, alignment: .top)
-        .ignoresSafeArea(edges: .top)
-        .allowsHitTesting(open)
-        .onTapGesture { close() }
+        .frame(width: g.width, alignment: .top)        // the shape grows from the top centre: the island
+        .offset(y: drag)
+        .scaleEffect(1 + max(drag, -60) / 600, anchor: .top)     // shrinks a little as it is pushed up
+        .padding(.top, g.top)
+        .opacity(open || g.hasIsland ? 1 : 0)          // closed: it is the island (or nothing, without one)
+        .offset(y: !open && !g.hasIsland ? -80 : 0)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .ignoresSafeArea()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text ?? "")
         .accessibilityHidden(!open)
-        .accessibilityAddTraits(.isStaticText)
+        .accessibilityAction(.escape) { close() }          // VoiceOver: the two-finger scrub closes it
+        .accessibilityAction { close() }
         .onChange(of: model.message) { _, new in
             guard let new else { return }
             text = new; kind = model.messageKind
-            model.islandOpen = true
-            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.45, dampingFraction: 0.72)) { open = true }
+            IslandWindow.hideStatusBar(true)
+            if reduceMotion {
+                withAnimation(.easeOut(duration: 0.2)) { open = true; showing = true }
+            } else {
+                withAnimation(.spring(duration: 0.5 * Self.pace, bounce: 0.25)) { open = true }
+                withAnimation(.easeOut(duration: 0.2 * Self.pace).delay(0.22 * Self.pace)) { showing = true }
+            }
         }
         .task(id: text) {
             guard text != nil else { return }
-            try? await Task.sleep(for: .seconds(3.5))
+            try? await Task.sleep(for: .seconds(3.5 * Self.pace))
             close()
         }
     }
 
     private func close() {
         guard open else { return }
-        withAnimation(reduceMotion ? .easeIn(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.85)) {
+        IslandWindow.pillFrame = .zero
+        withAnimation(.easeIn(duration: 0.12 * Self.pace)) { showing = false }
+        withAnimation(.spring(duration: 0.35 * Self.pace, bounce: 0)) { drag = 0 }
+        withAnimation((reduceMotion ? Animation.easeIn(duration: 0.2) : .spring(duration: 0.4 * Self.pace, bounce: 0)).delay(0.1 * Self.pace)) {
             open = false
         } completion: {
-            model.islandOpen = false
+            IslandWindow.hideStatusBar(false)
             model.message = nil
             model.messageKind = nil
             text = nil

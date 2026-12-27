@@ -141,14 +141,6 @@ struct API {
         return (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["message"] as? String ?? ""
     }
 
-    /// A Live Activity push token, so the server can update the «ضد» race in the Dynamic Island while
-    /// Kanaf is closed ("update", one activity's), or start one ("start", this phone's push-to-start token).
-    func liveToken(kind: String, token: String, group: String?, sandbox: Bool) async throws {
-        let body = try JSONSerialization.data(withJSONObject: ["kind": kind, "token": token, "group": group ?? "",
-                                                               "device_id": E2E.deviceID, "sandbox": sandbox])
-        _ = try await send("api/app/live/token", method: "POST", body: body, contentType: "application/json")
-    }
-
     /// Start this group's «ضد» counter again from 0, for both of you. The streak stays.
     func resetRace() async throws {
         _ = try await send("api/app/race/reset", method: "POST")

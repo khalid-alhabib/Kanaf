@@ -68,7 +68,6 @@ targets:
     sources:
       - path: KanafWidget
       - path: Kanaf/Core/WidgetShare.swift
-      - path: Kanaf/Core/RaceActivity.swift
       - path: Kanaf/Fonts/ArefRuqaa-Bold.ttf
         buildPhase: resources
     settings:

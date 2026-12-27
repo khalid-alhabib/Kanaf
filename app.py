@@ -12,7 +12,6 @@ import habit_names
 import os
 import re
 import secrets
-import time
 from datetime import datetime, timezone
 from datetime import timedelta
 from urllib.parse import urlsplit
@@ -24,7 +23,6 @@ from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
 from webauthn.helpers.structs import (AuthenticatorSelectionCriteria,
                                       ResidentKeyRequirement, UserVerificationRequirement)
 
-import apns
 import clock
 import config
 import database
@@ -419,14 +417,7 @@ def save_log(player, habit, sealed=None):
     if sealed:
         database.save_seal(log_id, sealed["note"], sealed["photo"], sealed["envelopes"])
 
-    pair_logs = database.get_logs([player] + ([partner] if partner else []))
-    streak = stats.current_streak(player, pair_logs, partner=partner)
-    if partner:     # your جار's Dynamic Island shines. Never the habit's name: only that you scored.
-        code = i18n.player_lang(partner)
-        first = stats.first_wins(race_logs([partner, player], pair_logs), [partner, player])[1] == player
-        name = i18n.display_name(player, code)
-        if push_race(partner, player, i18n.t_in(code, "live_first" if first else "live_scored", name=name)):
-            return 200, "logged", streak
+    streak = stats.current_streak(player, database.get_logs([player] + ([partner] if partner else [])), partner=partner)
     days = f"Streak: {streak} day{'s' if streak != 1 else ''}"
     if player not in config.PLAYERS:
         return 200, "logged", streak    # the shared ntfy channel is only for the first pair; push comes later
@@ -629,68 +620,6 @@ def app_state():
     )
 
 
-# ---------- The Dynamic Island: the «ضد» race as a Live Activity, updated by Apple push ----------
-
-LIVE_HOURS = 8          # a Live Activity stays live this long; after that the server starts a fresh one
-
-
-def live_state(viewer, partner):
-    """The race as `viewer` sees it, in the shape of RaceAttributes.ContentState (RaceActivity.swift)."""
-    pair = [viewer, partner]
-    logs = database.get_logs(pair)
-    wins, _ = stats.first_wins(race_logs(pair, logs), pair)
-    me, them = stats.player_summary(viewer, logs, partner), stats.player_summary(partner, logs, viewer)
-    return {"myScore": wins.get(viewer, 0), "theirScore": wins.get(partner, 0), "streak": me["streak"],
-            "myDone": me["done_today"], "theirDone": them["done_today"]}
-
-
-def push_race(recipient, partner, flash, body=""):
-    """Make `recipient`'s Dynamic Island shine with `flash` (their race with `partner`): update the running
-    Live Activity, or start one if none is live. Returns True if Apple took it (else the caller uses ntfy)."""
-    if not apns.configured():
-        return False
-    now = time.time()
-    state = dict(live_state(recipient, partner), flash=flash, flashID=int(now), flashAt=now)
-    alert = {"title": flash, "body": body, "sound": "default"}
-    tokens = database.live_tokens(recipient)
-    fresh = (clock.now() - timedelta(hours=LIVE_HOURS)).isoformat(timespec="seconds")
-
-    def deliver(t, aps):
-        result = apns.send(t["token"], {"aps": dict(aps, timestamp=int(now), alert=alert)}, t["sandbox"])
-        if result == "gone":
-            database.forget_live_token(t["token"])
-        return result == "ok"
-
-    sent = False
-    for t in tokens:
-        if t["kind"] == "update" and t["partner"] == partner and t["created_at"] > fresh:
-            sent |= deliver(t, {"event": "update", "content-state": state, "stale-date": int(now) + LIVE_HOURS * 3600})
-    if not sent:
-        code = i18n.player_lang(recipient)
-        attributes = {"groupID": partner, "myName": i18n.display_name(recipient, code),
-                      "theirName": i18n.display_name(partner, code), "arabic": code == "ar"}
-        for t in tokens:
-            if t["kind"] == "start":
-                sent |= deliver(t, {"event": "start", "content-state": state, "attributes-type": "RaceAttributes",
-                                    "attributes": attributes, "stale-date": int(now) + LIVE_HOURS * 3600})
-    return sent
-
-
-@app.route("/api/app/live/token", methods=["POST"])
-def app_live_token():
-    """A Live Activity push token from the app: "start" (this phone's push-to-start) or "update" (one group's)."""
-    data = request.get_json(silent=True) or {}
-    kind, token, device_id = data.get("kind"), str(data.get("token", "")), data.get("device_id")
-    partner = str(data.get("group") or "")
-    if kind not in ("start", "update") or not re.fullmatch(r"[0-9a-f]{32,400}", token) or not valid_device_id(device_id):
-        return jsonify(error="token_bad"), 400
-    if kind == "update" and partner not in {p["id"] for p in my_partners()}:
-        return jsonify(error="not_your_group"), 400
-    database.save_live_token(token, kind, current_player(), device_id, partner if kind == "update" else "",
-                             bool(data.get("sandbox")))
-    return jsonify(ok=True)
-
-
 @app.route("/api/app/race/reset", methods=["POST"])
 def app_race_reset():
     """Either of you can start the «ضد» counter again from 0 for this group. Your جار is told."""
@@ -699,8 +628,6 @@ def app_race_reset():
         return jsonify(error="no_partner"), 400
     database.reset_race(me, partner["id"])
     code = i18n.player_lang(partner["id"])
-    if push_race(partner["id"], me, i18n.t_in(code, "race_reset_push", name=i18n.display_name(me, code))):
-        return jsonify(ok=True)
     notify.send(i18n.t_in(code, "race_reset_push", name=i18n.display_name(me, code)), "", ["arrows_counterclockwise"])
     return jsonify(ok=True)
 
@@ -751,10 +678,6 @@ def send_nudge(sender, message=None, kind="poetry"):
         return "wait"
     index = poetry.VERSES.index(poetry.pick("effort", "hadith" if kind == "hadith" else "poetry"))
     database.add_nudge(sender, target, index, message)
-    code = i18n.player_lang(target)
-    if push_race(target, sender, i18n.t_in(code, "live_nudged", name=i18n.display_name(sender, code)),
-                 message or poetry.as_text(poetry.VERSES[index])):
-        return "sent"
     if target not in config.PLAYERS:
         return "sent"          # shown in their app; phone push comes with Apple push notifications
     code = i18n.player_lang(target)              # the nudge reaches the target, in their language

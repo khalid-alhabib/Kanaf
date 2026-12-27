@@ -23,7 +23,7 @@ struct TodayView: View {
                     ReviewCard(review: review)
                 }
                 if let home = model.home {
-                    // Focused: who's winning, the streak you share, one big button. Then the palm.
+                    // Focused: who's winning, the streak you share (tap it for the palm), one big button.
                     RaceHero(home: home)
                     StreakHero(home: home)
                     let mine = home.players.firstIndex { $0.name == home.me }
@@ -33,7 +33,6 @@ struct TodayView: View {
                     if let mine, let i = home.players.indices.first(where: { $0 != mine }), !home.players[i].doneToday {
                         NudgeButton(partner: home.players[i], colorway: .of(index: i))
                     }
-                    PalmCard()
                 } else if model.isLoading {
                     ProgressView().padding(.top, 80)
                 }

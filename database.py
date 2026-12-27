@@ -277,20 +277,9 @@ def init_db():
             )
         """)
 
-    # Live Activity push tokens (the «ضد» race in the Dynamic Island). "start": a phone's push-to-start
-    # token; "update": one running activity's, for one group (partner). Opaque tokens, nothing personal.
+    # The Dynamic Island Live Activity was tried and taken out (December 2026): its push tokens go too.
     with connect() as conn:
-        run(conn, """
-            CREATE TABLE IF NOT EXISTS live_tokens (
-                token      TEXT PRIMARY KEY,
-                kind       TEXT NOT NULL,
-                owner      TEXT NOT NULL,
-                device_id  TEXT NOT NULL,
-                partner    TEXT NOT NULL,
-                sandbox    INTEGER NOT NULL,
-                created_at TEXT NOT NULL
-            )
-        """)
+        run(conn, "DROP TABLE IF EXISTS live_tokens")
 
     # Nothing readable stays: notes and photos from before end-to-end encryption are deleted, for good.
     # (Logs stay, so streaks and history are kept.) Safe to run every start: new ones are only ever sealed.
@@ -396,30 +385,6 @@ def partners(user_id):
     return [{"id": r["b"] if r["a"] == user_id else r["a"], "paired_at": r["paired_at"]} for r in rows]
 
 
-def save_live_token(token, kind, owner, device_id, partner, sandbox):
-    """Keep a Live Activity push token. A phone has one "start" token, and one "update" token per group."""
-    with connect() as conn:
-        if kind == "start":
-            run(conn, "DELETE FROM live_tokens WHERE kind = 'start' AND device_id = ?", (device_id,))
-        else:
-            run(conn, "DELETE FROM live_tokens WHERE kind = 'update' AND device_id = ? AND partner = ?", (device_id, partner))
-        run(conn, "DELETE FROM live_tokens WHERE token = ?", (token,))
-        run(conn, "INSERT INTO live_tokens (token, kind, owner, device_id, partner, sandbox, created_at) "
-                  "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (token, kind, owner, device_id, partner, 1 if sandbox else 0, clock.now().isoformat(timespec="seconds")))
-
-
-def live_tokens(owner):
-    """Every Live Activity token of this person's phones."""
-    with connect() as conn:
-        return [dict(r) for r in run(conn, "SELECT * FROM live_tokens WHERE owner = ?", (owner,)).fetchall()]
-
-
-def forget_live_token(token):
-    with connect() as conn:
-        run(conn, "DELETE FROM live_tokens WHERE token = ?", (token,))
-
-
 def _race_key(x, y):
     a, b = sorted((x, y))
     return f"race_from:{a}|{b}"
@@ -479,7 +444,6 @@ def delete_user(user_id):
         run(conn, "DELETE FROM photos WHERE log_id IN (SELECT id FROM logs WHERE player = ?)", (user_id,))
         run(conn, "DELETE FROM sealed_photos WHERE log_id IN (SELECT id FROM logs WHERE player = ?)", (user_id,))
         run(conn, "DELETE FROM sealed_notes WHERE log_id IN (SELECT id FROM logs WHERE player = ?)", (user_id,))
-        run(conn, "DELETE FROM live_tokens WHERE owner = ? OR partner = ?", (user_id, user_id))
         run(conn, "DELETE FROM photo_keys WHERE log_id IN (SELECT id FROM logs WHERE player = ?)", (user_id,))
         run(conn, "DELETE FROM prekeys WHERE device_id IN (SELECT id FROM devices WHERE owner = ?)", (user_id,))
         run(conn, "DELETE FROM photo_keys WHERE device_id IN (SELECT id FROM devices WHERE owner = ?)", (user_id,))

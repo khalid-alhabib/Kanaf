@@ -63,7 +63,7 @@ struct NumbersPage: View {
         let ranked = players.enumerated().sorted { (s.wins[$0.element] ?? 0) > (s.wins[$1.element] ?? 0) }
         let top = ranked.first.map { s.wins[$0.element] ?? 0 } ?? 0
         let second = ranked.dropFirst().first.map { s.wins[$0.element] ?? 0 } ?? 0
-        return card(ar ? "مين متقدم؟" : "Who's ahead?") {
+        return card(ar ? "مَن المتقدّم؟" : "Who's ahead?") {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 ForEach(Array(players.enumerated()), id: \.element) { i, p in
                     VStack(spacing: 2) {
@@ -79,7 +79,7 @@ struct NumbersPage: View {
                 }
             }
             Text(top == second ? (ar ? "تعادل" : "It's a tie")
-                 : (ar ? "\u{2068}\(name(ranked[0].element))\u{2069} متقدم بـ \(top - second)" : "\(name(ranked[0].element)) leads by \(top - second)"))
+                 : (ar ? "يتقدّم \u{2068}\(name(ranked[0].element))\u{2069} بفارق \(top - second)" : "\(name(ranked[0].element)) leads by \(top - second)"))
                 .font(KFont.text(16, model.lang, bold: true))
                 .foregroundStyle(top == second ? Palette.muted : color(ranked[0].offset))
                 .frame(maxWidth: .infinity)
@@ -164,7 +164,7 @@ struct TwoWeeksCard: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(model.lang.isArabic ? "أسبوعاك" : "Your two weeks")
                 .font(KFont.title(24, model.lang))
-            Text("\(Dates.format(Dates.parseDay(summary.start) ?? Date(), "MMMd", model.lang)) – \(Dates.format(Dates.parseDay(summary.end) ?? Date(), "MMMd", model.lang))")
+            Text(Dates.range(summary.start, summary.end, model.lang))
                 .font(.subheadline).foregroundStyle(.secondary)
             HStack(spacing: 18) {
                 stat("\(summary.days)/14", model.lang.isArabic ? "يومًا نشطًا" : "active days")

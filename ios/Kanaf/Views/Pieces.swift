@@ -231,6 +231,13 @@ enum Dates {
         return f.string(from: date)
     }
 
+    /// "3 Dec – 16 Dec" / «٣ ديسمبر – ١٦ ديسمبر»: each date isolated, so Arabic reads from the first date on the right.
+    static func range(_ start: String, _ end: String, _ lang: Lang) -> String {
+        let a = format(parseDay(start) ?? Date(), "MMMd", lang), b = format(parseDay(end) ?? Date(), "MMMd", lang)
+        let open = lang.isArabic ? "\u{202B}" : "\u{202A}"           // embed in the reading direction
+        return "\(open)\u{2068}\(a)\u{2069} – \u{2068}\(b)\u{2069}\u{202C}"
+    }
+
     static func longToday(_ lang: Lang) -> String { format(Date(), "EEEEMMMMd", lang, in: .current) }   // your own today
 
     /// "Today, 14:05" / "Yesterday, 22:40" / "Mon Nov 30, 09:15", like the website.

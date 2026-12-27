@@ -46,4 +46,45 @@ final class ScreenshotTests: XCTestCase {
             app.terminate()
         }
     }
+
+    /// The island message shows in front of the log screen, and the palm opens from Today.
+    func testIslandAbovePalm() {
+        let app = launch("ar", extra: ["KANAF_ISLAND_DEMO": "1"])
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        let log = app.buttons["دوّن"]
+        if log.waitForExistence(timeout: 5) { log.tap() }
+        sleep(2)
+        for i in 0..<14 { save(app, "island-open-\(i)") }        // frames while it opens
+        save(app, "ar-island-over-log")
+        sleep(2)
+        for i in 0..<12 { save(app, "island-close-\(i)") }       // and while it closes
+        sleep(5)
+        app.swipeDown(velocity: .fast); sleep(1)
+        let palm = app.buttons["palm"]
+        if palm.waitForExistence(timeout: 5) { palm.tap(); sleep(2); save(app, "ar-palm-page") }
+    }
+
+    /// The island bubble frame by frame, slowed down 8×: for checking it grows from the island exactly.
+    func testIslandFrames() {
+        let app = launch("ar", extra: ["KANAF_ISLAND_DEMO": "1", "KANAF_ISLAND_SLOW": "1", "KANAF_ISLAND_RED": "1"])
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        let start = Date()
+        var i = 0
+        while Date().timeIntervalSince(start) < 3 {
+            save(app, String(format: "frame-%03d", i)); i += 1
+        }
+    }
+
+    /// The island bubble can be swiped away: up, and it goes back into the island.
+    func testIslandSwipeAway() {
+        let app = launch("ar", extra: ["KANAF_ISLAND_DEMO": "1"])
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        let log = app.buttons["دوّن"]
+        if log.waitForExistence(timeout: 5) { log.tap() }
+        sleep(1); save(app, "ar-log-simple")
+        sleep(3); save(app, "swipe-before")
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.09))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.0)))
+        usleep(900_000); save(app, "swipe-after")
+    }
 }

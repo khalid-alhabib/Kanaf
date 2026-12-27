@@ -21,9 +21,6 @@ struct LogSheet: View {
         .of(index: home.players.firstIndex(where: { $0.name == home.me }) ?? 0)
     }
     private var isPrivate: Bool { habit?.isPrivate ?? false }
-    private var otherName: String {
-        Strings.player(home.players.first(where: { $0.name != home.me })?.name ?? "", model.lang)
-    }
 
     private func send(toAll: Bool) {
         guard let habit else { return }
@@ -35,59 +32,37 @@ struct LogSheet: View {
         }
     }
 
+    @State private var forAll = false
+    @FocusState private var writing: Bool
+
+    /// Simple: what you did, an optional note (with a camera button inside it), and «دوّن».
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 20) {
                     label(model.t("what_did"))
                     chips
-
-                    label(model.t("proof"))
-                    TextField(isPrivate ? model.t("private_placeholder") : model.t("proof_placeholder"),
-                              text: $note, axis: .vertical)
-                        .font(KFont.text(17, model.lang))
-                        .lineLimit(3...6)
-                        .padding(12)
-                        .background(Palette.surface, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.rule, lineWidth: 1.5))
-                        .onChange(of: note) { _, new in if new.count > 280 { note = String(new.prefix(280)) } }
-
+                    noteField
                     if isPrivate {
                         Label(model.t("leaving_log_hint"), systemImage: "leaf.fill")
-                            .font(KFont.text(15, model.lang, bold: true))
+                            .font(KFont.text(14, model.lang))
                             .foregroundStyle(Palette.good)
-                        Text(model.t("private_hint", otherName))
-                            .font(KFont.text(14, model.lang))
-                            .foregroundStyle(Palette.muted)
-                        TipView()
-                    } else {
-                        photoPicker
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-
-                    // Who sees this log: only the جار of this group, unless you log for everyone.
-                    if model.groups.count > 1 {
-                        Label(model.t("log_for_one", otherName), systemImage: "lock.fill")
-                            .font(KFont.text(14, model.lang))
-                            .foregroundStyle(Palette.muted)
-                    }
-                    BigButton(title: model.t("log_it"), colorway: colorway, busy: saving) { send(toAll: false) }
-                        .padding(.top, 4)
-                    if model.groups.count > 1 {
-                        // Update all: the same log for every جار, each sealed only for that group's phones.
-                        Button { send(toAll: true) } label: {
-                            Label(model.t("log_for_all", model.groups.count), systemImage: "person.3.fill")
-                                .font(KFont.text(16, model.lang, bold: true))
-                                .frame(maxWidth: .infinity, minHeight: 50)
-                                .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16))
-                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(colorway.base, lineWidth: 1.5))
+                    if model.groups.count > 1 {     // the same log for every جار, each sealed for that group only
+                        Button { forAll.toggle() } label: {
+                            Label(model.t("log_for_all", model.groups.count), systemImage: forAll ? "checkmark.circle.fill" : "circle")
+                                .font(KFont.text(15, model.lang, bold: forAll))
+                                .foregroundStyle(forAll ? colorway.text : Palette.muted)
                         }
-                        .buttonStyle(PressDown())
-                        .foregroundStyle(colorway.text)
-                        .disabled(saving)
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(forAll ? .isSelected : [])
                     }
+                    BigButton(title: model.t("log_it"), colorway: colorway, busy: saving) { send(toAll: forAll) }
                 }
                 .padding(20)
             }
+            .scrollBounceBehavior(.basedOnSize)
             .background(colorway.tint.ignoresSafeArea())
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -96,7 +71,8 @@ struct LogSheet: View {
                 }
             }
         }
-        .presentationDetents([.large])
+        .presentationDetents([.medium, .large])
+        .sensoryFeedback(.selection, trigger: forAll)
         .onAppear { if habit == nil { habit = home.habits.first } }
         .sensoryFeedback(.selection, trigger: habit)
         .sensoryFeedback(.impact(weight: .light), trigger: photo != nil) { _, new in new }
@@ -172,34 +148,43 @@ struct LogSheet: View {
         }
     }
 
-    private var photoPicker: some View {
-        HStack(spacing: 12) {
-            Button { choosingSource = true } label: {
-                HStack {
-                    Image(systemName: "camera")
-                    Text(photo == nil ? model.t("add_photo") : model.t("change_photo"))
-                        .font(KFont.text(15, model.lang))
-                }
-                .foregroundStyle(Palette.ink)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Palette.surface.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.rule, style: StrokeStyle(lineWidth: 1.5, dash: [5])))
-            }
-            E2ENote()
-            if let photo {
-                Image(uiImage: photo)
-                    .resizable().scaledToFill()
-                    .frame(width: 56, height: 56)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(alignment: .topTrailing) {
-                        Button { self.photo = nil; pickedItem = nil } label: {
-                            Image(systemName: "xmark.circle.fill").font(.system(size: 20))
-                                .foregroundStyle(.white, Palette.inverse)
+    /// One box: the note, and the camera inside it (not for a habit you're leaving: those stay private).
+    private var noteField: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            TextField(isPrivate ? model.t("private_placeholder") : model.t("proof_placeholder"), text: $note, axis: .vertical)
+                .font(KFont.text(17, model.lang))
+                .lineLimit(1...5)
+                .focused($writing)
+                .frame(minHeight: 36)
+                .onChange(of: note) { _, new in if new.count > 280 { note = String(new.prefix(280)) } }
+            if !isPrivate {
+                if let photo {
+                    Image(uiImage: photo)
+                        .resizable().scaledToFill()
+                        .frame(width: 36, height: 36)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .overlay(alignment: .topTrailing) {
+                            Button { self.photo = nil; pickedItem = nil } label: {
+                                Image(systemName: "xmark.circle.fill").font(.system(size: 16))
+                                    .foregroundStyle(.white, Palette.inverse)
+                            }
+                            .accessibilityLabel(model.t("remove_photo"))
+                            .offset(x: 6, y: -6)
                         }
-                        .accessibilityLabel(model.t("remove_photo"))
-                        .offset(x: 8, y: -8)
+                } else {
+                    Button { choosingSource = true } label: {
+                        Image(systemName: "camera.fill").font(.system(size: 18))
+                            .foregroundStyle(Palette.muted)
+                            .frame(width: 36, height: 36)
                     }
+                    .accessibilityLabel(model.t("add_photo"))
+                }
             }
         }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .contentShape(RoundedRectangle(cornerRadius: 16))
+        .onTapGesture { writing = true }        // anywhere in the box starts writing
+        .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.rule, lineWidth: 1))
     }
 }

@@ -174,7 +174,7 @@ struct ReviewCard: View {
                     .font(KFont.text(17, model.lang, bold: true))
                     .foregroundStyle(AyahGreen.green)
             }
-            Text("\(Dates.format(Dates.parseDay(review.start) ?? Date(), "MMMd", model.lang)) – \(Dates.format(Dates.parseDay(review.end) ?? Date(), "MMMd", model.lang))")
+            Text(Dates.range(review.start, review.end, model.lang))
                 .font(.subheadline).foregroundStyle(.secondary)
             HStack(alignment: .top, spacing: 12) {
                 ForEach(Array(review.players.enumerated()), id: \.element.id) { i, row in

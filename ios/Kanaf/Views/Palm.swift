@@ -350,42 +350,6 @@ struct Garden: View {
     }
 }
 
-/// The card on Today that opens the palm page.
-struct PalmCard: View {
-    @Environment(AppModel.self) private var model
-    #if DEBUG
-    @State private var open = ProcessInfo.processInfo.environment["KANAF_PALMPAGE"] != nil
-    #else
-    @State private var open = false
-    #endif
-
-    var body: some View {
-        let home = model.home
-        let streak = Palm.streak(model)
-        Button { open = true } label: {
-            HStack(spacing: 14) {
-                PalmTree(streak: streak, best: Palm.best(model)).frame(width: 64, height: 76)
-                VStack(alignment: .leading, spacing: 2) {
-                    let other = home?.players.first { $0.name != home?.me }
-                    Text(other.map { model.lang.isArabic ? "نخلتك مع \(Strings.player($0.name, model.lang))" : "Your palm with \(Strings.player($0.name, model.lang))" }
-                         ?? (model.lang.isArabic ? "النخلة" : "The Palm"))
-                        .font(KFont.title(22, model.lang))
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                    Text(model.lang.isArabic ? PalmStage.of(streak).ar : PalmStage.of(streak).en)
-                        .font(KFont.text(15, model.lang)).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Image(systemName: "chevron.forward").font(KFont.small(13, bold: true)).foregroundStyle(.tertiary)
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity)
-            .kanafGlass(in: RoundedRectangle(cornerRadius: 22))
-        }
-        .buttonStyle(.plain)
-        .fullScreenCover(isPresented: $open) { PalmPage().kanafDirection() }
-    }
-}
-
 // MARK: - Every word learned
 
 enum AllWords {
