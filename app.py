@@ -12,6 +12,7 @@ import habit_names
 import os
 import re
 import secrets
+import time
 from datetime import datetime, timezone
 from datetime import timedelta
 from urllib.parse import urlsplit
@@ -23,6 +24,7 @@ from webauthn.helpers import base64url_to_bytes, bytes_to_base64url
 from webauthn.helpers.structs import (AuthenticatorSelectionCriteria,
                                       ResidentKeyRequirement, UserVerificationRequirement)
 
+import apns
 import clock
 import config
 import database
@@ -121,10 +123,16 @@ def circle():
     return [current_player()] + ([partner["id"]] if partner else [])
 
 
+def race_logs(people, logs):
+    """The logs the «ضد» race counts: those after the pair last reset the counter (all of them if never)."""
+    since = database.race_from(*people) if len(people) == 2 else None
+    return [log for log in logs if log["created_at"] > since] if since else logs
+
+
 def summaries(people, logs):
     """Each person's side of the page. The streak is one per group, shared: it counts days you both logged.
-    wins: days this person logged first in this group, the score on the «ضد» bar."""
-    wins, _ = stats.first_wins(logs, people)
+    wins: days this person logged first in this group (since the last reset), the score on the «ضد» bar."""
+    wins, _ = stats.first_wins(race_logs(people, logs), people)
     return [dict(stats.player_summary(p, logs, next((q for q in people if q != p), None)), wins=wins[p]) for p in people]
 
 
@@ -411,7 +419,14 @@ def save_log(player, habit, sealed=None):
     if sealed:
         database.save_seal(log_id, sealed["note"], sealed["photo"], sealed["envelopes"])
 
-    streak = stats.current_streak(player, database.get_logs([player] + ([partner] if partner else [])), partner=partner)
+    pair_logs = database.get_logs([player] + ([partner] if partner else []))
+    streak = stats.current_streak(player, pair_logs, partner=partner)
+    if partner:     # your جار's Dynamic Island shines. Never the habit's name: only that you scored.
+        code = i18n.player_lang(partner)
+        first = stats.first_wins(race_logs([partner, player], pair_logs), [partner, player])[1] == player
+        name = i18n.display_name(player, code)
+        if push_race(partner, player, i18n.t_in(code, "live_first" if first else "live_scored", name=name)):
+            return 200, "logged", streak
     days = f"Streak: {streak} day{'s' if streak != 1 else ''}"
     if player not in config.PLAYERS:
         return 200, "logged", streak    # the shared ntfy channel is only for the first pair; push comes later
@@ -585,7 +600,8 @@ def app_state():
         private = f"{item['player']}|{item['habit']}" in hidden
         mine = item["player"] == me_id
         feed.append({
-            "id": item["id"], "player": item["player"], "habit": item["habit"],
+            # A habit your جار is leaving is never named to you: only that they held firm (صمدت).
+            "id": item["id"], "player": item["player"], "habit": item["habit"] if (mine or not private) else STEADFAST,
             "created_at": item["created_at"], "private": private, "mine": mine,
             # A private note is only ever sent to its owner.
             "note": item["note"] if (mine or not private) else None,
@@ -603,13 +619,90 @@ def app_state():
         habits=public_habits(),
         feed=feed,
         nudges=nudges_for(me_id),
-        review=stats.two_week_review(logs, people, group()["paired_at"] if group() else None),
+        review=stats.two_week_review([dict(l, habit=STEADFAST) if l["player"] != me_id and f"{l['player']}|{l['habit']}" in hidden
+                                      else l for l in logs], people, group()["paired_at"] if group() else None),
         names={p: i18n.display_name(p) for p in people},
         groups=[{"id": p["id"], "name": i18n.display_name(p["id"])} for p in my_partners()],
         group=people[1] if len(people) > 1 else None,
         max_groups=database.MAX_PAIRS,
-        first_today=stats.first_wins(logs, people)[1],     # who logged first today in this group
+        first_today=stats.first_wins(race_logs(people, logs), people)[1],     # who logged first today in this group
     )
+
+
+# ---------- The Dynamic Island: the «ضد» race as a Live Activity, updated by Apple push ----------
+
+LIVE_HOURS = 8          # a Live Activity stays live this long; after that the server starts a fresh one
+
+
+def live_state(viewer, partner):
+    """The race as `viewer` sees it, in the shape of RaceAttributes.ContentState (RaceActivity.swift)."""
+    pair = [viewer, partner]
+    logs = database.get_logs(pair)
+    wins, _ = stats.first_wins(race_logs(pair, logs), pair)
+    me, them = stats.player_summary(viewer, logs, partner), stats.player_summary(partner, logs, viewer)
+    return {"myScore": wins.get(viewer, 0), "theirScore": wins.get(partner, 0), "streak": me["streak"],
+            "myDone": me["done_today"], "theirDone": them["done_today"]}
+
+
+def push_race(recipient, partner, flash, body=""):
+    """Make `recipient`'s Dynamic Island shine with `flash` (their race with `partner`): update the running
+    Live Activity, or start one if none is live. Returns True if Apple took it (else the caller uses ntfy)."""
+    if not apns.configured():
+        return False
+    now = time.time()
+    state = dict(live_state(recipient, partner), flash=flash, flashID=int(now), flashAt=now)
+    alert = {"title": flash, "body": body, "sound": "default"}
+    tokens = database.live_tokens(recipient)
+    fresh = (clock.now() - timedelta(hours=LIVE_HOURS)).isoformat(timespec="seconds")
+
+    def deliver(t, aps):
+        result = apns.send(t["token"], {"aps": dict(aps, timestamp=int(now), alert=alert)}, t["sandbox"])
+        if result == "gone":
+            database.forget_live_token(t["token"])
+        return result == "ok"
+
+    sent = False
+    for t in tokens:
+        if t["kind"] == "update" and t["partner"] == partner and t["created_at"] > fresh:
+            sent |= deliver(t, {"event": "update", "content-state": state, "stale-date": int(now) + LIVE_HOURS * 3600})
+    if not sent:
+        code = i18n.player_lang(recipient)
+        attributes = {"groupID": partner, "myName": i18n.display_name(recipient, code),
+                      "theirName": i18n.display_name(partner, code), "arabic": code == "ar"}
+        for t in tokens:
+            if t["kind"] == "start":
+                sent |= deliver(t, {"event": "start", "content-state": state, "attributes-type": "RaceAttributes",
+                                    "attributes": attributes, "stale-date": int(now) + LIVE_HOURS * 3600})
+    return sent
+
+
+@app.route("/api/app/live/token", methods=["POST"])
+def app_live_token():
+    """A Live Activity push token from the app: "start" (this phone's push-to-start) or "update" (one group's)."""
+    data = request.get_json(silent=True) or {}
+    kind, token, device_id = data.get("kind"), str(data.get("token", "")), data.get("device_id")
+    partner = str(data.get("group") or "")
+    if kind not in ("start", "update") or not re.fullmatch(r"[0-9a-f]{32,400}", token) or not valid_device_id(device_id):
+        return jsonify(error="token_bad"), 400
+    if kind == "update" and partner not in {p["id"] for p in my_partners()}:
+        return jsonify(error="not_your_group"), 400
+    database.save_live_token(token, kind, current_player(), device_id, partner if kind == "update" else "",
+                             bool(data.get("sandbox")))
+    return jsonify(ok=True)
+
+
+@app.route("/api/app/race/reset", methods=["POST"])
+def app_race_reset():
+    """Either of you can start the «ضد» counter again from 0 for this group. Your جار is told."""
+    me, partner = current_player(), group()
+    if not me or not partner:
+        return jsonify(error="no_partner"), 400
+    database.reset_race(me, partner["id"])
+    code = i18n.player_lang(partner["id"])
+    if push_race(partner["id"], me, i18n.t_in(code, "race_reset_push", name=i18n.display_name(me, code))):
+        return jsonify(ok=True)
+    notify.send(i18n.t_in(code, "race_reset_push", name=i18n.display_name(me, code)), "", ["arrows_counterclockwise"])
+    return jsonify(ok=True)
 
 
 @app.route("/api/app/log", methods=["POST"])
@@ -658,6 +751,10 @@ def send_nudge(sender, message=None, kind="poetry"):
         return "wait"
     index = poetry.VERSES.index(poetry.pick("effort", "hadith" if kind == "hadith" else "poetry"))
     database.add_nudge(sender, target, index, message)
+    code = i18n.player_lang(target)
+    if push_race(target, sender, i18n.t_in(code, "live_nudged", name=i18n.display_name(sender, code)),
+                 message or poetry.as_text(poetry.VERSES[index])):
+        return "sent"
     if target not in config.PLAYERS:
         return "sent"          # shown in their app; phone push comes with Apple push notifications
     code = i18n.player_lang(target)              # the nudge reaches the target, in their language
@@ -1035,10 +1132,38 @@ def api_stats():
     data = stats.chart_data(logs, people, list(dict.fromkeys(names)))
     data["habits"] = stats.chart_data(habit_logs, people, list(dict.fromkeys(names)))["habits"]
     data["names"] = {p: i18n.player_label(p) for p in people}
+    data["simple"] = simple_numbers(people, logs, stats.first_wins(race_logs(people, logs), people)[0])
     if me:
         mine = [l for f in database.partners(me) for l in database.get_logs([me, f["id"]])] or database.get_logs([me])
-        data["summary"] = stats.my_two_weeks(mine, me)
+        leaving = {h["name"] for h in database.get_habits(me, include_removed=True) if h["private"]}
+        data["summary"] = stats.my_two_weeks([dict(l, habit=STEADFAST) if l["habit"] in leaving else l for l in mine], me)
     return jsonify(data)
+
+
+STEADFAST = "صمدت"     # every habit someone is leaving, theirs or yours, shows as this one row: never its name
+
+
+def simple_numbers(people, logs, wins):
+    """The Numbers page, as simple as it gets: the «ضد» score, the last 7 days, and how often each habit.
+    A habit someone is leaving is never named: all of them are one row, «صمدت»."""
+    private = {(p, h["name"]) for p in people for h in database.get_habits(p, include_removed=True) if h["private"]}
+    emoji = habit_emoji(people)
+    today = clock.today(people[0])
+    days = [today - timedelta(days=i) for i in range(6, -1, -1)]
+    rows = {}
+    for log in logs:
+        steadfast = (log["player"], log["habit"]) in private
+        row = rows.setdefault(STEADFAST if steadfast else log["habit"], {
+            "name": STEADFAST if steadfast else log["habit"], "steadfast": steadfast,
+            "emoji": "🌱" if steadfast else emoji.get(log["habit"], "⭐️"), "counts": {p: 0 for p in people}})
+        if log["player"] in row["counts"]:
+            row["counts"][log["player"]] += 1
+    return {
+        "wins": {p: wins.get(p, 0) for p in people},
+        "days": [d.isoformat() for d in days],
+        "week": {p: [d in stats.active_days(p, logs) for d in days] for p in people},
+        "habits": sorted(rows.values(), key=lambda r: -sum(r["counts"].values())),
+    }
 
 
 def all_jiran_stats(me):
@@ -1060,6 +1185,14 @@ def all_jiran_stats(me):
     data = stats.chart_data(logs, people, list(dict.fromkeys(names)))
     data["habits"] = stats.chart_data(habit_logs, people, list(dict.fromkeys(names)))["habits"]
     data["names"] = {p: i18n.player_label(p) for p in people}
+    # The score against everyone: each «ضد» race is its own pair's (since that pair's last reset).
+    wins = {p: 0 for p in people}
+    for f in friends:
+        pair = [me, f]
+        found, _ = stats.first_wins(race_logs(pair, database.get_logs(pair)), pair)
+        wins[me] += found.get(me, 0)
+        wins[f] += found.get(f, 0)
+    data["simple"] = simple_numbers(people, logs, wins)
     return data
 
 

@@ -1,5 +1,6 @@
 flask>=3.0
 requests>=2.31
+httpx[http2]>=0.27
 psycopg[binary]>=3.2
 tzdata
 webauthn>=2.0

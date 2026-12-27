@@ -45,9 +45,9 @@ final class AppModel {
     }()
 
     func open(_ url: URL) {
-        guard url.scheme == "kanaf", url.host == "log", isSignedIn else { return }
-        tab = 0
-        showLog = true
+        guard url.scheme == "kanaf", isSignedIn else { return }
+        tab = 0                                      // kanaf://today (the Dynamic Island) or kanaf://log
+        if url.host == "log" { showLog = true }
     }
 
     // MARK: Haptics
@@ -70,6 +70,8 @@ final class AppModel {
 
     /// How the next message banner looks: green, amber, red or plain. Set by the haptic that comes with it.
     var messageKind: SensoryFeedback?
+    /// The island message is open: the status bar steps aside, like the real Dynamic Island expanding.
+    var islandOpen = false
     /// «لمسات» hide on one page, picked at random each time the app opens (Today, Proof, Words or Numbers).
     let touchesPage: Int = {
         #if DEBUG
@@ -189,6 +191,7 @@ final class AppModel {
         await api.removeDevice(E2E.deviceID)
         await api.signOut()
         E2E.forget()                 // this phone's photo keys and opened photos go too
+        await LiveRace.endAll()      // no race left in the Dynamic Island or on the Lock Screen
         setGroup(nil)
         Keychain.delete()
         token = nil
@@ -212,6 +215,7 @@ final class AppModel {
             for g in state.groups { Strings.displayNames[g.id] = g.name }
             home = state
             if group != state.group { setGroup(state.group) }
+            LiveRace.begin { [weak self] in self?.api ?? API(token: nil) }
             groups = state.groups
             if let g = state.group {
                 savedHomes[g] = state
@@ -221,7 +225,13 @@ final class AppModel {
                     buzz(.success)
                     if let who = state.feed.first(where: { $0.id == theirs }) { message = t("friend_logged", Strings.player(who.player, lang)) }
                 }
+                let theyScored = (seenLog[g].map { theirs > $0 } ?? false)
                 seenLog[g] = theirs
+                // The Dynamic Island: shines when your جار has scored since you last looked.
+                let who = state.feed.first(where: { $0.id == theirs }).map { Strings.player($0.player, lang) } ?? ""
+                await LiveRace.sync(state, lang: lang, flash: theyScored ? (lang.isArabic ? "\(who) سجّل" : "\(who) scored") : nil) { [weak self] in
+                    self?.api ?? API(token: nil)
+                }
             }
             Task { await fetchOtherGroups() }
             if !keysChecked { keysChecked = true; await E2E.register(api) }
@@ -274,6 +284,13 @@ final class AppModel {
                 try await groupAPI.log(habit: habit.name, sealed: sealed)
             }
             if targets.count > 1 { await refreshAll() } else { await reload() }
+            if let home {   // the Dynamic Island shines: you scored
+                let first = home.firstToday == home.me
+                await LiveRace.sync(home, lang: lang, flash: lang.isArabic ? (first ? "سجّلت أولًا 🥇" : "سجّلت ✓")
+                                                                        : (first ? "You logged first 🥇" : "You logged ✓")) { [weak self] in
+                    self?.api ?? API(token: nil)
+                }
+            }
             if let me = home?.me, let mine = home?.players.first(where: { $0.name == me }) {
                 // Leaving a habit is the harder road: say so, so it feels like the win it is.
                 message = t(habit.isPrivate ? "logged_leaving" : "logged", Strings.player(me, lang), mine.streak)
@@ -378,6 +395,18 @@ final class AppModel {
         guard let partner = group, let number = safetyNumber else { return .noKeys }
         guard let checked = E2E.verified(partner) else { return .unverified }
         return checked == number ? .verified : .changed
+    }
+
+    /// «تصفير العداد»: the «ضد» score with this جار goes back to 0 – 0 (your جار is told). The streak stays.
+    func resetRace() async {
+        do {
+            try await api.resetRace()
+            await reload()
+            message = lang.isArabic ? "صفر لصفر: السباق من جديد" : "0 – 0: the race starts again"
+            buzz(.success)
+        } catch {
+            message = t(error.localizedDescription); buzz(.error)
+        }
     }
 
     func markVerified() {

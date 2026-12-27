@@ -129,6 +129,16 @@ struct Stats: Decodable {
     let race: [String: [Int]]
     let habits: HabitCounts
     var summary: Summary? = nil      // your own last two weeks, every group together
+    var simple: Simple? = nil        // the simple Numbers page (older servers don't send it)
+
+    /// The «ضد» score, the last 7 days, and how often each habit. A habit being left is one row: «صمدت».
+    struct Simple: Decodable {
+        let wins: [String: Int]
+        let days: [String]
+        let week: [String: [Bool]]
+        let habits: [Row]
+        struct Row: Decodable { let name: String; let steadfast: Bool; let emoji: String; let counts: [String: Int] }
+    }
 
     struct HabitCounts: Decodable {
         let names: [String]

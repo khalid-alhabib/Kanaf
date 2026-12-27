@@ -70,7 +70,15 @@ struct KanafWidgetView: View {
     }
 }
 
+/// Everything the extension shows: the streak widget, and the «ضد» race Live Activity (Dynamic Island).
 @main
+struct KanafWidgets: WidgetBundle {
+    var body: some Widget {
+        KanafWidget()
+        RaceLiveActivity()
+    }
+}
+
 struct KanafWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "KanafWidget", provider: KanafProvider()) { entry in

@@ -23,21 +23,17 @@ struct TodayView: View {
                     ReviewCard(review: review)
                 }
                 if let home = model.home {
-                    Scoreboard(score: Scoreboard.wins(home))   // the race to log first
-                        .clipShape(Capsule())
-                        .kanafGlass(in: Capsule())
-                    PalmCard()
-                    // Side by side on a wide screen (an unfolded phone or iPad), stacked on a phone.
-                    let layout = sizeClass == .regular
-                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 14))
-                        : AnyLayout(VStackLayout(spacing: 14))
-                    layout {
-                        ForEach(Array(home.players.enumerated()), id: \.element.id) { index, player in
-                            PlayerCard(player: player, colorway: .of(index: index), isMe: home.me == player.name,
-                                       otherSignedIn: home.me != nil) { model.showLog = true }
-                                .clipShape(RoundedRectangle(cornerRadius: 22))
-                        }
+                    // Focused: who's winning, the streak you share, one big button. Then the palm.
+                    RaceHero(home: home)
+                    StreakHero(home: home)
+                    let mine = home.players.firstIndex { $0.name == home.me }
+                    if let mine {
+                        BigButton(title: model.t("log_it"), colorway: .of(index: mine)) { model.showLog = true }
                     }
+                    if let mine, let i = home.players.indices.first(where: { $0 != mine }), !home.players[i].doneToday {
+                        NudgeButton(partner: home.players[i], colorway: .of(index: i))
+                    }
+                    PalmCard()
                 } else if model.isLoading {
                     ProgressView().padding(.top, 80)
                 }
@@ -237,6 +233,7 @@ struct SayingCard: View {
 struct SettingsPage: View {
     @Environment(AppModel.self) private var model
     @State private var confirmSignOut = false
+    @State private var confirmReset = false
 
     @State private var addingHabit = false
     @State private var newHabit: NewHabit?      // filled by the sheet, saved once it has closed
@@ -297,6 +294,19 @@ struct SettingsPage: View {
                 .foregroundStyle(Palette.ink)
 
                 NeighbourhoodSection()
+
+                if model.group != nil {
+                    Section {
+                        Button(role: .destructive) { confirmReset = true } label: {
+                            Label(model.lang.isArabic ? "تصفير عداد «ضد»" : "Reset the vs counter",
+                                  systemImage: "arrow.counterclockwise")
+                        }
+                        .font(KFont.text(17, model.lang))
+                    } footer: {
+                        Text(model.lang.isArabic ? "يرجع السباق صفر لصفر لكما الاثنين، ويصل جارك تنبيه. السلسلة لا تتأثر."
+                                                 : "The race goes back to 0 – 0 for you both, and your جار is told. The streak stays.")
+                    }
+                }
 
                 Section {
                     ForEach(model.home?.habits ?? []) { habit in
@@ -362,6 +372,9 @@ struct SettingsPage: View {
             } message: {
                 Text((linkCode ?? "") + "\n\n" + model.t("link_hint"))
             }
+            .kanafAsk($confirmReset, title: model.lang.isArabic ? "تصفير العداد؟ يرجع صفر لصفر لكما الاثنين." : "Reset the counter to 0 – 0 for you both?", actions: [
+                AskAction(title: model.lang.isArabic ? "تصفير" : "Reset", destructive: true) { Task { await model.resetRace() } },
+            ])
             .kanafAsk($confirmSignOut, title: model.t("sign_out_confirm"), actions: [
                 AskAction(title: model.t("sign_out"), destructive: true) { Task { await model.signOut() } },
             ])

@@ -68,7 +68,8 @@ struct RootView: View {
         }
         .id(textSize)          // both languages resize together
         .background(Palette.paper.ignoresSafeArea())
-        .overlay(alignment: .bottom) { Toast() }
+        .overlay(alignment: .top) { IslandToast() }      // messages come from the Dynamic Island
+        .statusBarHidden(model.islandOpen)
         .overlay(alignment: .bottom) { Confetti(trigger: model.confetti).padding(.bottom, 120) }
         .overlay {
             if let words = model.celebration { CelebrationView(words: words) }
@@ -86,43 +87,89 @@ struct RootView: View {
     }
 }
 
-/// A message, Duolingo style: a coloured banner that slides up from the bottom, just above the tab bar.
-/// Green for done, amber for "not yet", red for something wrong; plain otherwise. Tap to close.
-struct Toast: View {
+/// A message from the Dynamic Island: a black pill grows out of the island, says it, and shrinks back in.
+/// On an iPhone without the island it drops from the top the same way. Tap to close sooner.
+/// Scoring shines: a bright glow and gold sparkles. It is never removed by a transition (an overlay whose
+/// removal animation never finished once froze the app); it stays and animates its own shape instead.
+struct IslandToast: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var text: String?
+    @State private var kind: SensoryFeedback?
+    @State private var open = false
+
+    /// The island: 126 × 37 points, 11 points from the top, on every iPhone that has one.
+    private static let island = CGSize(width: 126, height: 37)
+    private static var hasIsland: Bool {
+        let top = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.top ?? 0
+        return UIDevice.current.userInterfaceIdiom == .phone && top >= 51
+    }
 
     private var style: (color: Color, icon: String) {
-        switch model.messageKind {
-        case .success: return (AyahGreen.green, "checkmark.circle.fill")
-        case .warning: return (Color.orange, "exclamationmark.circle.fill")
-        case .error: return (Color.red, "xmark.circle.fill")
-        default: return (Palette.inverse, "info.circle.fill")
+        switch kind {
+        case .success: return (Color(red: 1.0, green: 0.80, blue: 0.25), "sparkles")
+        case .warning: return (.orange, "exclamationmark.circle.fill")
+        case .error: return (.red, "xmark.circle.fill")
+        default: return (.white, "info.circle.fill")
         }
     }
 
     var body: some View {
-        if let text = model.message {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: style.icon).font(.title2)
-                Text(text)
+        let shine = kind == .success
+        ZStack {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: style.icon)
+                    .font(.title2.bold())
+                    .foregroundStyle(style.color)
+                    .shadow(color: shine ? style.color : .clear, radius: 6)
+                    .symbolEffect(.bounce, value: open && shine)
+                Text(text ?? "")
                     .font(KFont.text(16, model.lang, bold: true))
+                    .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 18).padding(.vertical, 16)
-            .background(style.color, in: RoundedRectangle(cornerRadius: 20))
-            .background(style.color.opacity(0.55), in: RoundedRectangle(cornerRadius: 20).offset(y: 5))   // the chunky lid
-            .padding(.horizontal, 14)
-            .padding(.bottom, model.isSignedIn ? 76 : 16)       // sits just above the tab bar
-            .onTapGesture { withAnimation(.spring(response: 0.35)) { model.message = nil } }
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-            .accessibilityAddTraits(.isStaticText)
-            .task(id: text) {
-                try? await Task.sleep(for: .seconds(3.5))
-                withAnimation(.spring(response: 0.35)) { model.message = nil }
-            }
-            .onDisappear { model.messageKind = nil }
+            .padding(.horizontal, 20).padding(.bottom, 16)
+            .padding(.top, Self.hasIsland ? Self.island.height + 8 : 16)    // below the island's cutout
+            .opacity(open ? 1 : 0)
+            .scaleEffect(open ? 1 : 0.6, anchor: .top)
+        }
+        .frame(width: open ? nil : Self.island.width, height: open ? nil : Self.island.height)
+        .frame(maxWidth: open ? .infinity : Self.island.width)
+        .background(.black, in: RoundedRectangle(cornerRadius: open ? 30 : Self.island.height / 2, style: .continuous))
+        .shadow(color: open && shine ? style.color.opacity(0.75) : .clear, radius: open ? 18 : 0)
+        .padding(.horizontal, open ? 10 : 0)
+        .padding(.top, 11)
+        .opacity(open || Self.hasIsland ? 1 : 0)       // closed: it is the island (or nothing, without one)
+        .offset(y: !open && !Self.hasIsland ? -60 : 0)
+        .frame(maxWidth: .infinity, alignment: .top)
+        .ignoresSafeArea(edges: .top)
+        .allowsHitTesting(open)
+        .onTapGesture { close() }
+        .accessibilityHidden(!open)
+        .accessibilityAddTraits(.isStaticText)
+        .onChange(of: model.message) { _, new in
+            guard let new else { return }
+            text = new; kind = model.messageKind
+            model.islandOpen = true
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.45, dampingFraction: 0.72)) { open = true }
+        }
+        .task(id: text) {
+            guard text != nil else { return }
+            try? await Task.sleep(for: .seconds(3.5))
+            close()
+        }
+    }
+
+    private func close() {
+        guard open else { return }
+        withAnimation(reduceMotion ? .easeIn(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.85)) {
+            open = false
+        } completion: {
+            model.islandOpen = false
+            model.message = nil
+            model.messageKind = nil
+            text = nil
         }
     }
 }
